@@ -2,8 +2,10 @@ package ca.bc.gov.nrs.vdyp.ecore.projection.input;
 
 import static ca.bc.gov.nrs.vdyp.test.TestUtils.LAYER_CSV_HEADER_LINE;
 import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.nullValue;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.io.ByteArrayInputStream;
 import java.util.List;
@@ -60,5 +62,58 @@ class HcsvLayerRecordBeanTest {
 		assertThat(spp3.estimatedAge(), is((short) 55));
 		assertThat(spp3.estimatedHeight(), is(12.5));
 		assertThat(spp3.estimatedSiteIndex(), is(18.0));
+	}
+
+	private static final String LAYER_FIELDS = "1,P,,,,,,5,1.0,150,";
+	private static final String TRAILING_FIELDS = ",60,9.0,50,8.5,,,,,,,,";
+	private static final String BLANK_SPECIES_3_TO_6 = ",,,,,,,";
+
+	private List<HcsvLayerRecordBean.SpeciesDetails> parseSpecies(String speciesFields) {
+		return parseFirstBean(LAYER_CSV_HEADER_LINE, LAYER_FIELDS + speciesFields + TRAILING_FIELDS)
+				.getSpeciesDetails();
+	}
+
+	@Test
+	void testNaSpeciesCodeAndPercentAreTreatedAsBlank() {
+		var expected = parseSpecies("PLI,60.0,FD,40.0," + BLANK_SPECIES_3_TO_6);
+		var actual = parseSpecies("PLI,60.0,FD,40.0,NA,NA,NA,NA,NA,NA,NA,NA");
+
+		assertThat(actual, hasSize(2));
+		assertThat(actual, is(expected));
+	}
+
+	@Test
+	void testNaIsRecognizedIgnoringCase() {
+		var actual = parseSpecies("PLI,60.0,FD,40.0,na,Na,,,,,,");
+
+		assertThat(actual, hasSize(2));
+	}
+
+	@Test
+	void testZeroPercentWithBlankOrNaSpeciesCodeIsTreatedAsBlank() {
+		var expected = parseSpecies("PLI,60.0,FD,40.0," + BLANK_SPECIES_3_TO_6);
+		var actual = parseSpecies("PLI,60.0,FD,40.0,,0,NA,0,,0.0,NA,0.00");
+
+		assertThat(actual, hasSize(2));
+		assertThat(actual, is(expected));
+	}
+
+	@Test
+	void testSpeciesWithCodeAndZeroPercentIsKept() {
+		var actual = parseSpecies("PLI,60.0,FD,40.0,CW,0,,,,,,");
+
+		assertThat(actual, hasSize(3));
+		assertThat(actual.get(2).speciesCode(), is("CW"));
+		assertThat(actual.get(2).percent(), is(0.0));
+	}
+
+	@Test
+	void testBlankSpeciesCodeWithNonZeroPercentIsStillRejected() {
+		assertThrows(RuntimeException.class, () -> parseSpecies("PLI,60.0,FD,30.0,,10.0,,,,,,"));
+	}
+
+	@Test
+	void testNaSpeciesCodeWithNonZeroPercentIsStillRejected() {
+		assertThrows(RuntimeException.class, () -> parseSpecies("PLI,60.0,FD,30.0,NA,10.0,,,,,,"));
 	}
 }
