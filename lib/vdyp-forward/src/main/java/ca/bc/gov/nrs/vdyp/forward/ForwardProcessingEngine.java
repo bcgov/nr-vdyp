@@ -999,11 +999,6 @@ public class ForwardProcessingEngine extends ProcessingEngine<ForwardProcessingS
 
 		rs1[speciesIdx] = FloatMath.log( (spDqStart - 7.5f) / (spDqStartEsts[speciesIdx] - 7.5f));
 
-		// rounding errors can result in very small rs1 values which alter the lower logic
-		// this rounding does not come from VDYP7 but does appear to bring more of our results
-		// in line with VDYP7. This could be fixed in FIXME: VDYP-1075
-		if (Math.abs(rs1[speciesIdx]) < TREAT_AS_NO_GROWTH)
-			rs1[speciesIdx] = 0f;
 	}
 
 	/**
