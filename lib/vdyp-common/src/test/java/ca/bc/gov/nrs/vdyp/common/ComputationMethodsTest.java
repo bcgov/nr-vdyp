@@ -50,6 +50,7 @@ import ca.bc.gov.nrs.vdyp.exceptions.ProcessingException;
 import ca.bc.gov.nrs.vdyp.model.CompatibilityVariableMode;
 import ca.bc.gov.nrs.vdyp.model.CompatibilityVariables;
 import ca.bc.gov.nrs.vdyp.model.DebugSettings;
+import ca.bc.gov.nrs.vdyp.model.DebugSettings.UpperBoundsMode;
 import ca.bc.gov.nrs.vdyp.model.LayerType;
 import ca.bc.gov.nrs.vdyp.model.MatrixMap2Impl;
 import ca.bc.gov.nrs.vdyp.model.NonFipDebugSettings;
@@ -62,7 +63,6 @@ import ca.bc.gov.nrs.vdyp.model.VdypSpecies;
 import ca.bc.gov.nrs.vdyp.model.VdypUtilizationHolder;
 import ca.bc.gov.nrs.vdyp.model.VolumeComputeMode;
 import ca.bc.gov.nrs.vdyp.model.VolumeVariable;
-import ca.bc.gov.nrs.vdyp.model.DebugSettings.UpperBoundsMode;
 import ca.bc.gov.nrs.vdyp.test.ProcessingTestUtils;
 import ca.bc.gov.nrs.vdyp.test.TestUtils;
 
@@ -965,6 +965,58 @@ public class ComputationMethodsTest {
 							"closeUtilizationVolumeNetOfDecayWasteAndBreakageByUtilization", //
 							0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f // Seems odd?
 					)
+			);
+		}
+	}
+
+	@Nested
+	class DecayBreastHeightAge {
+
+		// Primary site of polygon 094O093 40217826 (Discrepancy-SpeciesVolumes): the stored breast height age is half a
+		// year more than the total age less the years to breast height.
+		VdypLayer layer(Float yearsAtBreastHeight) {
+			var control = TestUtils.resolveControlMap(ProcessingTestUtils.loadControlMap());
+			return VdypLayer.build(lb -> {
+				lb.polygonIdentifier("094O093  40217826", 2006);
+				lb.layerType(LayerType.PRIMARY);
+				lb.primaryGenus("D");
+				lb.controlMap(control.getControlMap());
+				lb.addSpecies(sb -> {
+					sb.speciesGroup("D");
+					sb.percentGenus(100f);
+					sb.breakageGroup(12);
+					sb.decayGroup(19);
+					sb.volumeGroup(25);
+					sb.addSp64Distribution("D", 100);
+					sb.addSite(ib -> {
+						ib.ageTotal(70f);
+						ib.height(23f);
+						ib.siteIndex(19.63f);
+						ib.yearsToBreastHeight(3.3f);
+						if (yearsAtBreastHeight != null) {
+							ib.yearsAtBreastHeight(yearsAtBreastHeight);
+						}
+					});
+				});
+			});
+		}
+
+		ComputationMethods computers(VdypApplicationIdentifier context) {
+			var control = TestUtils.resolveControlMap(ProcessingTestUtils.loadControlMap());
+			return new ComputationMethods(new EstimationMethods(control), context);
+		}
+
+		@ParameterizedTest
+		@CsvSource({ "VDYP_FORWARD, 67.2", "VDYP_BACK, 67.2", "FIP_START, 66.7", "VRI_START, 66.7" })
+		void testStoredAgeOnlyOutsideStartStages(VdypApplicationIdentifier context, float expected) {
+			// VDYP7 VPRIME1/CVSET1/BACKAPPL use AGEBHL1S(IPOSP); FIPCALC1/VRICALC1 use AGETOT - YTBH
+			assertThat(computers(context).decayBreastHeightAge(layer(67.2f)), closeTo(expected));
+		}
+
+		@Test
+		void testForwardFallsBackToStrictAgeWhenNoStoredAge() {
+			assertThat(
+					computers(VdypApplicationIdentifier.VDYP_FORWARD).decayBreastHeightAge(layer(null)), closeTo(66.7f)
 			);
 		}
 	}

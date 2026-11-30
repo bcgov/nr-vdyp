@@ -50,8 +50,8 @@ public class VdypLayer extends BaseVdypLayer<VdypSpecies, VdypSite> implements V
 	/**
 	 * Get the strict difference between the total age and years to breast height without the offset. The rest of the
 	 * application uses the offset to compute the years at breast height, this method gets the strict difference, which
-	 * is used in EMP093 in VDYP7, this may be an option for a calculation improvement once we are not trying to match
-	 * VDYP7 like for like
+	 * VDYP7 FIPSTART and VRISTART pass to EMP093 (FIPCALC1, VRICALC1). Forward and Back pass the stored years at breast
+	 * height instead; see {@link #getYearsAtBreastHeight()}.
 	 */
 	@Computed
 	public Optional<Float> getStrictYearsAtBreastHeight() {

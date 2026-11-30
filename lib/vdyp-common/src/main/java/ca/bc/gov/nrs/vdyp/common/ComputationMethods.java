@@ -144,6 +144,19 @@ public class ComputationMethods {
 	}
 
 	/**
+	 * The breast height age VDYP7 passes to EMP093 (L1COM3 AGEBHL1). FIPSTART and VRISTART set it to the total age less
+	 * the years to breast height (FIPCALC1, VRICALC1). Forward and Back set it to the stored breast height age of the
+	 * primary species (VPRIME1, CVSET1, BACKAPPL), which can differ from that difference by up to half a year. The
+	 * compatibility variables for decay are set with the stored age, so using the strict age during growth would change
+	 * the decay volume from the first growth year onwards.
+	 */
+	float decayBreastHeightAge(VdypLayer vdypLayer) {
+		Optional<Float> age = context.isStart() ? vdypLayer.getStrictYearsAtBreastHeight()
+				: vdypLayer.getYearsAtBreastHeight().or(vdypLayer::getStrictYearsAtBreastHeight);
+		return age.orElse(0f);
+	}
+
+	/**
 	 * YUC1 - compute Utilization components (quad-mean-diameter, basal area and trees-per-hectare) and, optionally,
 	 * volumes for a polygon's primary layer.
 	 *
@@ -311,8 +324,7 @@ public class ComputationMethods {
 				// EMP093
 				estimationMethods.estimateNetDecayVolume(
 						spec.getGenus(), bec.getRegion(), UtilizationClass.ALL, adjustDecayUtil, spec.getDecayGroup(),
-						vdypLayer.getStrictYearsAtBreastHeight().orElse(0f), quadMeanDiameterUtil, closeVolumeUtil,
-						closeVolumeNetDecayUtil
+						decayBreastHeightAge(vdypLayer), quadMeanDiameterUtil, closeVolumeUtil, closeVolumeNetDecayUtil
 				);
 
 				// EMP094
