@@ -887,9 +887,11 @@ public class Species implements Comparable<Species> {
 		if (totalAge != null && dominantHeight != null && siteCurve != null) {
 
 			try {
+				// VDYP7 holds fTotalAge and fDominantHeight as SWF32 (float); pass the float values so that SI
+				// results that fall on a rounding boundary (for example 8.805) round as they do in VDYP7.
 				computedSiteIndex = SiteTool.heightAndAgeToSiteIndex(
-						siteCurve, totalAge, SiteIndexAgeType.SI_AT_TOTAL, dominantHeight,
-						SiteIndexEstimationType.SI_EST_ITERATE
+						siteCurve, (float) totalAge.doubleValue(), SiteIndexAgeType.SI_AT_TOTAL,
+						(float) dominantHeight.doubleValue(), SiteIndexEstimationType.SI_EST_ITERATE
 				);
 				Validate.isTrue(computedSiteIndex > 0);
 			} catch (CommonCalculatorException e) {
