@@ -5,8 +5,6 @@ import java.text.MessageFormat;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import ca.bc.gov.nrs.vdyp.sindex.enumerations.SiteIndexAgeType;
-import ca.bc.gov.nrs.vdyp.sindex.enumerations.SiteIndexEstimationType;
 import ca.bc.gov.nrs.vdyp.si32.cfs.CfsBiomassConversionCoefficientsDead;
 import ca.bc.gov.nrs.vdyp.si32.cfs.CfsBiomassConversionCoefficientsDetails;
 import ca.bc.gov.nrs.vdyp.si32.cfs.CfsBiomassConversionCoefficientsForGenus;
@@ -23,7 +21,9 @@ import ca.bc.gov.nrs.vdyp.si32.vdyp.SP64Name;
 import ca.bc.gov.nrs.vdyp.si32.vdyp.VdypMethods;
 import ca.bc.gov.nrs.vdyp.sindex.Reference;
 import ca.bc.gov.nrs.vdyp.sindex.Sindxdll;
+import ca.bc.gov.nrs.vdyp.sindex.enumerations.SiteIndexAgeType;
 import ca.bc.gov.nrs.vdyp.sindex.enumerations.SiteIndexEquation;
+import ca.bc.gov.nrs.vdyp.sindex.enumerations.SiteIndexEstimationType;
 import ca.bc.gov.nrs.vdyp.sindex.enumerations.SiteIndexSpecies;
 import ca.bc.gov.nrs.vdyp.sindex.exceptions.CommonCalculatorException;
 import ca.bc.gov.nrs.vdyp.sindex.exceptions.CurveErrorException;
@@ -544,21 +544,6 @@ public class SiteTool {
 		Reference<Double> rSiteIndex2 = new Reference<>();
 		Sindxdll.SIToSI(speciesIndex1, siteIndex1, speciesIndex2, rSiteIndex2);
 		return rSiteIndex2.get();
-	}
-
-	/**
-	 * Sets the Site Index curve to use for a particular species.
-	 *
-	 * @param sp64CodeName the short ("code") name of the species.
-	 * @param coastalInd   if <code>true</code>, the Coastal region is used and otherwise Interior is used.
-	 * @param siCurve      the site index curve to use for the specified species. -1 resets the curve to the default.
-	 *
-	 * @return the previous value.
-	 */
-	public static SiteIndexEquation setSICurve(String sp64CodeName, boolean coastalInd, SiteIndexEquation siCurve) {
-
-		SpeciesRegion region = (coastalInd ? SpeciesRegion.COAST : SpeciesRegion.INTERIOR);
-		return VdypMethods.setCurrentSICurve(sp64CodeName, region, siCurve);
 	}
 
 	/**

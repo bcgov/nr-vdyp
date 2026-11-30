@@ -5,7 +5,6 @@ import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.is;
 
 import java.util.ArrayList;
-import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 
@@ -17,6 +16,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 import ca.bc.gov.nrs.vdyp.si32.enumerations.SpeciesRegion;
 import ca.bc.gov.nrs.vdyp.si32.vdyp.SP0Name;
 import ca.bc.gov.nrs.vdyp.si32.vdyp.SP64Name;
+import ca.bc.gov.nrs.vdyp.si32.vdyp.SiteCurveSelector;
 import ca.bc.gov.nrs.vdyp.si32.vdyp.SpeciesTable;
 import ca.bc.gov.nrs.vdyp.si32.vdyp.VdypMethods;
 import ca.bc.gov.nrs.vdyp.sindex.enumerations.SiteIndexEquation;
@@ -108,12 +108,6 @@ class VdypMethodsTest {
 				VdypMethods.getCurrentSICurve(SP0Name.AC.getText(), SpeciesRegion.INTERIOR),
 				equalTo(SiteIndexEquation.SI_ACB_HUANGAC)
 		);
-		// ensure result from previous call was cached properly.
-		assertThat(
-				VdypMethods.speciesTable.getByCode(SP0Name.AC.getText()).details()
-						.currentSICurve()[SpeciesRegion.INTERIOR.ordinal()],
-				equalTo(SiteIndexEquation.SI_ACB_HUANGAC)
-		);
 		assertThat(
 				VdypMethods.getCurrentSICurve(null, SpeciesRegion.INTERIOR), equalTo(SiteIndexEquation.SI_NO_EQUATION)
 		);
@@ -134,20 +128,6 @@ class VdypMethodsTest {
 		assertThat(
 				VdypMethods.getDefaultSICurve(SP0Name.AC.getText(), null), equalTo(SiteIndexEquation.SI_NO_EQUATION)
 		);
-	}
-
-	@Test
-	void test_VDYP_SetCurrentSICurve() {
-		String sp64Name = SP0Name.AC.getText();
-		SpeciesRegion region = SpeciesRegion.COAST;
-
-		SiteIndexEquation oldCurve = VdypMethods.getCurrentSICurve(sp64Name, region);
-		SiteIndexEquation newCurve = oldCurve == SiteIndexEquation.SI_AT_CHEN ? SiteIndexEquation.SI_AT_NIGH
-				: SiteIndexEquation.SI_AT_CHEN;
-		SiteIndexEquation result = VdypMethods.setCurrentSICurve(sp64Name, region, newCurve);
-
-		assertThat(result, equalTo(oldCurve));
-		assertThat(VdypMethods.getCurrentSICurve(sp64Name, region), equalTo(newCurve));
 	}
 
 	@Test
@@ -197,75 +177,36 @@ class VdypMethodsTest {
 		assertThat(VdypMethods.getVDYP7SpeciesIndex(null), equalTo(SP0Name.UNKNOWN));
 	}
 
-	static final Map<SiteIndexEquation, SiteIndexEquation> CURVES_TO_REMAP = new EnumMap<>(SiteIndexEquation.class);
-
-	static {
-		CURVES_TO_REMAP.put(SiteIndexEquation.SI_ACB_HUANG, SiteIndexEquation.SI_SW_GOUDIE_NATAC);
-		CURVES_TO_REMAP.put(SiteIndexEquation.SI_SW_GOUDIE_PLAAC, SiteIndexEquation.SI_SW_GOUDIE_NATAC);
-	}
-
-	static List<Arguments> toRemap() {
+	static List<Arguments> speciesAndRegions() {
 		var result = new ArrayList<Arguments>();
-		VdypMethods.clear();
 		for (var species : VdypMethods.getSpeciesNames()) {
 			for (var region : SpeciesRegion.values()) {
-				var curve = VdypMethods.getCurrentSICurve(species, region);
-				if (CURVES_TO_REMAP.containsKey(curve)) {
-					result.add(Arguments.of(species, region, curve, CURVES_TO_REMAP.get(curve)));
-				}
-			}
-		}
-		return result;
-	}
-
-	static List<Arguments> dontRemap() {
-		var result = new ArrayList<Arguments>();
-		VdypMethods.clear();
-		for (var species : VdypMethods.getSpeciesNames()) {
-			for (var region : SpeciesRegion.values()) {
-				var curve = VdypMethods.getCurrentSICurve(species, region);
-				if (!CURVES_TO_REMAP.containsKey(curve)) {
-					result.add(Arguments.of(species, region, curve));
-				}
+				result.add(Arguments.of(species, region));
 			}
 		}
 		return result;
 	}
 
 	@ParameterizedTest
-	@MethodSource("toRemap")
-	void testRemapSiteCurves(
-			String species, SpeciesRegion region, SiteIndexEquation oldCurve, SiteIndexEquation newCurve
-	) {
-		VdypMethods.clear();
-		VdypMethods.getSpeciesNames();
+	@MethodSource("speciesAndRegions")
+	void testCurrentCurveIsRemappedSindexDefault(String species, SpeciesRegion region) {
+		var sindexDefault = new SiteCurveSelector(Map.of()).getCurrentCurve(species, region);
+		var expected = SiteCurveSelector.VDYP7_SITE_CURVE_REMAP.getOrDefault(sindexDefault, sindexDefault);
 
-		var oldResult = VdypMethods.getCurrentSICurve(species, region);
-		assertThat("Without remapping", oldResult, is(oldCurve));
-		try {
-			VdypMethods.remapCurrentSICurves(CURVES_TO_REMAP);
-			var newResult = VdypMethods.getCurrentSICurve(species, region);
-			assertThat("With remapping", newResult, is(newCurve));
-		} finally {
-			VdypMethods.clear();
-		}
+		assertThat(VdypMethods.getCurrentSICurve(species, region), is(expected));
 	}
 
-	@ParameterizedTest
-	@MethodSource("dontRemap")
-	void testRemapSiteCurvesDoesnAffectOtherCurves(String species, SpeciesRegion region, SiteIndexEquation oldCurve) {
-		VdypMethods.clear();
-		VdypMethods.getSpeciesNames();
-
-		var oldResult = VdypMethods.getCurrentSICurve(species, region);
-		assertThat("Without remapping", oldResult, is(oldCurve));
-		try {
-			VdypMethods.remapCurrentSICurves(CURVES_TO_REMAP);
-			var newResult = VdypMethods.getCurrentSICurve(species, region);
-			assertThat("With remapping", newResult, is(oldCurve));
-		} finally {
-			VdypMethods.clear();
-		}
+	@Test
+	void testSpruceCurvesAreRemappedWithoutInitialisation() {
+		// No initialisation call: the VDYP7 remapping (V7Ext_InitializeExtended) is always applied.
+		assertThat(
+				VdypMethods.getDefaultSICurve("SW", SpeciesRegion.INTERIOR), is(SiteIndexEquation.SI_SW_GOUDIE_PLAAC)
+		);
+		assertThat(
+				VdypMethods.getCurrentSICurve("SW", SpeciesRegion.INTERIOR), is(SiteIndexEquation.SI_SW_GOUDIE_NATAC)
+		);
+		assertThat(
+				VdypMethods.getCurrentSICurve("SX", SpeciesRegion.INTERIOR), is(SiteIndexEquation.SI_SW_GOUDIE_NATAC)
+		);
 	}
-
 }
