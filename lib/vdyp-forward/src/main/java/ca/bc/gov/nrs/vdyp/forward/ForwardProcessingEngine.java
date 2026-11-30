@@ -297,7 +297,9 @@ public class ForwardProcessingEngine extends ProcessingEngine<ForwardProcessingS
 		if (doLimitBaWhenDqLimited && wasDqGrowthLimitApplied.get() /* is true */) {
 			// Limit BA growth if DQ hit limit.
 			float dqEnd = dqStart + dqDelta;
-			float baEndMax = baStart * (dqEnd * dqEnd) / (dqStart * dqStart);
+			// BAnewMax = BA(0,0) * ( DQnew**2 / DQ(0,0)**2 ). The ratio is evaluated first, as in VDYP7, so that
+			// it is exactly 1.0 when the DQ growth is limited to zero, giving a basal area growth of exactly zero.
+			float baEndMax = baStart * ( (dqEnd * dqEnd) / (dqStart * dqStart));
 			baDelta = Math.min(baDelta, baEndMax - baStart);
 		}
 
@@ -700,7 +702,8 @@ public class ForwardProcessingEngine extends ProcessingEngine<ForwardProcessingS
 		float[] baEndAll = new float[lps.getNSpecies() + 1];
 		baEndAll[0] = basalArea.end();
 		for (int i : lps.getIndices()) {
-			baEndAll[i] = bank.basalAreas[i][UC_ALL_INDEX] * baEndAll[0] / basalArea.start();
+			// BANEW(I) = BAOLD(I) * (BANEW(0)/BAOLD(0)), ratio first as in VDYP7
+			baEndAll[i] = bank.basalAreas[i][UC_ALL_INDEX] * (baEndAll[0] / basalArea.start());
 		}
 
 		float[] dqEndAll = new float[lps.getNSpecies() + 1];
@@ -714,7 +717,9 @@ public class ForwardProcessingEngine extends ProcessingEngine<ForwardProcessingS
 			basalAreaPercentagesPerSpecies.put(spAlias, 0.0f);
 		}
 		for (int i : lps.getIndices()) {
-			basalAreaPercentagesPerSpecies.put(bank.speciesNames[i], bank.percentagesOfForestedLand[i] / 100.0f);
+			// FR(J) = BA(I,0)/BA(0,0), computed in VGROW1 from the basal areas at the start of the growth period
+			basalAreaPercentagesPerSpecies
+					.put(bank.speciesNames[i], bank.basalAreas[i][UC_ALL_INDEX] / basalArea.start());
 		}
 
 		for (int i : lps.getIndices()) {
