@@ -664,8 +664,6 @@ public class ForwardProcessingEngine extends ProcessingEngine<ForwardProcessingS
 		adjustmentParametersByStage[9] = adjustmentParametersByStage[4];
 	}
 
-	private static final float TREAT_AS_NO_GROWTH = 0.000001f;
-
 	/**
 	 * GRSPpart - calculate, using the "no species dynamics" algorithm, the basal area, trees-per-hectare and
 	 * quad-mean-diameter at the end of the growth period for all species in the current layer of the polygon.
@@ -999,11 +997,6 @@ public class ForwardProcessingEngine extends ProcessingEngine<ForwardProcessingS
 
 		rs1[speciesIdx] = FloatMath.log( (spDqStart - 7.5f) / (spDqStartEsts[speciesIdx] - 7.5f));
 
-		// rounding errors can result in very small rs1 values which alter the lower logic
-		// this rounding does not come from VDYP7 but does appear to bring more of our results
-		// in line with VDYP7. This could be fixed in FIXME: VDYP-1075
-		if (Math.abs(rs1[speciesIdx]) < TREAT_AS_NO_GROWTH)
-			rs1[speciesIdx] = 0f;
 	}
 
 	/**
