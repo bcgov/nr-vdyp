@@ -138,19 +138,19 @@ public class HcsvLayerRecordBean {
 	private String stemsPerHectare;
 
 	// { "SPECIES_CD_1", csvFldType_CHAR, 10, 0, "", TRUE },
-	@PreAssignmentProcessor(processor = ConvertEmptyOrBlankStringsToNull.class)
+	@PreAssignmentProcessor(processor = NAEmptyOrBlankStringsToNull.class)
 	@CsvBindByName(column = "SPECIES_CD_1")
 	@CsvBindByPosition(position = 14)
 	private String speciesCode1;
 
 	// { "SPECIES_PCT_1", csvFldType_SINGLE, 5, 2, "", TRUE },
-	@PreAssignmentProcessor(processor = ConvertEmptyOrBlankStringsToNull.class)
+	@PreAssignmentProcessor(processor = NAEmptyOrBlankStringsToNull.class)
 	@CsvBindByName(column = "SPECIES_PCT_1")
 	@CsvBindByPosition(position = 15)
 	private String speciesPercent1;
 
 	// { "SPECIES_CD_2", csvFldType_CHAR, 10, 0, "", TRUE },
-	@PreAssignmentProcessor(processor = ConvertEmptyOrBlankStringsToNull.class)
+	@PreAssignmentProcessor(processor = NAEmptyOrBlankStringsToNull.class)
 	@CsvBindByName(column = "SPECIES_CD_2")
 	@CsvBindByPosition(position = 16)
 	private String speciesCode2;
@@ -162,7 +162,7 @@ public class HcsvLayerRecordBean {
 	private String speciesPercent2;
 
 	// { "SPECIES_CD_3", csvFldType_CHAR, 10, 0, "", TRUE },
-	@PreAssignmentProcessor(processor = ConvertEmptyOrBlankStringsToNull.class)
+	@PreAssignmentProcessor(processor = NAEmptyOrBlankStringsToNull.class)
 	@CsvBindByName(column = "SPECIES_CD_3")
 	@CsvBindByPosition(position = 18)
 	private String speciesCode3;
@@ -174,7 +174,7 @@ public class HcsvLayerRecordBean {
 	private String speciesPercent3;
 
 	// { "SPECIES_CD_4", csvFldType_CHAR, 10, 0, "", TRUE },
-	@PreAssignmentProcessor(processor = ConvertEmptyOrBlankStringsToNull.class)
+	@PreAssignmentProcessor(processor = NAEmptyOrBlankStringsToNull.class)
 	@CsvBindByName(column = "SPECIES_CD_4")
 	@CsvBindByPosition(position = 20)
 	private String speciesCode4;
@@ -186,7 +186,7 @@ public class HcsvLayerRecordBean {
 	private String speciesPercent4;
 
 	// { "SPECIES_CD_5", csvFldType_CHAR, 10, 0, "", TRUE },
-	@PreAssignmentProcessor(processor = ConvertEmptyOrBlankStringsToNull.class)
+	@PreAssignmentProcessor(processor = NAEmptyOrBlankStringsToNull.class)
 	@CsvBindByName(column = "SPECIES_CD_5")
 	@CsvBindByPosition(position = 22)
 	private String speciesCode5;
@@ -198,7 +198,7 @@ public class HcsvLayerRecordBean {
 	private String speciesPercent5;
 
 	// { "SPECIES_CD_6", csvFldType_CHAR, 10, 0, "", TRUE },
-	@PreAssignmentProcessor(processor = ConvertEmptyOrBlankStringsToNull.class)
+	@PreAssignmentProcessor(processor = NAEmptyOrBlankStringsToNull.class)
 	@CsvBindByName(column = "SPECIES_CD_6")
 	@CsvBindByPosition(position = 24)
 	private String speciesCode6;
@@ -414,14 +414,14 @@ public class HcsvLayerRecordBean {
 	/**
 	 * Return the species details supplied for each of the up to 6 species whose details are given in the layer record.
 	 * The resulting list is ordered species 1, species 2, ... , species 6 (including only those that for which a
-	 * percentage value was supplied.)
+	 * percentage value was supplied, and excluding those with no species code and a percentage of zero.)
 	 *
 	 * @return as described
 	 */
 	public List<SpeciesDetails> getSpeciesDetails() {
 		var details = new ArrayList<SpeciesDetails>();
 
-		if (getSpeciesPercent1() != null) {
+		if (isSpeciesSupplied(getSpeciesCode1(), getSpeciesPercent1())) {
 			details.add(
 					new SpeciesDetails(
 							1, getSpeciesCode1(), getSpeciesPercent1(), getEstimatedAgeSpp1(), getEstimatedHeightSpp1(),
@@ -429,7 +429,7 @@ public class HcsvLayerRecordBean {
 					)
 			);
 		}
-		if (getSpeciesPercent2() != null) {
+		if (isSpeciesSupplied(getSpeciesCode2(), getSpeciesPercent2())) {
 			details.add(
 					new SpeciesDetails(
 							2, getSpeciesCode2(), getSpeciesPercent2(), getEstimatedAgeSpp2(), getEstimatedHeightSpp2(),
@@ -437,7 +437,7 @@ public class HcsvLayerRecordBean {
 					)
 			);
 		}
-		if (getSpeciesPercent3() != null) {
+		if (isSpeciesSupplied(getSpeciesCode3(), getSpeciesPercent3())) {
 			details.add(
 					new SpeciesDetails(
 							3, getSpeciesCode3(), getSpeciesPercent3(), getEstimatedAgeSpp3(), getEstimatedHeightSpp3(),
@@ -445,7 +445,7 @@ public class HcsvLayerRecordBean {
 					)
 			);
 		}
-		if (getSpeciesPercent4() != null) {
+		if (isSpeciesSupplied(getSpeciesCode4(), getSpeciesPercent4())) {
 			details.add(
 					new SpeciesDetails(
 							4, getSpeciesCode4(), getSpeciesPercent4(), getEstimatedAgeSpp4(), getEstimatedHeightSpp4(),
@@ -453,7 +453,7 @@ public class HcsvLayerRecordBean {
 					)
 			);
 		}
-		if (getSpeciesPercent5() != null) {
+		if (isSpeciesSupplied(getSpeciesCode5(), getSpeciesPercent5())) {
 			details.add(
 					new SpeciesDetails(
 							5, getSpeciesCode5(), getSpeciesPercent5(), getEstimatedAgeSpp5(), getEstimatedHeightSpp5(),
@@ -461,7 +461,7 @@ public class HcsvLayerRecordBean {
 					)
 			);
 		}
-		if (getSpeciesPercent6() != null) {
+		if (isSpeciesSupplied(getSpeciesCode6(), getSpeciesPercent6())) {
 			details.add(
 					new SpeciesDetails(
 							6, getSpeciesCode6(), getSpeciesPercent6(), getEstimatedAgeSpp6(), getEstimatedHeightSpp6(),
@@ -471,6 +471,21 @@ public class HcsvLayerRecordBean {
 		}
 
 		return details;
+	}
+
+	/**
+	 * A species entry is supplied when a percentage is given, unless the entry has no species code and a percentage of
+	 * zero. Tools such as R write empty species entries that way, so they are treated as if they were left blank.
+	 *
+	 * @param speciesCode the species code, null when blank or "NA"
+	 * @param percent     the species percentage, null when blank or "NA"
+	 * @return true if the entry describes a species of the layer
+	 */
+	private static boolean isSpeciesSupplied(String speciesCode, Double percent) {
+		if (percent == null) {
+			return false;
+		}
+		return speciesCode != null || percent != 0.0;
 	}
 
 	public String getSpeciesCode1() {
