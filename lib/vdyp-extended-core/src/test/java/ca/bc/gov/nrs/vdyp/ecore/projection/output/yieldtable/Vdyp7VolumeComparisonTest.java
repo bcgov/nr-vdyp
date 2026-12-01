@@ -12,7 +12,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import ca.bc.gov.nrs.api.helpers.ResultYieldTable;
 import ca.bc.gov.nrs.vdyp.ecore.io.read.ParamsReader;
@@ -22,17 +23,24 @@ import ca.bc.gov.nrs.vdyp.ecore.projection.ProjectionRunner;
 import ca.bc.gov.nrs.vdyp.ecore.utils.ParameterNames;
 
 /**
- * VDYP-1081: projects polygons whose forward growth reaches the quadratic-mean-diameter limit, or whose species
- * trees-per-hectare split is decided by partial species dynamics (GRSPpart), and compares the projected stand and
- * species volumes with VDYP7 output for the same input.
- * <p>
- * These polygons diverged from VDYP7 by more than 1% until VGROW1's BAnewMax and GRSPpart's BANEW(I) were evaluated
- * with the ratio first, as VDYP7 does, and GRSPpart's species basal area fractions (FR) were taken from the basal areas
- * at the start of the growth period.
+ * VDYP-1081: projects polygons that diverged from VDYP7 and compares the projected stand and species volumes with VDYP7
+ * output for the same input. Each data set is a folder under {@value #RESOURCE_ROOT} holding the HCSV input
+ * ({@code polygons.csv}, {@code layers.csv}), the VDYP7Console parameters ({@code parms.txt}) and the VDYP7 yield table
+ * produced from them ({@code vdyp7-yield-table.csv}).
+ * <ul>
+ * <li>{@code vdyp-1081}: polygons whose forward growth reaches the quadratic-mean-diameter limit, or whose species
+ * trees-per-hectare split is decided by partial species dynamics (GRSPpart). These diverged by more than 1% until
+ * VGROW1's BAnewMax and GRSPpart's BANEW(I) were evaluated with the ratio first, as VDYP7 does, and GRSPpart's species
+ * basal area fractions (FR) were taken from the basal areas at the start of the growth period.</li>
+ * <li>{@code vdyp-1081-decay-age}: coastal polygons whose primary genus has no age, so the layer age comes from another
+ * species. Net decay volumes (and the waste and breakage volumes after them) were up to 25% high until EMP093 was given
+ * the layer breast height age VDYP7 uses: the age record VRI_CHK and FIP_GETL chose in the start stages, and the
+ * species VPRIME1 ranked primary during forward growth.</li>
+ * </ul>
  */
-class ForwardGrowthLimitComparisonTest {
+class Vdyp7VolumeComparisonTest {
 
-	private static final String RESOURCE_BASE = "/test-data/vdyp7-comparison/vdyp-1081/";
+	private static final String RESOURCE_ROOT = "/test-data/vdyp7-comparison/";
 
 	/** Cells that differ by more than this percentage, and by more than {@link #ABSOLUTE_FLOOR}, are reported. */
 	private static final double TOLERANCE_PCT = 1.0;
@@ -43,21 +51,26 @@ class ForwardGrowthLimitComparisonTest {
 	private static final String[] VOLUME_TYPES = { "WS", "CU", "D", "DW", "DWB" };
 	private static final int MAX_SPECIES = 6;
 
-	@Test
-	void projectedVolumesMatchVdyp7() throws Exception {
+	@ParameterizedTest
+	@ValueSource(strings = { "vdyp-1081", "vdyp-1081-decay-age" })
+	void projectedVolumesMatchVdyp7(String dataSet) throws Exception {
 		Parameters params = new Parameters();
-		try (var parms = new BufferedReader(new InputStreamReader(resource("parms.txt"), StandardCharsets.UTF_8))) {
+		try (
+				var parms = new BufferedReader(
+						new InputStreamReader(resource(dataSet, "parms.txt"), StandardCharsets.UTF_8)
+				)
+		) {
 			ParamsReader.parseParameters(params, parms.lines());
 		}
 
 		ResultYieldTable vdyp7Table;
-		try (var vdyp7 = new InputStreamReader(resource("vdyp7-yield-table.csv"), StandardCharsets.UTF_8)) {
+		try (var vdyp7 = new InputStreamReader(resource(dataSet, "vdyp7-yield-table.csv"), StandardCharsets.UTF_8)) {
 			vdyp7Table = new ResultYieldTable(vdyp7);
 		}
 
 		try (
-				var runner = new ProjectionRunner(ProjectionRequestKind.HCSV, "VDYP-1081", params, false);
-				var polygons = resource("polygons.csv"); var layers = resource("layers.csv")
+				var runner = new ProjectionRunner(ProjectionRequestKind.HCSV, dataSet, params, false);
+				var polygons = resource(dataSet, "polygons.csv"); var layers = resource(dataSet, "layers.csv")
 		) {
 			runner.run(
 					Map.of(
@@ -75,8 +88,13 @@ class ForwardGrowthLimitComparisonTest {
 		}
 	}
 
-	private InputStream resource(String name) {
-		return getClass().getResourceAsStream(RESOURCE_BASE + name);
+	private InputStream resource(String dataSet, String name) {
+		var path = RESOURCE_ROOT + dataSet + "/" + name;
+		var stream = getClass().getResourceAsStream(path);
+		if (stream == null) {
+			throw new IllegalStateException("Missing test resource " + path);
+		}
+		return stream;
 	}
 
 	private static List<String> volumeColumns() {

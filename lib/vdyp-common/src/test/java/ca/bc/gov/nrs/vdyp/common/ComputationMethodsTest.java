@@ -324,7 +324,8 @@ public class ComputationMethodsTest {
 				spec.setWholeStemVolumeByUtilization(Utils.utilizationVector(0f, 57.2099f, 0, 0, 0, 0));
 			}
 
-			cmp.computeUtilizationComponentsPrimary(bec, vdypLayer, volumeComputeMode, compatibilityVariableMode);
+			// Primary site D: total age 55, years to breast height 1, stored breast height age 54
+			cmp.computeUtilizationComponentsPrimary(bec, vdypLayer, volumeComputeMode, compatibilityVariableMode, 54f);
 
 			assertThat(
 					vdypLayer,
@@ -913,7 +914,8 @@ public class ComputationMethodsTest {
 
 			}
 
-			cmp.computeUtilizationComponentsPrimary(bec, vdypLayer, volumeComputeMode, compatibilityVariableMode);
+			// Primary site D: total age 55, years to breast height 1, stored breast height age 54
+			cmp.computeUtilizationComponentsPrimary(bec, vdypLayer, volumeComputeMode, compatibilityVariableMode, 54f);
 
 			assertThat(
 					vdypLayer, hasUtilization(
@@ -965,58 +967,6 @@ public class ComputationMethodsTest {
 							"closeUtilizationVolumeNetOfDecayWasteAndBreakageByUtilization", //
 							0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f // Seems odd?
 					)
-			);
-		}
-	}
-
-	@Nested
-	class DecayBreastHeightAge {
-
-		// Primary site of polygon 094O093 40217826 (Discrepancy-SpeciesVolumes): the stored breast height age is half a
-		// year more than the total age less the years to breast height.
-		VdypLayer layer(Float yearsAtBreastHeight) {
-			var control = TestUtils.resolveControlMap(ProcessingTestUtils.loadControlMap());
-			return VdypLayer.build(lb -> {
-				lb.polygonIdentifier("094O093  40217826", 2006);
-				lb.layerType(LayerType.PRIMARY);
-				lb.primaryGenus("D");
-				lb.controlMap(control.getControlMap());
-				lb.addSpecies(sb -> {
-					sb.speciesGroup("D");
-					sb.percentGenus(100f);
-					sb.breakageGroup(12);
-					sb.decayGroup(19);
-					sb.volumeGroup(25);
-					sb.addSp64Distribution("D", 100);
-					sb.addSite(ib -> {
-						ib.ageTotal(70f);
-						ib.height(23f);
-						ib.siteIndex(19.63f);
-						ib.yearsToBreastHeight(3.3f);
-						if (yearsAtBreastHeight != null) {
-							ib.yearsAtBreastHeight(yearsAtBreastHeight);
-						}
-					});
-				});
-			});
-		}
-
-		ComputationMethods computers(VdypApplicationIdentifier context) {
-			var control = TestUtils.resolveControlMap(ProcessingTestUtils.loadControlMap());
-			return new ComputationMethods(new EstimationMethods(control), context);
-		}
-
-		@ParameterizedTest
-		@CsvSource({ "VDYP_FORWARD, 67.2", "VDYP_BACK, 67.2", "FIP_START, 66.7", "VRI_START, 66.7" })
-		void testStoredAgeOnlyOutsideStartStages(VdypApplicationIdentifier context, float expected) {
-			// VDYP7 VPRIME1/CVSET1/BACKAPPL use AGEBHL1S(IPOSP); FIPCALC1/VRICALC1 use AGETOT - YTBH
-			assertThat(computers(context).decayBreastHeightAge(layer(67.2f)), closeTo(expected));
-		}
-
-		@Test
-		void testForwardFallsBackToStrictAgeWhenNoStoredAge() {
-			assertThat(
-					computers(VdypApplicationIdentifier.VDYP_FORWARD).decayBreastHeightAge(layer(null)), closeTo(66.7f)
 			);
 		}
 	}
@@ -2377,7 +2327,8 @@ public class ComputationMethodsTest {
 
 			dummyCV(layer);
 
-			computers.estimateSmallComponents(CompatibilityVariableMode.NONE, fPoly, layer);
+			// Primary site H: total age 55, years to breast height 1
+			computers.estimateSmallComponents(CompatibilityVariableMode.NONE, fPoly, layer, 54f);
 
 			var spec1 = layer.getSpecies().get("B");
 			var spec2 = layer.getSpecies().get("C");
@@ -2517,7 +2468,8 @@ public class ComputationMethodsTest {
 
 			dummyCV(layer);
 
-			computers.estimateSmallComponents(CompatibilityVariableMode.ALL_BUT_VOLUME, fPoly, layer);
+			// Primary site H: total age 55, years to breast height 1
+			computers.estimateSmallComponents(CompatibilityVariableMode.ALL_BUT_VOLUME, fPoly, layer, 54f);
 
 			var spec1 = layer.getSpecies().get("B");
 			var spec2 = layer.getSpecies().get("C");
@@ -2677,7 +2629,8 @@ public class ComputationMethodsTest {
 
 			dummyCV(layer);
 
-			computers.estimateSmallComponents(CompatibilityVariableMode.ALL, fPoly, layer);
+			// Primary site H: total age 55, years to breast height 1
+			computers.estimateSmallComponents(CompatibilityVariableMode.ALL, fPoly, layer, 54f);
 
 			var spec1 = layer.getSpecies().get("B");
 			var spec2 = layer.getSpecies().get("C");

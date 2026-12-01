@@ -47,22 +47,6 @@ public class VdypLayer extends BaseVdypLayer<VdypSpecies, VdypSite> implements V
 		return this.getPrimarySite().flatMap(BaseVdypSite::getYearsAtBreastHeight);
 	}
 
-	/**
-	 * Get the strict difference between the total age and years to breast height without the offset. The rest of the
-	 * application uses the offset to compute the years at breast height, this method gets the strict difference, which
-	 * VDYP7 FIPSTART and VRISTART pass to EMP093 (FIPCALC1, VRICALC1). Forward and Back pass the stored years at breast
-	 * height instead; see {@link #getYearsAtBreastHeight()}.
-	 */
-	@Computed
-	public Optional<Float> getStrictYearsAtBreastHeight() {
-		VdypSite primary = this.getPrimarySite().orElse(null);
-		if (primary == null) {
-			return Optional.empty();
-		}
-		return Utils
-				.mapBoth(primary.getAgeTotal(), primary.getYearsToBreastHeight(), (age, yearsToBH) -> age - yearsToBH);
-	}
-
 	@Computed
 	public Optional<Float> getComputedYearsAtBreastHeight() {
 		// Serves as a stand-in for a rare case where a combined species with no data is primary

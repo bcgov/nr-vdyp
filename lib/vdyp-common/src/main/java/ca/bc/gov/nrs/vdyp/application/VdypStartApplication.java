@@ -47,7 +47,6 @@ import ca.bc.gov.nrs.vdyp.model.BaseVdypSite;
 import ca.bc.gov.nrs.vdyp.model.BaseVdypSpecies;
 import ca.bc.gov.nrs.vdyp.model.BecDefinition;
 import ca.bc.gov.nrs.vdyp.model.Coefficients;
-import ca.bc.gov.nrs.vdyp.model.CompatibilityVariableMode;
 import ca.bc.gov.nrs.vdyp.model.DebugSettings;
 import ca.bc.gov.nrs.vdyp.model.GenusDefinitionMap;
 import ca.bc.gov.nrs.vdyp.model.InputLayer;
@@ -533,17 +532,6 @@ public abstract class VdypStartApplication<P extends BaseVdypPolygon<L, Optional
 
 	protected MatrixMap2<String, String, Integer> getGroupMap(ControlKey key) {
 		return Utils.expectParsedControl(controlMap, key, ca.bc.gov.nrs.vdyp.model.MatrixMap2.class);
-	}
-
-	// YSMALL(0, X)
-	/**
-	 * Estimate small components for primary layer
-	 *
-	 * @throws ProcessingException
-	 */
-	@Deprecated
-	public void estimateSmallComponents(P fPoly, VdypLayer layer) {
-		this.computers.estimateSmallComponents(CompatibilityVariableMode.NONE, fPoly, layer);
 	}
 
 	/**

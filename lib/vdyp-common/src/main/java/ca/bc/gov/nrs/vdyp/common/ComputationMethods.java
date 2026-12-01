@@ -144,31 +144,29 @@ public class ComputationMethods {
 	}
 
 	/**
-	 * The breast height age VDYP7 passes to EMP093 (L1COM3 AGEBHL1). FIPSTART and VRISTART set it to the total age less
-	 * the years to breast height (FIPCALC1, VRICALC1). Forward and Back set it to the stored breast height age of the
-	 * primary species (VPRIME1, CVSET1, BACKAPPL), which can differ from that difference by up to half a year. The
-	 * compatibility variables for decay are set with the stored age, so using the strict age during growth would change
-	 * the decay volume from the first growth year onwards.
-	 */
-	float decayBreastHeightAge(VdypLayer vdypLayer) {
-		Optional<Float> age = context.isStart() ? vdypLayer.getStrictYearsAtBreastHeight()
-				: vdypLayer.getYearsAtBreastHeight().or(vdypLayer::getStrictYearsAtBreastHeight);
-		return age.orElse(0f);
-	}
-
-	/**
 	 * YUC1 - compute Utilization components (quad-mean-diameter, basal area and trees-per-hectare) and, optionally,
 	 * volumes for a polygon's primary layer.
+	 * <p>
+	 * {@code layerBreastHeightAge} is VDYP7's layer breast height age (L1COM3 AGEBHL1), which YUC1 passes to net decay
+	 * (EMP093). Each stage sets it from a different source, so the caller supplies it:
+	 * <ul>
+	 * <li>FIPSTART and VRISTART (FIPCALC1, VRICALC1): the total age less the years to breast height of the layer's age
+	 * record (FIP_GETL, VRI_CHK), which is not always the primary species' site.</li>
+	 * <li>Forward (VPRIME1): the stored breast height age, at the start of the growth period, of the species ranked
+	 * primary, which need not be the layer's primary genus.</li>
+	 * <li>Back (BACKAPPL): the primary species' breast height age less the regression period.</li>
+	 * </ul>
 	 *
 	 * @param bec                       Bec zone
 	 * @param vdypLayer                 (primary) layer in question
 	 * @param volumeComputeMode         the {@link VolumeComputeMode} under which this method is to operate
 	 * @param compatibilityVariableMode the {@link CompatibilityVariableMode} under which this method is to operate.
+	 * @param layerBreastHeightAge      the layer breast height age (L1COM3 AGEBHL1)
 	 * @throws ProcessingException
 	 */
 	public void computeUtilizationComponentsPrimary(
 			BecDefinition bec, VdypLayer vdypLayer, VolumeComputeMode volumeComputeMode,
-			CompatibilityVariableMode compatibilityVariableMode
+			CompatibilityVariableMode compatibilityVariableMode, float layerBreastHeightAge
 	) throws ProcessingException {
 		log.atTrace().setMessage("computeUtilizationComponentsPrimary for {}, stand total age is {}")
 				.addArgument(vdypLayer.getPolygonIdentifier()).addArgument(vdypLayer.getAgeTotal()).log();
@@ -324,7 +322,7 @@ public class ComputationMethods {
 				// EMP093
 				estimationMethods.estimateNetDecayVolume(
 						spec.getGenus(), bec.getRegion(), UtilizationClass.ALL, adjustDecayUtil, spec.getDecayGroup(),
-						decayBreastHeightAge(vdypLayer), quadMeanDiameterUtil, closeVolumeUtil, closeVolumeNetDecayUtil
+						layerBreastHeightAge, quadMeanDiameterUtil, closeVolumeUtil, closeVolumeNetDecayUtil
 				);
 
 				// EMP094
@@ -412,31 +410,20 @@ public class ComputationMethods {
 
 	}
 
-	public static enum YearsAtBreastHeightMode {
-		STORED, COMPUTED
-	}
-
 	// YSMALL
 	/**
 	 * Estimate small components for primary layer
 	 *
-	 * @throws ProcessingException
-	 */
-	public void estimateSmallComponents(
-			CompatibilityVariableMode cvmode, BaseVdypPolygon<?, ?, ?, ?> fPoly, VdypLayer layer
-	) {
-		estimateSmallComponents(cvmode, fPoly, layer, YearsAtBreastHeightMode.COMPUTED);
-	}
-
-	// YSMALL
-	/**
-	 * Estimate small components for primary layer
-	 *
-	 * @throws ProcessingException
+	 * @param cvmode               the {@link CompatibilityVariableMode} under which this method is to operate
+	 * @param fPoly                the polygon containing the layer
+	 * @param layer                the primary layer
+	 * @param layerBreastHeightAge the layer breast height age (L1COM3 AGEBHL1), which EMP080 reads; see
+	 *                             {@link #computeUtilizationComponentsPrimary(BecDefinition, VdypLayer, VolumeComputeMode, CompatibilityVariableMode, float)}
+	 *                             for where each stage takes it from
 	 */
 	public void estimateSmallComponents(
 			CompatibilityVariableMode cvmode, BaseVdypPolygon<?, ?, ?, ?> fPoly, VdypLayer layer,
-			YearsAtBreastHeightMode breastHeightAgeMode
+			float layerBreastHeightAge
 	) {
 		float loreyHeightSum = 0f;
 		float baseAreaSum = 0f;
@@ -451,14 +438,10 @@ public class ComputationMethods {
 			@SuppressWarnings("unused")
 			float quadMeanDiameterSpec = spec.getQuadraticMeanDiameterByUtilization().getAll(); // DQsp
 
-			float yearsAtBreastHeight = switch (breastHeightAgeMode) {
-			case STORED -> layer.getYearsAtBreastHeight().orElse(0f);
-			case COMPUTED -> layer.getComputedYearsAtBreastHeight().orElse(0f);
-			};
 			// EMP080
 			float smallComponentProbability = estimationMethods.estimateSmallComponentProbability(
 					spec.getGenus(), //
-					yearsAtBreastHeight, //
+					layerBreastHeightAge, //
 					spec.getLoreyHeightByUtilization().getAll(), //
 					region
 			); // PROBsp

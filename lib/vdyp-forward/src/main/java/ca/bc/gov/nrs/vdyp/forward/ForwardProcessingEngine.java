@@ -419,8 +419,12 @@ public class ForwardProcessingEngine extends ProcessingEngine<ForwardProcessingS
 		VolumeComputeMode volumeComputationMode = VolumeComputeMode.BY_UTIL_WITH_WHOLE_STEM_BY_SPEC;
 		CompatibilityVariableMode compatibilityVariableMode = getState().controlMap.getControlVariables()
 				.getCompatibilityVariableMode();
+		// L1COM3 AGEBHL1: VPRIME1 sets it to the breast height age of the primary species at the start of the growth
+		// period (AGEBHL1S(IPOSP)) and VGROW1 does not update it before YUC1. The primary species is the one VPRIME1
+		// ranked first, which need not be the layer's primary genus (VDYP-1081).
+		float layerBreastHeightAge = bank.yearsAtBreastHeight[lps.getPrimarySpeciesIndex()];
 		lps.getParent().computers.computeUtilizationComponentsPrimary(
-				lps.getBecZone(), primaryLayer, volumeComputationMode, compatibilityVariableMode
+				lps.getBecZone(), primaryLayer, volumeComputationMode, compatibilityVariableMode, layerBreastHeightAge
 		);
 
 		bank.refreshBank(primaryLayer);
