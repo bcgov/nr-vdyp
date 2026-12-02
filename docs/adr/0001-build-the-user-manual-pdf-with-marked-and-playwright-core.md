@@ -1,6 +1,6 @@
 # ADR-0001: Build the user manual PDF with marked and playwright-core
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-02
 - Deciders: Peter Minter
 - Related: VDYP-1511, bcgov/nr-hbs#27
