@@ -18,6 +18,9 @@ coverage
 /cypress/screenshots/
 /cypress/downloads/
 
+# User manual capture: saved browser session (holds sign-in tokens)
+/scripts/user-manual/.auth/
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

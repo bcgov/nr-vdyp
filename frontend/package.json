@@ -20,7 +20,8 @@
     "test:comp-open": "npx cypress open --component --browser chrome",
     "test:e2e-open": "npx cypress open --e2e --browser chrome",
     "test:comp": "npm run optimize && npx cypress run --component --spec \"src/components/**/*.cy.ts\"",
-    "test:unit": "npm run optimize && npx cypress run --component --browser electron --spec \"src/services/**/*.cy.ts\",\"src/stores/**/*.cy.ts\",\"src/composables/**/*.cy.ts\",\"src/validation/*.cy.ts\",\"src/utils/*.cy.ts\""
+    "test:unit": "npm run optimize && npx cypress run --component --browser electron --spec \"src/services/**/*.cy.ts\",\"src/stores/**/*.cy.ts\",\"src/composables/**/*.cy.ts\",\"src/validation/*.cy.ts\",\"src/utils/*.cy.ts\"",
+    "docs:login": "node scripts/user-manual/login.mjs"
   },
   "keywords": [],
   "author": "Vivid Solutions Inc.",
@@ -67,6 +68,7 @@
     "eslint-plugin-vue": "10.11.1",
     "globals": "16.2.0",
     "npm-run-all2": "8.0.4",
+    "playwright-core": "1.65.1",
     "prettier": "3.6.2",
     "sass": "1.89.2",
     "sass-loader": "16.0.5",
