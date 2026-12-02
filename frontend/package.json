@@ -22,7 +22,9 @@
     "test:comp": "npm run optimize && npx cypress run --component --spec \"src/components/**/*.cy.ts\"",
     "test:unit": "npm run optimize && npx cypress run --component --browser electron --spec \"src/services/**/*.cy.ts\",\"src/stores/**/*.cy.ts\",\"src/composables/**/*.cy.ts\",\"src/validation/*.cy.ts\",\"src/utils/*.cy.ts\"",
     "docs:login": "node scripts/user-manual/login.mjs",
-    "docs:seed": "node scripts/user-manual/seed.mjs"
+    "docs:seed": "node scripts/user-manual/seed.mjs",
+    "docs:screenshots": "node scripts/user-manual/screenshots.mjs",
+    "docs:screenshots:check": "node scripts/user-manual/screenshots.mjs --check"
   },
   "keywords": [],
   "author": "Vivid Solutions Inc.",

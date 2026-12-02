@@ -9,9 +9,10 @@
 // exactly are deleted. Set USER_MANUAL_HEADED=1 to watch the browser.
 import { chromium } from 'playwright-core'
 
-import { deleteProjection, listMyProjections, statusCodeOf } from './api.mjs'
+import { deleteProjection, listMyProjections } from './api.mjs'
 import { newSignedInContext } from './auth.mjs'
 import { isHeaded } from './config.mjs'
+import { checkSamples } from './samples.mjs'
 import {
   METHOD,
   SEED_PROJECTIONS,
@@ -83,21 +84,10 @@ const createSample = async (page, seed) => {
  * other projections, which would also appear in the screenshots.
  */
 const verifySamples = async (page) => {
-  const projections = await listMyProjections(page)
-  const problems = []
-  for (const seed of SEED_PROJECTIONS) {
-    const matches = projections.filter((p) => p.reportTitle === seed.title)
-    const statuses = matches.map(statusCodeOf)
-    if (matches.length !== 1 || statuses[0] !== seed.expectedStatus) {
-      problems.push(
-        `"${seed.title}": expected one ${seed.expectedStatus}, found [${statuses.join(', ')}]`,
-      )
-    }
-  }
-  const others = projections.filter((p) => !SEED_TITLES.has(p.reportTitle))
-  if (others.length > 0) {
+  const { problems, otherCount } = await checkSamples(page)
+  if (otherCount > 0) {
     console.warn(
-      `Warning: ${others.length} other projection(s) belong to this user and will appear in screenshots.`,
+      `Warning: ${otherCount} other projection(s) belong to this user and will appear in screenshots.`,
     )
   }
   if (problems.length > 0) {

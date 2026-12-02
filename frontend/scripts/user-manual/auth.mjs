@@ -10,6 +10,7 @@ import { chmodSync, existsSync, mkdirSync } from 'node:fs'
 import {
   AUTH_DIR,
   AUTH_STATE_PATH,
+  DEVICE_SCALE_FACTOR,
   ENV,
   TIMEOUT,
   TIMEZONE,
@@ -128,6 +129,7 @@ export const newSignedInContext = async (browser, options = {}) => {
   const useSavedSession = !options.fresh && existsSync(AUTH_STATE_PATH)
   const context = await browser.newContext({
     viewport: VIEWPORT,
+    deviceScaleFactor: DEVICE_SCALE_FACTOR,
     timezoneId: TIMEZONE,
     storageState: useSavedSession ? AUTH_STATE_PATH : undefined,
   })

@@ -13,6 +13,17 @@ export const SAMPLE_INPUT_ROOT = path.join(
   'lib/vdyp-integration-tests/src/test/resources/ca/bc/gov/nrs/vdyp/integration_tests',
 )
 
+/** The manual, its screenshot manifest and its images. */
+export const MANUAL_DIR = path.join(REPO_ROOT, 'docs', 'user-manual')
+export const MANIFEST_PATH = path.join(MANUAL_DIR, 'screenshots.json')
+export const IMAGES_DIR = path.join(MANUAL_DIR, 'images')
+
+/** Raw captures of the last run, before they are copied to IMAGES_DIR. Ignored by git. */
+export const CAPTURE_DIR = path.join(SCRIPT_DIR, '.captures')
+
+/** Scripts that each capture the screenshots of one workflow (Phase F). */
+export const WORKFLOW_DIR = path.join(SCRIPT_DIR, 'workflows')
+
 /** Folder that holds the saved browser session. It must stay ignored by git. */
 export const AUTH_DIR = path.join(SCRIPT_DIR, '.auth')
 export const AUTH_STATE_PATH = path.join(AUTH_DIR, 'state.json')
@@ -31,6 +42,20 @@ export const DEFAULT_BASE_URL = 'http://localhost:5173/'
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]'])
 
 export const VIEWPORT = Object.freeze({ width: 1440, height: 900 })
+
+/** One image pixel per CSS pixel, whatever the display of the machine. */
+export const DEVICE_SCALE_FACTOR = 1
+
+/** Name shown in the page header in place of the signed-in user's name. */
+export const SAMPLE_USER_NAME = 'Sample User'
+
+/**
+ * Runtime settings the screenshots depend on, as served by the UI container at
+ * /env.js. docker-compose.user-manual.yml sets them.
+ */
+export const REQUIRED_UI_SETTINGS = Object.freeze({
+  VITE_SITE_INDICES_TABLE_ENABLED: 'true',
+})
 
 /** Time zone of the browser, so displayed times do not depend on the machine. */
 export const TIMEZONE = 'America/Vancouver'

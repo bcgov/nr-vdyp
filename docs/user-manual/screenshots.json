@@ -1,0 +1,12 @@
+{
+	"$schema": "./screenshots.schema.json",
+	"screenshots": [
+		{
+			"name": "projection-list",
+			"workflow": "projection-list",
+			"chapter": "projection-list.md",
+			"description": "The My Projections page listing the sample projections in Draft and Ready status.",
+			"target": { "selector": "main" }
+		}
+	]
+}
