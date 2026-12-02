@@ -5,6 +5,13 @@
 import path from 'node:path'
 
 export const SCRIPT_DIR = import.meta.dirname
+export const REPO_ROOT = path.resolve(SCRIPT_DIR, '..', '..', '..')
+
+/** Sample VDYP7 input files used to seed File Upload projections. */
+export const SAMPLE_INPUT_ROOT = path.join(
+  REPO_ROOT,
+  'lib/vdyp-integration-tests/src/test/resources/ca/bc/gov/nrs/vdyp/integration_tests',
+)
 
 /** Folder that holds the saved browser session. It must stay ignored by git. */
 export const AUTH_DIR = path.join(SCRIPT_DIR, '.auth')
@@ -25,10 +32,15 @@ const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]'])
 
 export const VIEWPORT = Object.freeze({ width: 1440, height: 900 })
 
+/** Time zone of the browser, so displayed times do not depend on the machine. */
+export const TIMEZONE = 'America/Vancouver'
+
 export const TIMEOUT = Object.freeze({
   PAGE_MS: 60_000,
   SIGN_IN_MS: 120_000,
   SESSION_CHECK_MS: 30_000,
+  STEP_MS: 30_000,
+  RUN_MS: 600_000,
 })
 
 /**

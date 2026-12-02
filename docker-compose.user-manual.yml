@@ -1,0 +1,11 @@
+# Settings for capturing user manual screenshots from the local stack (VDYP-1511).
+#
+# The manual documents the Site Indices table layout of the Site Information
+# panel, so the UI must serve VITE_SITE_INDICES_TABLE_ENABLED=true. Caddy reads
+# it at runtime (see frontend/Caddyfile), so recreating the container is enough.
+#
+#   docker compose -f docker-compose.yml -f docker-compose.override.yml -f docker-compose.user-manual.yml up -d vdyp-ui
+services:
+  vdyp-ui:
+    environment:
+      VITE_SITE_INDICES_TABLE_ENABLED: "true"

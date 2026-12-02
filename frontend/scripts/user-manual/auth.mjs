@@ -12,6 +12,7 @@ import {
   AUTH_STATE_PATH,
   ENV,
   TIMEOUT,
+  TIMEZONE,
   VIEWPORT,
   baseUrl,
 } from './config.mjs'
@@ -127,6 +128,7 @@ export const newSignedInContext = async (browser, options = {}) => {
   const useSavedSession = !options.fresh && existsSync(AUTH_STATE_PATH)
   const context = await browser.newContext({
     viewport: VIEWPORT,
+    timezoneId: TIMEZONE,
     storageState: useSavedSession ? AUTH_STATE_PATH : undefined,
   })
   try {
