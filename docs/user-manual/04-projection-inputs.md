@@ -63,7 +63,7 @@ The **Species Summary** table totals the percentages by species group. Below the
 
 ### Site Information
 
-The **Site Information** panel describes the site of the stand. Its **Site Indices** table has one row for each species you entered, in order of percentage, highest first. <!-- open-item: OI-057 -->
+The **Site Information** panel describes the site of the stand. Its **Site Indices** table has one row for each species you entered with a percentage greater than 0, in order of percentage, highest first. A species left at 0.0% has no row. <!-- open-item: OI-057 -->
 
 | Field | What to enter | Valid values or range | Default |
 | --- | --- | --- | --- |
@@ -100,14 +100,15 @@ The **Stand Information** panel describes the density of the stand. Which fields
 | --- | --- | --- | --- |
 | **Percent Stockable Area** | The percentage of the area that can support trees. Optional. | Whole numbers greater than 0 and up to 100 | Blank: "A default will be calculated when the model is run" |
 | **Crown Closure Percent** | The percentage of the ground covered by tree crowns. Optional. Available only with **Volume** and **Computed**. | Whole numbers 0 to 100 | Blank: "A default will be calculated when the model is run" |
-| **Basal Area (m2/ha)** | The basal area, in square metres per hectare. Available only with **Basal Area** and **Computed**. | 0.1000 to 250.0000 | 10.0000 |
+| **Basal Area (m2/ha)** | The basal area, in square metres per hectare. Available only with **Basal Area** and **Computed**. | 0.1000 to 250.0000 <!-- open-item: OI-059 --> | 10.0000 |
 | **Tree Per Hectare** | The number of trees per hectare (TPH). Available only with **Basal Area** and **Computed**. <!-- open-item: OI-028 --> | 0.10 to 9999.90 | 1000.00 |
+| **Min DBH Limit** | Shown for information. The stand values are for trees of 7.5 cm DBH and larger. You cannot change it. | 7.5 cm+ | 7.5 cm+ |
 
 With **Supplied**, the panel shows "Density Measurements cannot be supplied without an Age." below **Basal Area (m2/ha)**.
 
 ![The Stand Information panel with its defaults.](images/manual-input-stand.png)
 
-When you select **Next**, the application compares the basal area and trees per hectare with the height of the leading species and with the minimum diameter at breast height (DBH) of 7.5 cm. If a value looks unlikely, a **Confirm** dialog asks whether to proceed. Select **Continue** to keep the value, or **Cancel** to change it. [Common validation messages](#common-validation-messages) lists these dialogs.
+When you select **Next**, the application compares the basal area and trees per hectare with the height of the leading species, the BEC zone and the minimum diameter at breast height (DBH) of 7.5 cm. If a value looks unlikely, a **Confirm** dialog asks whether to proceed. Select **Continue** to keep the value, or **Cancel** to change it. [Common validation messages](#common-validation-messages) lists these dialogs.
 
 The Manual Input ranges in this section are narrower than the ranges the projection itself accepts from files. <!-- open-item: OI-016 -->
 
@@ -125,14 +126,14 @@ To attach a file:
 
 ![The File Upload panel with a polygon file and a layer file attached.](images/file-upload-files.png)
 
-Attaching a file to an area that already has one replaces it. To remove a file, select the delete icon beside its name, then confirm in the **Remove File?** dialog. You need both files to run the projection.
+Attaching a file to an area that already has one replaces it. To remove a file, select the delete icon beside its name, then confirm in the **Remove File?** dialog, which asks "Do you wish to remove polygon file: *name* from this projection?" (or "layer file"). You need both files to run the projection.
 
 Each file must meet these rules:
 
 | Rule | Requirement |
 | --- | --- |
 | Type | A CSV file, with values separated by commas. Files such as spreadsheets, ZIP files, PDF files and images are rejected. |
-| Name | Ends in `.csv`. Up to 255 characters, with no `/`, `\`, `:` or `..`. A second extension before `.csv`, such as `.xlsx.csv` or `.exe.csv`, is rejected. Any other name is accepted, for example `VDYP7_INPUT_POLY.csv` and `VDYP7_INPUT_LAYER.csv`. |
+| Name | Ends in `.csv`. Up to 255 characters, with no `/`, `\`, `:` or `..`. A name with the extension of a program, spreadsheet, web page, image, PDF or ZIP file before `.csv`, such as `.xlsx.csv` or `.exe.csv`, is rejected. A name with control characters is also rejected. Any other name is accepted, for example `VDYP7_INPUT_POLY.csv` and `VDYP7_INPUT_LAYER.csv`. |
 | Size | Not empty, and no larger than the maximum upload size. <!-- open-item: OI-017 --> |
 | Header row | The first line lists the column names, exactly as [Polygon file](#polygon-file) and [Layer file](#layer-file) give them, in the same order. Names are case sensitive, and each name may appear only once. |
 | Columns | The polygon file has all 43 columns. The layer file has the first 38 columns, and may leave out the optional columns at the end. |
@@ -147,7 +148,7 @@ The polygon file has one row per polygon. A cell marked "`NA` allowed" treats th
 
 | # | Column | Required | What it holds | Valid values |
 | --- | --- | --- | --- | --- |
-| 1 | `FEATURE_ID` | Yes | The identifier of the polygon. Layer rows refer to it. | A whole number, unique in the file |
+| 1 | `FEATURE_ID` | Yes | The identifier of the polygon. Layer rows refer to it. | A whole number. Give each polygon its own value: the application does not check this, and a polygon that repeats a `FEATURE_ID` receives no layers. |
 | 2 | `MAP_ID` | No | The map sheet of the polygon. | Text. Only the first 7 characters are kept. Blank becomes `UNKNOWN`. |
 | 3 | `POLYGON_NUMBER` | No | The polygon number on the map sheet. | A whole number |
 | 4 | `ORG_UNIT` | No | The organization unit. | Any text. Not used in the projection. |
@@ -195,7 +196,7 @@ The polygon row must also meet these rules:
 
 - `SHRUB_CROWN_CLOSURE`, `HERB_COVER_PCT` and `BRYOID_COVER_PCT` must not total more than 100.
 - `NON_VEG_COVER_PCT_1`, `NON_VEG_COVER_PCT_2` and `NON_VEG_COVER_PCT_3` must not total more than 100.
-- If `PRE_DISTURBANCE_STOCKABILITY` is blank or 0, the application calculates a default from the cover percentages. It cannot do so when a cover type is given without its percentage.
+- If `PRE_DISTURBANCE_STOCKABILITY` is blank or 0, the application calculates a default. For a polygon with a dead layer, the default is 85%. Otherwise, for a VRI polygon (`V`), it calculates the default from the crown closure and the cover percentages, and cannot do so when a cover type is given without its percentage. For other inventory standards, it calculates the default from the crown closure.
 
 The `CFS_ECOZONE` numbers are: 1 Arctic Cordillera, 2 Northern Arctic, 3 Southern Arctic, 4 Taiga Plains, 5 Taiga Shield, 6 Boreal Shield, 7 Atlantic Maritime, 8 Mixedwood Plains, 9 Boreal Plains, 10 Prairies, 11 Taiga Cordillera, 12 Boreal Cordillera, 13 Pacific Maritime and 14 Montane Cordillera.
 
@@ -258,6 +259,8 @@ The layer file has one row per layer. A polygon can have several layers, and eac
 | 49 | `EST_SITE_INDEX_SPP4` | No (optional column) | The site index of species 4, in metres. | 0 or more, `NA` allowed |
 | 50 | `EST_SITE_INDEX_SPP5` | No (optional column) | The site index of species 5, in metres. | 0 or more, `NA` allowed |
 | 51 | `EST_SITE_INDEX_SPP6` | No (optional column) | The site index of species 6, in metres. | 0 or more, `NA` allowed |
+
+The application checks the format of some columns that it does not use in the projection. Text in `POLYGON_NUMBER` or in columns 32 to 38 of the layer file is an error for the polygon, like text in any other number column.
 
 ### Species entries
 
@@ -383,6 +386,9 @@ The field names in these messages correspond to file columns as follows:
 
 | Field name in the message | Column |
 | --- | --- |
+| Feature ID, Feature Id | `FEATURE_ID` |
+| Polygon Number | `POLYGON_NUMBER` |
+| Shrub Height | `SHRUB_HEIGHT` |
 | Percent Stockable | `PRE_DISTURBANCE_STOCKABILITY` |
 | Yield Factor | `YIELD_FACTOR` |
 | Reference Year | `PHOTO_ESTIMATION_BASE_YEAR`, or `REFERENCE_YEAR` when the first is blank |

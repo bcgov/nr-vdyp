@@ -27,8 +27,10 @@ You complete the panels in the order the application shows them. A panel that is
 
 1. Enter or choose the values in the open panel.
 2. Select **Next**. The application checks the values and saves them. The panel closes, and the next panel, if there is one, opens.
-3. To discard changes you have not saved, select **Cancel**. If you changed a value, the **Unsaved Changes** dialog asks you to confirm: "You have unsaved changes that will be lost if you navigate away. Do you wish to continue?" The panel returns to its saved values.
-4. To change a panel you have already saved, select **Edit** in its header.
+3. To discard changes you have not saved, select **Cancel**. **Cancel** is available only after you change a value. When you select it, the **Unsaved Changes** dialog asks you to confirm: "You have unsaved changes that will be lost if you navigate away. Do you wish to continue?" The panel returns to its saved values.
+4. To change a panel you have already saved, select **Edit** in its header. The application closes every later panel and marks it as not saved, so you must select **Next** in each of them again.
+
+In the number fields, the arrow buttons and the Up and Down arrow keys change the value by a fixed step: 10 for **Starting Age** and **Finishing Age**, 5 for the age **Increment**, and 1 for the year fields, the year **Increment** and **Include Specific Year**.
 
 You cannot edit a panel while the projection status is **Ready**, **Queued**, **Running** or **Stuck**. The tooltip on **Edit** then says that the section may not be edited with that status. [Viewing and editing a projection](03-managing-projections.md#viewing-and-editing-a-projection) explains when a projection opens for editing.
 
@@ -88,7 +90,7 @@ All range fields accept whole numbers only. The arrow buttons next to each field
 
 ### Age and year range messages
 
-When a range value is missing or not valid, the panel shows a message under the field and does not save. The same messages appear in the Manual Input **Report Settings** panel.
+When a range value is missing or not valid, the panel shows a message under the field and does not save. The age messages also appear in the Manual Input **Report Settings** panel. If **Finishing Age** or **Finishing Year** is both out of range and less than the starting value, the panel shows only the message about the starting value.
 
 | Problem | Message |
 | --- | --- |
@@ -140,8 +142,10 @@ The minimum DBH limit sets, for each species group, the smallest diameter class 
 
 The two input modes place the sliders differently:
 
-- **File Upload**: a panel of its own, **Minimum DBH Limit by Species Group**, after **Report Details**. It lists all 16 species groups: AC, AT, B, C, D, E, F, H, L, MB, PA, PL, PW, PY, S and Y. On a narrow screen, the panel title reads **Min DBH by Species Group (cm+)**.
-- **Manual Input**: a section of the **Report Settings** panel. It lists only the species groups of the species you entered in **Species Information**, in alphabetical order.
+- **File Upload**: a panel of its own, **Minimum DBH Limit by Species Group**, after **Report Details**. It lists all 16 species groups: AC, AT, B, C, D, E, F, H, L, MB, PA, PL, PW, PY, S and Y. If you change the **Projection Type** in **Report Details**, the application sets every limit back to the default for the new type, and the limits you changed are lost.
+- **Manual Input**: a section of the **Report Settings** panel. It lists only the species groups of the species you entered in **Species Information**, in alphabetical order, and leaves out species with a blank or 0 percentage. If you change the species list, the application sets every limit back to the default for the **Projection Type**, and the limits you changed are lost.
+
+On a narrow screen, the panel or section title reads **Min DBH by Species Group (cm+)**, and the slider labels leave out "cm+".
 
 ![The Minimum DBH Limit by Species Group panel with its default limits.](images/file-upload-minimum-dbh.png)
 
@@ -215,8 +219,9 @@ Select **Next** to check and save the panel. When every panel is complete, you c
 In File Upload, **Report Settings** comes after the **File Upload** panel and holds only **Debug Mode**. Its default is **Off**.
 
 - **Debug Mode** is unavailable until you upload a polygon file in the **File Upload** panel.
-- If the polygon file has more polygons than Debug Mode allows, **Debug Mode** stays unavailable and the panel shows "Debug Mode is only available for single-polygon file uploads."
-- If you replace or remove the polygon file, and the new file does not allow Debug Mode, the application switches **Debug Mode** to **Off**.
+- Under the control, the panel shows "Enabling Debug Mode will increase overall projection processing time".
+- If the polygon file has more polygons than Debug Mode allows, **Debug Mode** stays unavailable and the panel shows "Debug Mode is only available for single-polygon file uploads." instead.
+- If you replace or remove the polygon file, and the new file does not allow Debug Mode, the application switches **Debug Mode** to **Off**. If Debug Mode was **On**, the header of the closed **File Upload** panel then shows "Debug Mode is disabled because your file contains multiple polygons."
 - The application saves your choice as soon as you change it. The panel has no **Next** button.
 
 [Debug Log](06-projection-outputs.md#debug-log) explains the polygon limit for Debug Mode and the log it writes.
