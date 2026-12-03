@@ -147,6 +147,23 @@ const showBehindOverlay = (attribute) => {
   }
 }
 
+/**
+ * Scrolls an element that is not in an overlay to the top of its scroll
+ * containers. With a DEVICE_SCALE_FACTOR that is not a whole number, the
+ * scroll position an earlier step left decides how the element's edges fall
+ * on image pixels, and so the size and offset of the capture. A fixed scroll
+ * position makes them the same on every run.
+ */
+const scrollToFixedPosition = (element) =>
+  new Promise((resolve) => {
+    element.scrollIntoView({
+      block: 'start',
+      inline: 'start',
+      behavior: 'instant',
+    })
+    requestAnimationFrame(() => requestAnimationFrame(resolve))
+  })
+
 const captureElement = async (page, selector, options) => {
   const target = page.locator(selector).first()
   await target.waitFor({ state: 'visible', timeout: TIMEOUT.STEP_MS })
@@ -155,7 +172,11 @@ const captureElement = async (page, selector, options) => {
 [${BEHIND_OVERLAY_ATTRIBUTE}] { visibility: hidden !important; }`,
   })
   try {
-    await target.evaluate(hideBehindOverlay, BEHIND_OVERLAY_ATTRIBUTE)
+    const inOverlay = await target.evaluate(
+      hideBehindOverlay,
+      BEHIND_OVERLAY_ATTRIBUTE,
+    )
+    if (!inOverlay) await target.evaluate(scrollToFixedPosition)
     await target.screenshot(options)
   } finally {
     await page.evaluate(showBehindOverlay, BEHIND_OVERLAY_ATTRIBUTE)
@@ -229,7 +250,8 @@ export const createCapture =
       path: path.join(CAPTURE_DIR, `${name}.png`),
       animations: 'disabled',
       caret: 'hide',
-      scale: 'css',
+      // Keep the extra pixels of DEVICE_SCALE_FACTOR (see config.mjs).
+      scale: 'device',
       mask: (entry.masks ?? []).map((selector) => page.locator(selector)),
       maskColor: MASK_COLOR,
       timeout: TIMEOUT.STEP_MS,

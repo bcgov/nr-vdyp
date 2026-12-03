@@ -24,7 +24,8 @@
     "docs:login": "node scripts/user-manual/login.mjs",
     "docs:seed": "node scripts/user-manual/seed.mjs",
     "docs:screenshots": "node scripts/user-manual/screenshots.mjs",
-    "docs:screenshots:check": "node scripts/user-manual/screenshots.mjs --check"
+    "docs:screenshots:check": "node scripts/user-manual/screenshots.mjs --check",
+    "docs:pdf": "node scripts/build-manual-pdf.mjs"
   },
   "keywords": [],
   "author": "Vivid Solutions Inc.",
@@ -70,6 +71,7 @@
     "eslint-plugin-storybook": "10.6.0",
     "eslint-plugin-vue": "10.11.1",
     "globals": "16.2.0",
+    "marked": "18.2.1",
     "npm-run-all2": "8.0.4",
     "playwright-core": "1.65.1",
     "prettier": "3.6.2",

@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto'
 import { copyFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 
-import { CAPTURE_DIR, IMAGES_DIR } from './config.mjs'
+import { CAPTURE_DIR, DEVICE_SCALE_FACTOR, IMAGES_DIR } from './config.mjs'
 
 /**
  * Limits on the difference between two captures of an unchanged screen.
@@ -21,8 +21,11 @@ const UNCHANGED = Object.freeze({
   NOISE_LEVELS: 2,
   /** No pixel may differ by more than this many levels. */
   EDGE_LEVELS: 32,
-  /** At most this many pixels may differ by more than NOISE_LEVELS. */
-  EDGE_PIXELS: 100,
+  /**
+   * At most this many image pixels may differ by more than NOISE_LEVELS: 100
+   * CSS pixels, which cover DEVICE_SCALE_FACTOR squared image pixels each.
+   */
+  EDGE_PIXELS: Math.ceil(100 * DEVICE_SCALE_FACTOR ** 2),
 })
 
 const digest = (file) =>

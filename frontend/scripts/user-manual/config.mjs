@@ -41,10 +41,22 @@ export const DEFAULT_BASE_URL = 'http://localhost:5173/'
 /** Hosts the capture may open as the application. */
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]'])
 
-export const VIEWPORT = Object.freeze({ width: 1440, height: 900 })
+/**
+ * A common laptop width, kept narrow so text in the screenshots stays as large
+ * as possible when a page of the PDF scales them to fit. At 1280 pixels the
+ * projection list cuts off the Last Updated times; below 1280 Vuetify reports a
+ * mobile display and the input panels change layout; at 1025 pixels and below
+ * the projection list shows cards.
+ */
+export const VIEWPORT = Object.freeze({ width: 1366, height: 900 })
 
-/** One image pixel per CSS pixel, whatever the display of the machine. */
-export const DEVICE_SCALE_FACTOR = 1
+/**
+ * Image pixels per CSS pixel, whatever the display of the machine. The PDF
+ * scales a full-width screenshot down to the text width of a page, so the
+ * extra pixels keep small text sharp in print. The PDF build shows each image
+ * at its CSS size (natural width divided by this factor) at most.
+ */
+export const DEVICE_SCALE_FACTOR = 1.5
 
 /** Name shown in the page header in place of the signed-in user's name. */
 export const SAMPLE_USER_NAME = 'Sample User'
