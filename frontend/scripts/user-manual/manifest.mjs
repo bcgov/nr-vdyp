@@ -7,7 +7,8 @@ import { readFileSync } from 'node:fs'
 import { MANIFEST_PATH } from './config.mjs'
 
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/
-const CHAPTER = /^[a-z0-9]+(-[a-z0-9]+)*\.md$/
+/** A chapter file name, numbered in reading order: 03-managing-projections.md. */
+const CHAPTER = /^\d\d-[a-z0-9]+(-[a-z0-9]+)*\.md$/
 const ENTRY_KEYS = new Set([
   'name',
   'workflow',
@@ -50,7 +51,9 @@ const checkEntry = (entry) => {
     problems.push('workflow must be a lower-case slug')
   }
   if (!CHAPTER.test(entry.chapter ?? '')) {
-    problems.push('chapter must be a lower-case Markdown file name')
+    problems.push(
+      'chapter must be a chapter file name such as 03-managing-projections.md',
+    )
   }
   if (!isNonEmptyString(entry.description)) {
     problems.push('description must be a non-empty string')

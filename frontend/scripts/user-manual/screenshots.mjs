@@ -13,7 +13,9 @@
 // UI settings and the sample projections (`npm run docs:seed`), runs each
 // workflow script in workflows/ with fixed times, copies the captures to
 // docs/user-manual/images/, reports new and changed images, and checks that
-// the manifest, images and chapters agree. Exits with code 1 on any problem.
+// the manifest, images and chapters agree. A failed workflow does not stop the
+// others; the report names the screenshots it did not capture. Exits with
+// code 1 on any problem.
 import { existsSync, readdirSync, rmSync } from 'node:fs'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -164,22 +166,55 @@ const reportProblems = (problems) => {
   process.exitCode = 1
 }
 
+/**
+ * Lists each failed workflow with its error and the screenshots it did not
+ * capture. Their images in docs/user-manual/images/ were not updated.
+ */
+const reportFailures = (manifest, failures, captured) => {
+  if (failures.length === 0) return
+  console.error(
+    `Not captured: ${failures.length} workflow(s) failed, so these images were not updated.`,
+  )
+  for (const { workflow, message } of failures) {
+    const missed = manifest.entries
+      .filter((entry) => entry.workflow === workflow)
+      .filter((entry) => !captured.has(entry.name))
+      .map((entry) => entry.name)
+    console.error(`  ${message.replace(/\n/g, '\n  ')}`)
+    console.error(`  not captured: ${missed.join(', ')}`)
+  }
+  process.exitCode = 1
+}
+
+/**
+ * Runs every selected workflow. A workflow that fails does not stop the
+ * others: their captures are still published, and the failures are reported
+ * with the screenshots they did not capture.
+ */
 const captureAll = async (manifest) => {
   const workflows = selectWorkflows(options.workflow)
   removeStaleCaptures(manifest, workflows)
   const captured = new Set()
+  const failures = []
   const browser = await chromium.launch({ headless: !isHeaded() })
   try {
     await checkPreconditions(browser)
     for (const workflow of workflows) {
-      await runWorkflow(browser, manifest, workflow, captured)
+      try {
+        await runWorkflow(browser, manifest, workflow, captured)
+      } catch (error) {
+        failures.push({ workflow, message: error.message })
+      }
     }
     printPublishReport(await publishCaptures(captured, browser))
   } finally {
     await browser.close()
   }
+  reportFailures(manifest, failures, captured)
+  const failed = new Set(failures.map((failure) => failure.workflow))
+  const completed = workflows.filter((workflow) => !failed.has(workflow))
   reportProblems(
-    checkCoverage(manifest, { workflowsRun: new Set(workflows), captured }),
+    checkCoverage(manifest, { workflowsRun: new Set(completed), captured }),
   )
 }
 

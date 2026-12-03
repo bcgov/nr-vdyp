@@ -4,238 +4,238 @@
 		{
 			"name": "projection-list",
 			"workflow": "projection-list",
-			"chapter": "projection-list.md",
+			"chapter": "03-managing-projections.md",
 			"description": "The My Projections page listing projections in Draft and Ready status.",
 			"target": { "selector": "main" }
 		},
 		{
 			"name": "projection-list-empty",
 			"workflow": "projection-list-empty",
-			"chapter": "projection-list.md",
+			"chapter": "02-getting-started.md",
 			"description": "The My Projections page before any projection has been created.",
 			"target": { "selector": "main" }
 		},
 		{
 			"name": "projection-list-statuses",
 			"workflow": "projection-statuses",
-			"chapter": "projection-list.md",
+			"chapter": "07-batch-projections.md",
 			"description": "The My Projections page with projections in Queued, Draft, Failed, Running and Cancelled status.",
 			"target": { "selector": "main" }
 		},
 		{
 			"name": "actions-menu-draft",
 			"workflow": "projection-actions",
-			"chapter": "managing-projections.md",
+			"chapter": "03-managing-projections.md",
 			"description": "The Actions menu of a Draft projection, offering Run, Edit, Duplicate and Delete.",
 			"target": { "selector": "main" }
 		},
 		{
 			"name": "actions-menu-ready",
 			"workflow": "projection-actions",
-			"chapter": "managing-projections.md",
+			"chapter": "03-managing-projections.md",
 			"description": "The Actions menu of a Ready projection, offering View, Duplicate, Download and Delete.",
 			"target": { "selector": "main" }
 		},
 		{
 			"name": "actions-menu-running",
 			"workflow": "projection-actions",
-			"chapter": "managing-projections.md",
-			"description": "The Actions menu of a Running projection, offering Duplicate and Cancel.",
+			"chapter": "03-managing-projections.md",
+			"description": "The Actions menu of a Running projection, offering Cancel only.",
 			"target": { "selector": "main" }
 		},
 		{
 			"name": "duplicate-confirmation",
 			"workflow": "projection-actions",
-			"chapter": "managing-projections.md",
+			"chapter": "03-managing-projections.md",
 			"description": "The confirmation shown before a projection is duplicated.",
 			"target": { "selector": ".v-dialog .v-card" }
 		},
 		{
 			"name": "delete-confirmation",
 			"workflow": "projection-actions",
-			"chapter": "managing-projections.md",
+			"chapter": "03-managing-projections.md",
 			"description": "The confirmation shown before a projection is deleted.",
 			"target": { "selector": ".v-dialog .v-card" }
 		},
 		{
 			"name": "cancel-confirmation",
 			"workflow": "projection-actions",
-			"chapter": "managing-projections.md",
+			"chapter": "03-managing-projections.md",
 			"description": "The confirmation shown before a running projection is cancelled.",
 			"target": { "selector": ".v-dialog .v-card" }
 		},
 		{
 			"name": "bulk-action-bar",
 			"workflow": "bulk-actions",
-			"chapter": "managing-projections.md",
+			"chapter": "03-managing-projections.md",
 			"description": "Two selected projections and the bulk action bar with Run, Download, Duplicate, Cancel and Delete.",
 			"target": { "selector": "main" }
 		},
 		{
 			"name": "bulk-delete-confirmation",
 			"workflow": "bulk-actions",
-			"chapter": "managing-projections.md",
+			"chapter": "03-managing-projections.md",
 			"description": "The confirmation shown before the selected projections are deleted.",
 			"target": { "selector": ".v-dialog .v-card" }
 		},
 		{
 			"name": "new-projection-menu",
 			"workflow": "new-file-upload",
-			"chapter": "creating-a-projection.md",
+			"chapter": "03-managing-projections.md",
 			"description": "The New Projection menu, offering Manual Input and File Upload.",
 			"target": { "selector": "main" }
 		},
 		{
 			"name": "file-upload-report-details",
 			"workflow": "new-file-upload",
-			"chapter": "file-upload.md",
+			"chapter": "05-projection-parameters.md",
 			"description": "The Report Details panel of a File Upload projection, with a title, description and age range entered.",
 			"target": { "selector": ".v-expansion-panel:has(.v-expansion-panel-title:has-text('Report Details'))" }
 		},
 		{
 			"name": "file-upload-minimum-dbh",
 			"workflow": "new-file-upload",
-			"chapter": "file-upload.md",
+			"chapter": "05-projection-parameters.md",
 			"description": "The Minimum DBH Limit by Species Group panel with its default limits.",
 			"target": { "selector": ".v-expansion-panel:has(.v-expansion-panel-title:has-text('Minimum DBH Limit by Species Group'))" }
 		},
 		{
 			"name": "file-upload-files",
 			"workflow": "new-file-upload",
-			"chapter": "file-upload.md",
+			"chapter": "04-projection-inputs.md",
 			"description": "The File Upload panel with a polygon file and a layer file attached.",
 			"target": { "selector": ".v-expansion-panel:has(.v-expansion-panel-title:has-text('File Upload'))" }
 		},
 		{
 			"name": "file-upload-ready-to-run",
 			"workflow": "new-file-upload",
-			"chapter": "file-upload.md",
+			"chapter": "07-batch-projections.md",
 			"description": "A File Upload projection with every section complete and Run Projection enabled.",
 			"target": { "selector": "main" }
 		},
 		{
 			"name": "manual-input-report-details",
 			"workflow": "new-manual-input",
-			"chapter": "manual-input.md",
+			"chapter": "05-projection-parameters.md",
 			"description": "The Report Details panel of a Manual Input projection, with a title and description entered.",
 			"target": { "selector": ".v-expansion-panel:has(.v-expansion-panel-title:has-text('Report Details'))" }
 		},
 		{
 			"name": "manual-input-add-species",
 			"workflow": "new-manual-input",
-			"chapter": "manual-input.md",
+			"chapter": "04-projection-inputs.md",
 			"description": "The Add Species dialog with Lodgepole Pine and White Spruce selected.",
 			"target": { "selector": ".v-dialog .v-card" }
 		},
 		{
 			"name": "manual-input-species",
 			"workflow": "new-manual-input",
-			"chapter": "manual-input.md",
+			"chapter": "04-projection-inputs.md",
 			"description": "The Species Information panel with the percentage of each species entered.",
 			"target": { "selector": ".v-expansion-panel:has(.v-expansion-panel-title:has-text('Species Information'))" }
 		},
 		{
 			"name": "manual-input-site",
 			"workflow": "new-manual-input",
-			"chapter": "manual-input.md",
+			"chapter": "04-projection-inputs.md",
 			"description": "The Site Information panel with a BEC zone chosen and the site index defaults.",
 			"target": { "selector": ".v-expansion-panel:has(.v-expansion-panel-title:has-text('Site Information'))" }
 		},
 		{
 			"name": "manual-input-stand",
 			"workflow": "new-manual-input",
-			"chapter": "manual-input.md",
+			"chapter": "04-projection-inputs.md",
 			"description": "The Stand Information panel with its defaults.",
 			"target": { "selector": ".v-expansion-panel:has(.v-expansion-panel-title:has-text('Stand Information'))" }
 		},
 		{
 			"name": "manual-input-report-settings",
 			"workflow": "new-manual-input",
-			"chapter": "manual-input.md",
+			"chapter": "05-projection-parameters.md",
 			"description": "The Report Settings panel of a Manual Input projection, with an age range entered.",
 			"target": { "selector": ".v-expansion-panel:has(.v-expansion-panel-title:has-text('Report Settings'))" }
 		},
 		{
 			"name": "manual-input-ready-to-run",
 			"workflow": "new-manual-input",
-			"chapter": "manual-input.md",
+			"chapter": "07-batch-projections.md",
 			"description": "A Manual Input projection with every section complete and Run Projection enabled.",
 			"target": { "selector": "main" }
 		},
 		{
 			"name": "run-status-queued",
 			"workflow": "run-status",
-			"chapter": "running-a-projection.md",
+			"chapter": "07-batch-projections.md",
 			"description": "The progress of a projection waiting in the queue.",
 			"target": { "selector": ".run-progress-container" }
 		},
 		{
 			"name": "run-status-running",
 			"workflow": "run-status",
-			"chapter": "running-a-projection.md",
+			"chapter": "07-batch-projections.md",
 			"description": "The progress of a running projection, with the polygons processed so far.",
 			"target": { "selector": ".run-progress-container" }
 		},
 		{
 			"name": "run-status-failed",
 			"workflow": "run-status",
-			"chapter": "running-a-projection.md",
+			"chapter": "07-batch-projections.md",
 			"description": "The progress of a projection that failed, with the stage at which it failed.",
 			"target": { "selector": ".run-progress-container" }
 		},
 		{
 			"name": "run-status-cancelled",
 			"workflow": "run-status",
-			"chapter": "running-a-projection.md",
+			"chapter": "07-batch-projections.md",
 			"description": "A projection cancelled by an administrator, with the reason given.",
 			"target": { "selector": "main" }
 		},
 		{
 			"name": "file-upload-results",
 			"workflow": "projection-results",
-			"chapter": "viewing-results.md",
+			"chapter": "06-projection-outputs.md",
 			"description": "A completed File Upload projection, with its status, run time, polygons processed and alert count.",
 			"target": { "selector": "main" }
 		},
 		{
 			"name": "file-upload-download-menu",
 			"workflow": "projection-results",
-			"chapter": "viewing-results.md",
+			"chapter": "06-projection-outputs.md",
 			"description": "The Download menu of a completed File Upload projection.",
 			"target": { "selector": "main" }
 		},
 		{
 			"name": "manual-input-yield-table",
 			"workflow": "projection-results",
-			"chapter": "viewing-results.md",
+			"chapter": "06-projection-outputs.md",
 			"description": "The Yield Table tab of a completed Manual Input projection.",
 			"target": { "selector": "main" }
 		},
 		{
 			"name": "manual-input-progress-log",
 			"workflow": "projection-results",
-			"chapter": "viewing-results.md",
+			"chapter": "06-projection-outputs.md",
 			"description": "The Progress Log tab of a completed Manual Input projection.",
 			"target": { "selector": "main" }
 		},
 		{
 			"name": "manual-input-alert-log",
 			"workflow": "projection-results",
-			"chapter": "viewing-results.md",
+			"chapter": "06-projection-outputs.md",
 			"description": "The Alert Log tab of a completed Manual Input projection.",
 			"target": { "selector": "main" }
 		},
 		{
 			"name": "validation-age-range",
 			"workflow": "validation-errors",
-			"chapter": "file-upload.md",
+			"chapter": "05-projection-parameters.md",
 			"description": "The Report Details panel showing the message for a finishing age earlier than the starting age.",
 			"target": { "selector": ".v-expansion-panel:has(.v-expansion-panel-title:has-text('Report Details'))" }
 		},
 		{
 			"name": "validation-species-total",
 			"workflow": "validation-errors",
-			"chapter": "manual-input.md",
+			"chapter": "04-projection-inputs.md",
 			"description": "The Species Information panel showing the message for species percentages that do not add up to 100%.",
 			"target": { "selector": ".v-expansion-panel:has(.v-expansion-panel-title:has-text('Species Information'))" }
 		}

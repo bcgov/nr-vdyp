@@ -1,8 +1,10 @@
 # Sources of truth for the VDYP user manual
 
-Status: draft. Inventory taken at commit `a25fb063f` on 2026-12-02.
+Inventory taken at commit `a25fb063f` on 2026-12-02. The **Chapters** column was added on 2026-12-03.
 
-This file lists every source the `vdyp-user-manual` skill reads, the order in which it reads them, and which source wins when two disagree. `SKILL.md` refers to this file. The skill reads the code itself on every run; this file records where to look, not the values found there.
+This file lists every source the `vdyp-user-manual` skill reads, the order in which it reads them, which source wins when two disagree, and the chapters each source affects. The skill reads the code itself on every run; this file records where to look, not the values found there.
+
+Refresh uses the **Chapters** column: when a listed path changes, the chapters it names are affected. A folder entry covers every file in the folder, including new files. "PDF" means the PDF title page; "All" means the terms used in every chapter.
 
 ## Rules that apply to every source
 
@@ -24,75 +26,85 @@ When sources disagree, the higher source wins and the difference is recorded as 
 
 ### 1. Terms and context
 
-| Source | Used for |
-|---|---|
-| `docs/domain/glossary.md` | The terms every chapter must use; the Glossary chapter |
-| `docs/architecture/overview.md` | Projection lifecycle and system context, confirmed against the code below |
-| `frontend/package.json` (`version`) | The application version on the title page |
+| Source | Used for | Chapters |
+|---|---|---|
+| `docs/domain/glossary.md` | The terms every chapter must use; the Glossary chapter | 09, All |
+| `docs/architecture/overview.md` | Projection lifecycle and system context, confirmed against the code below | 01, 07 |
+| `frontend/package.json` (`version`) | The application version on the title page | PDF |
 
 ### 2. What a standard user sees (frontend)
 
-| Source | Used for |
-|---|---|
-| `frontend/src/router/routes.ts`, `frontend/src/router/router.ts` | Pages a standard user can reach; access handling |
-| `frontend/src/main.ts`, `frontend/src/services/keycloak.ts` | Sign-in and sign-out (describe BC Gov Common Single Sign-on only, not individual identity providers) |
-| `frontend/src/components/layout/` (`TheHeader.vue`, `UserMenu.vue`, `TheFooter.vue`, `HeaderTitle.vue`, `TrainingSupport.vue`), `frontend/src/layouts/DefaultLayout.vue` | Page frame, user menu, version line |
-| `frontend/src/views/ProjectionListView.vue`, `frontend/src/components/projection/list/` (non-`Admin*` files) | Projection list: table and card views, sorting, pagination, actions menu, bulk actions, dialogs |
-| `frontend/src/views/ProjectionDetail.vue` | Create, edit and view a projection; header buttons; tabs |
-| `frontend/src/components/projection/input/` (all subfolders, non-`Admin*` files) | Input sections in order, field labels, controls, defaults, Run and Cancel |
-| `frontend/src/components/projection/reporting/` | Yield Table, Progress Log, Alert Log and Debug Log tabs; Print and Download |
-| `frontend/src/components/common/` (dialogs, notifications) | Confirmation dialogs and notices |
-| `frontend/src/constants/constants.ts`, `message.ts`, `options.ts`, `defaults.ts`, `csvHeaders.ts` | Exact labels, messages, option lists, defaults, limits and expected CSV headers |
-| `frontend/src/validation/` | On-screen validation rules and messages |
-| `frontend/src/services/projection/modelParameterService.ts`, `fileUploadService.ts` | Which parameters each input mode sends, and which are fixed |
-| `frontend/src/services/projectionService.ts`, `frontend/src/utils/util.ts` | Status mapping and labels, which actions are allowed, date formats |
-| `frontend/src/plugins/vuetify.ts`, `frontend/Caddyfile` | Theme; runtime flags such as `VITE_SITE_INDICES_TABLE_ENABLED` (the manual documents the Site Indices table layout) |
+| Source | Used for | Chapters |
+|---|---|---|
+| `frontend/src/router/routes.ts`, `frontend/src/router/router.ts` | Pages a standard user can reach; access handling | 02, 03 |
+| `frontend/src/main.ts`, `frontend/src/services/keycloak.ts` | Sign-in and sign-out (describe BC Gov Common Single Sign-on only, not individual identity providers) | 02 |
+| `frontend/src/components/layout/` (`TheHeader.vue`, `UserMenu.vue`, `TheFooter.vue`, `HeaderTitle.vue`, `TrainingSupport.vue`), `frontend/src/layouts/DefaultLayout.vue` | Page frame, user menu, version line, training and support | 02, 08 |
+| `frontend/src/views/ProjectionListView.vue`, `frontend/src/components/projection/list/` (non-`Admin*` files) | Projection list: table and card views, sorting, pagination, actions menu, bulk actions, dialogs, status display | 03, 07 |
+| `frontend/src/views/ProjectionDetail.vue` | Create, edit and view a projection; header buttons; tabs | 03, 06, 07 |
+| `frontend/src/components/projection/input/` (all subfolders, non-`Admin*` files) | Input sections in order, field labels, controls, defaults, Run and Cancel | 04, 05, 07 |
+| `frontend/src/components/projection/reporting/` | Yield Table, Progress Log, Alert Log and Debug Log tabs; Print and Download | 06 |
+| `frontend/src/components/common/` (dialogs, notifications) | Confirmation dialogs and notices | 03, 08 |
+| `frontend/src/constants/constants.ts`, `message.ts`, `options.ts`, `defaults.ts`, `csvHeaders.ts` | Exact labels, messages, option lists, defaults, limits and expected CSV headers | 03, 04, 05, 06, 07, 08 |
+| `frontend/src/validation/` | On-screen validation rules and messages | 04, 05, 08 |
+| `frontend/src/services/projection/modelParameterService.ts`, `fileUploadService.ts` | Which parameters each input mode sends, and which are fixed | 04, 05 |
+| `frontend/src/services/projectionService.ts`, `frontend/src/utils/util.ts` | Status mapping and labels, which actions are allowed, date formats | 03, 07 |
+| `frontend/src/plugins/vuetify.ts`, `frontend/Caddyfile` | Theme; runtime flags such as `VITE_SITE_INDICES_TABLE_ENABLED` (the manual documents the Site Indices table layout) | 04 |
 
 ### 3. What the system accepts (backend and library)
 
-| Source | Used for |
-|---|---|
-| `backend/src/main/java/ca/bc/gov/nrs/vdyp/backend/services/upload/CsvUploadValidator.java`, `CsvUploadSchemas.java` | File name, type, size and header rules for uploads |
-| `backend/src/main/resources/application.properties` | User-visible limits: upload size, Debug Mode polygon limit, projection expiry, Stuck time-out |
-| `lib/vdyp-extended-core/src/main/java/ca/bc/gov/nrs/vdyp/ecore/projection/input/HcsvPolygonRecordBean.java` | Polygon file columns and validation |
-| `lib/vdyp-extended-core/src/main/java/ca/bc/gov/nrs/vdyp/ecore/projection/input/HcsvLayerRecordBean.java` | Layer file columns, species entries (including `NA` and 0% entries, VDYP-1473) and validation |
-| `lib/vdyp-extended-core/src/main/java/ca/bc/gov/nrs/vdyp/ecore/projection/input/HcsvPolygonStream.java`, `BeanValidatorHelper.java` | Links between the two files; cross-file rules |
-| `lib/vdyp-extended-core/src/main/java/ca/bc/gov/nrs/vdyp/ecore/model/v1/ValidationMessageKind.java`, `PolygonMessageKind.java` | Alert Log message texts and severities |
-| `lib/vdyp-extended-core/src/main/java/ca/bc/gov/nrs/vdyp/ecore/projection/ProjectionRequestParametersValidator.java`, `ValidatedParameters.java` | Parameter ranges, defaults and cross-field rules |
-| `lib/vdyp-extended-core/src/main/java/ca/bc/gov/nrs/vdyp/ecore/model/v1/Parameters.java`, `UtilizationClassSet.java` | Accepted parameter and option values |
-| `lib/vdyp-si32/src/main/java/ca/bc/gov/nrs/vdyp/si32/vdyp/SpeciesTable.java` | Valid species codes |
+| Source | Used for | Chapters |
+|---|---|---|
+| `backend/src/main/java/ca/bc/gov/nrs/vdyp/backend/services/upload/CsvUploadValidator.java`, `CsvUploadSchemas.java` | File name, type, size and header rules for uploads | 04, 08 |
+| `backend/src/main/resources/application.properties` | User-visible limits: upload size, Debug Mode polygon limit, projection expiry, Stuck time-out. Check the deployment for overrides (see "Values confirmed outside the code"). | 03, 04, 06, 07 |
+| `lib/vdyp-extended-core/src/main/java/ca/bc/gov/nrs/vdyp/ecore/projection/input/HcsvPolygonRecordBean.java` | Polygon file columns and validation | 04 |
+| `lib/vdyp-extended-core/src/main/java/ca/bc/gov/nrs/vdyp/ecore/projection/input/HcsvLayerRecordBean.java` | Layer file columns, species entries (including `NA` and 0% entries, VDYP-1473) and validation | 04 |
+| `lib/vdyp-extended-core/src/main/java/ca/bc/gov/nrs/vdyp/ecore/projection/input/HcsvPolygonStream.java`, `BeanValidatorHelper.java` | Links between the two files; cross-file rules | 04 |
+| `lib/vdyp-extended-core/src/main/java/ca/bc/gov/nrs/vdyp/ecore/model/v1/ValidationMessageKind.java`, `PolygonMessageKind.java` | Alert Log message texts and severities | 04, 06, 08 |
+| `lib/vdyp-extended-core/src/main/java/ca/bc/gov/nrs/vdyp/ecore/projection/ProjectionRequestParametersValidator.java`, `ValidatedParameters.java` | Parameter ranges, defaults and cross-field rules | 05 |
+| `lib/vdyp-extended-core/src/main/java/ca/bc/gov/nrs/vdyp/ecore/model/v1/Parameters.java`, `UtilizationClassSet.java` | Accepted parameter and option values | 05 |
+| `lib/vdyp-si32/src/main/java/ca/bc/gov/nrs/vdyp/si32/vdyp/SpeciesTable.java` | Valid species codes | 04 |
 
 ### 4. Descriptions (help service)
 
-| Source | Used for |
-|---|---|
-| `backend/src/main/java/ca/bc/gov/nrs/vdyp/backend/services/HelpService.java`, or `curl -s http://localhost:8080/api/v8/help` on the local stack | Parameter descriptions, used only where they agree with sections 2 and 3 |
+| Source | Used for | Chapters |
+|---|---|---|
+| `backend/src/main/java/ca/bc/gov/nrs/vdyp/backend/services/HelpService.java`, or `curl -s http://localhost:8080/api/v8/help` on the local stack | Parameter descriptions, used only where they agree with sections 2 and 3 | 05 |
 
 ### 5. Statuses, outputs and retention
 
-| Source | Used for |
-|---|---|
-| `backend/src/main/java/ca/bc/gov/nrs/vdyp/backend/services/ProjectionService.java` | Status transitions and which actions each status allows; Duplicate behaviour |
-| `backend/src/main/java/ca/bc/gov/nrs/vdyp/backend/data/models/ProjectionStatusCodeModel.java`, `db/liquibase/scripts/**/dml/app-vdyp.projection_status_code.sql`, `db/liquibase/scripts/**/dml/app-vdyp.batch_failure_type_code.sql` | Status codes and failure types |
-| `batch/src/main/java/ca/bc/gov/nrs/vdyp/batch/service/BatchResultAggregationService.java` | Files in the result ZIP and the Progress Log summary lines (not batch internals) |
-| `lib/vdyp-extended-core/src/main/java/ca/bc/gov/nrs/vdyp/ecore/projection/output/yieldtable/CSVYieldTableRowValuesBean.java`, `FullReportYieldTableWriter.java`, `YieldTableWriter.java` | Yield table columns and when each is included |
+| Source | Used for | Chapters |
+|---|---|---|
+| `backend/src/main/java/ca/bc/gov/nrs/vdyp/backend/services/ProjectionService.java` | Status transitions and which actions each status allows; Duplicate behaviour | 03, 07 |
+| `backend/src/main/java/ca/bc/gov/nrs/vdyp/backend/data/models/ProjectionStatusCodeModel.java`, `db/liquibase/scripts/**/dml/app-vdyp.projection_status_code.sql`, `db/liquibase/scripts/**/dml/app-vdyp.batch_failure_type_code.sql` | Status codes and failure types | 07, 08 |
+| `batch/src/main/java/ca/bc/gov/nrs/vdyp/batch/service/BatchResultAggregationService.java` | Files in the result ZIP and the Progress Log summary lines (not batch internals) | 06 |
+| `lib/vdyp-extended-core/src/main/java/ca/bc/gov/nrs/vdyp/ecore/projection/output/yieldtable/CSVYieldTableRowValuesBean.java`, `FullReportYieldTableWriter.java`, `YieldTableWriter.java` | Yield table columns and when each is included | 06 |
 
 ### 6. Sample data for screenshots
 
-| Source | Used for |
-|---|---|
-| `lib/vdyp-integration-tests/src/test/resources/ca/bc/gov/nrs/vdyp/integration_tests/<case>/input/VDYP7_INPUT_POLY.csv` and `VDYP7_INPUT_LAYER.csv` | Seed projections. Candidates: a 1-polygon case (`full-run-back`, allows Debug Mode), a multi-polygon case (`basic-noback`, 9 polygons) and a case with a known validation error (`vdyp-1376`) |
+| Source | Used for | Chapters |
+|---|---|---|
+| `lib/vdyp-integration-tests/src/test/resources/ca/bc/gov/nrs/vdyp/integration_tests/<case>/input/VDYP7_INPUT_POLY.csv` and `VDYP7_INPUT_LAYER.csv` | Seed projections: `full-run-back` (1 polygon, allows Debug Mode), `basic-noback` (9 polygons) and `vdyp-1376` (a layer whose species total 140%, the validation example) | Screenshots only |
+
+## Values confirmed outside the code
+
+The deployment can override configuration values (`charts/app/values-*.yaml`, `.deployer.yml`), so the code alone does not prove a production value. These values were confirmed by the product owner:
+
+| Value | Production value | Confirmed |
+|---|---|---|
+| Projection expiry (`vdyp.projection.expiry.days`) | 30 days after the last update | 2026-12-02 |
+
+Record any other configuration value the manual states as an open item until someone confirms its production value.
 
 ## Administrator effects a standard user sees
 
-Document these, but not the administrator features behind them:
+Document these, but not the administrator features behind them. Sources: `ProjectionRunProgressBar.vue`, `AdminCancellationBanner.vue`, `ProjectionDetail.vue` (chapters 07 and 08).
 
-- A projection cancelled by an administrator shows the status label "Cancelled", the progress bar text "Projection Cancelled by Administrator" and, when a reason exists, a "Cancel Reason" banner (`ProjectionRunProgressBar.vue`, `AdminCancellationBanner.vue`, `ProjectionDetail.vue`).
+- A projection cancelled by an administrator shows the status label "Cancelled", the progress bar text "Projection Cancelled by Administrator" and, when a reason exists, a "Cancel Reason" banner.
 - Such a projection can be edited and run again.
 
 ## Known conflicts and open items at this commit
 
-These come from the Phase B inventory. The skill re-checks them on each run and records any that remain in the manual's open items.
+These come from the inventory. When generate creates `docs/user-manual/open-items.md`, it adds those that still apply; refresh re-checks them through the open items file.
 
 ### Help service against the code
 
@@ -119,3 +131,9 @@ These come from the Phase B inventory. The skill re-checks them on each run and 
 - Download is offered for Failed projections, but a failed run does not save a result ZIP.
 - No source states expected run times.
 - Many interface terms are not in the glossary, for example Alert Log, Method, Expiration, Projection Type, Percent Stockable Area and Minimum DBH.
+
+### Found while capturing screenshots
+
+- The Queued screenshot shows 0 of 0 polygons, because the capture freezes the status of a real projection. Check whether a queued projection shows its polygon count.
+- The cancellation reason in the administrator-cancelled screenshot is a sample text written by the capture, not a reason the application supplies.
+- The Alert Count includes information messages, not only warnings and errors.
