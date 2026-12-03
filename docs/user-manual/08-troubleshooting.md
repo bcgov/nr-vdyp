@@ -34,7 +34,7 @@ If the file passes the check in your browser, the application sends it and check
 - The file name is longer than 255 characters, or contains `/`, `\`, `:` or `..`.
 - The file name has a second extension that belongs to another file type, for example `.xlsx.csv` or `.zip.csv`.
 - Your browser does not identify the file as comma-separated values (CSV).
-- The file is empty, or is larger than the size limit. <!-- open-item: OI-017 -->
+- The file is empty, or is larger than 1 GB.
 - The file is not a text file, for example a ZIP, PDF, image or program file renamed to `.csv`.
 - The file has no header row, or its header row does not exactly match the expected columns. <!-- open-item: OI-018 -->
 
@@ -52,7 +52,7 @@ If you were replacing a file that was already attached, the application removes 
 | "The projection cannot be run until all sections are complete" | File Upload: a section is not complete, or a file is not attached. | Complete each section and attach both files. |
 | "This projection may not be run with a status of Ready" | The projection is **Queued**, **Running**, **Stuck** or **Ready**. The message names the status. | Wait for the run to finish, or **Duplicate** a **Ready** projection and run the copy. |
 
-In the projection list, **Run** is greyed out for a **Draft** projection that is not complete. Point to it to see "To run this projection, parameter allocations must total 100%." The application shows this message whenever a required section is incomplete or a file is missing, not only when percentages do not add up. <!-- open-item: OI-011 --> Open the projection with **Edit** to see which section is incomplete.
+In the projection list, **Run** is greyed out for a **Draft** projection that is not complete. Point to it to see "To run this projection, parameter allocations must total 100%." The message means that every required section must be complete and every required file attached, not only that percentages add up. Open the projection with **Edit** to see which section is incomplete.
 
 When you select **Run** or **Run Projection**, you can see these messages:
 
@@ -84,7 +84,7 @@ For these, wait a few minutes and run the projection again. For **Unauthorized**
 
 ### My projection failed
 
-The status is **Failed**. The progress display shows "Projection Run Failed" and, below the progress bar, the stage at which the run stopped, followed by a description of the error when one is available. <!-- open-item: OI-054 --> The stage is one of these:
+The status is **Failed**. The progress display shows "Projection Run Failed" and, below the progress bar, the stage at which the run stopped, followed by a description of the error when one is available. The stage is one of these:
 
 | Stage | Where the run stopped |
 | --- | --- |
@@ -118,7 +118,7 @@ A polygon can fail to project while the projection as a whole succeeds. The stat
 
 The status is **Stuck**. The progress display shows "Projection Stuck - No Progress Detected...".
 
-A projection becomes **Stuck** when it is running but has not reported progress for a set time. <!-- open-item: OI-048 --> If progress resumes, the status returns to **Running** by itself. A **Stuck** projection opens read only.
+A projection becomes **Stuck** when it is running but has not reported progress for 2 hours. If progress resumes, the status returns to **Running** by itself. A **Stuck** projection opens read only.
 
 You can wait, or cancel the projection and run it again:
 

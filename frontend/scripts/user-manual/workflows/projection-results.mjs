@@ -11,9 +11,13 @@ import {
   waitForRow,
 } from '../ui.mjs'
 
-/** The run time in the Progress Log differs on every run. */
-const DURATION = /Total Duration: \d+ms/
-const FIXED_DURATION = 'Total Duration: 450ms'
+/**
+ * The run time in the Progress Log differs on every run. The batch service
+ * writes it in parts such as 1h2m3s456ms. The fixed value matches the
+ * Time Elapsed tile, which freeze.mjs fixes at 45 seconds (0m 45s).
+ */
+const DURATION = /Total Duration: (?:\d+(?:ms|d|h|m|s))+/
+const FIXED_DURATION = 'Total Duration: 45s'
 
 const showTab = async (page, label, text) => {
   await page.getByRole('tab', { name: label }).click()

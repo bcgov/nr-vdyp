@@ -15,7 +15,7 @@ Refresh uses the **Chapters** column: when a listed path changes, the chapters i
 
 ## Order of precedence
 
-When sources disagree, the higher source wins and the difference is recorded as an open item.
+When sources disagree, the higher source wins and the difference is recorded as an open item. The product owner confirmed on 2026-12-03 (OI-007 to OI-009) that this applies to actions and behaviour as well as to limits: where the frontend and the backend differ, the manual describes the frontend.
 
 1. Frontend code: what the user sees, the labels, defaults and limits the user meets.
 2. Backend and library validation code: what the system accepts and rejects.
@@ -37,7 +37,7 @@ When sources disagree, the higher source wins and the difference is recorded as 
 | Source | Used for | Chapters |
 |---|---|---|
 | `frontend/src/router/routes.ts`, `frontend/src/router/router.ts` | Pages a standard user can reach; access handling | 02, 03 |
-| `frontend/src/main.ts`, `frontend/src/services/keycloak.ts` | Sign-in and sign-out (describe BC Gov Common Single Sign-on only, not individual identity providers) | 02 |
+| `frontend/src/main.ts`, `frontend/src/services/keycloak.ts` | Sign-in and sign-out (describe BC Gov Common Single Sign-on; name only the three account types in "Decisions from review", never the provider screens) | 02 |
 | `frontend/src/components/layout/` (`TheHeader.vue`, `UserMenu.vue`, `TheFooter.vue`, `HeaderTitle.vue`, `TrainingSupport.vue`), `frontend/src/layouts/DefaultLayout.vue` | Page frame, user menu, version line, training and support | 02, 08 |
 | `frontend/src/views/ProjectionListView.vue`, `frontend/src/components/projection/list/` (non-`Admin*` files) | Projection list: table and card views, sorting, pagination, actions menu, bulk actions, dialogs, status display | 03, 07 |
 | `frontend/src/views/ProjectionDetail.vue` | Create, edit and view a projection; header buttons; tabs | 03, 06, 07 |
@@ -92,8 +92,35 @@ The deployment can override configuration values (`charts/app/values-*.yaml`, `.
 | Value | Production value | Confirmed |
 |---|---|---|
 | Projection expiry (`vdyp.projection.expiry.days`) | 30 days after the last update | 2026-12-02 |
+| Maximum upload size (`vdyp.upload.csv.max-file-size-bytes`) | 1 GB | 2026-12-03 (OI-017) |
+| Time before a running projection becomes Stuck (`vdyp.projection.stuck.threshold-minutes`) | 120 minutes, stated in the manual as 2 hours | 2026-12-03 (OI-048) |
+| Site Indices table layout (`VITE_SITE_INDICES_TABLE_ENABLED`, set by `.github/workflows/.deployer.yml` from a GitHub Actions variable) | `true`: the deployment shows the Site Indices table | 2026-12-03 (OI-057) |
+| Debug Mode polygon limit (`vdyp.debug-mode.maximum.polygons`, and `batch.debug-logging.max-polygons` in the batch service) | 1 polygon | 2026-12-03 (OI-039) |
 
 Record any other configuration value the manual states as an open item until someone confirms its production value.
+
+## Decisions from review
+
+The product owner made these decisions when reviewing the first version of the manual. Follow them on every run, and do not record them again as open items.
+
+| Decision | Applies to | Decided |
+|---|---|---|
+| VDYP results are accurate only for unmanaged stands. Chapter 01 states this as a limitation, and chapter 09 defines "Unmanaged stand". | 01, 09 | 2026-12-03 (OI-001, OI-002) |
+| Anyone with an IDIR, Business BCeID or BC Services Card account can sign in through BC Gov Common Single Sign-on. There is no access request. Chapter 02 names these three account types under "What you need". | 02 | 2026-12-03 (OI-004) |
+| The **Run** tooltip "To run this projection, parameter allocations must total 100%." is correct: it means every required section is complete. Describe it that way, not as a defect. | 03, 07, 08 | 2026-12-03 (OI-011) |
+| The card view label **Range Type** and the table heading **Projection Type** for the same value are acceptable. | 03 | 2026-12-03 (OI-012) |
+| Do not document the optional layer file columns `EST_AGE_SPP3` to `EST_SITE_INDEX_SPP6` (columns 39 to 51). They support Manual Input. The manual documents a 38-column layer file. | 04, 08 | 2026-12-03 (OI-019) |
+| `LAYER_LEVEL_CODE` keeps only its first character. This is not an issue: users do not generate layer files with longer layer identifiers. State the limit, without examples of colliding identifiers. | 04 | 2026-12-03 (OI-023) |
+| Layer rows that match no polygon, or that are out of `FEATURE_ID` order, are skipped without telling the user. This is acceptable: state that such rows are skipped and not projected. | 04 | 2026-12-03 (OI-026) |
+| The field label **Tree Per Hectare** and the message text "Trees per Hectare" differ. This is acceptable: use the label for the field and quote the message exactly. | 04 | 2026-12-03 (OI-028) |
+| `NON_VEG_COVER_TYPE_1` to `NON_VEG_COVER_TYPE_3` process `NA` as the "other" cover type, not as blank. This is acceptable: state it in the column table. | 04 | 2026-12-03 (OI-029) |
+| The age and year validation messages use names that differ from the field labels ("Start Year", "End Year", "Start Age", "Finish Age") and the wording "must range from X and Y". This is acceptable: quote the messages exactly. | 05 | 2026-12-03 (OI-036) |
+| Run times vary, so no source defines them. Say that run times vary, and describe only what the user sees while waiting. | 07 | 2026-12-03 (OI-049) |
+| A queued projection shows 0 of 0 polygons in the screenshot, and the manual does not state the queued polygon count. This is acceptable. | 07 | 2026-12-03 (OI-050) |
+| The cancellation reason in the `run-status-cancelled` screenshot is sample text written by the capture. This is acceptable. | 07 | 2026-12-03 (OI-051) |
+| After the failure stage of a failed run, the application shows the error text from the run, which may be technical. This is acceptable and expected; do not give examples of it. | 08 | 2026-12-03 (OI-054) |
+| Durations and sample text in screenshots must agree with each other and with the status shown. The capture fixes Time Elapsed and the Progress Log Total Duration at 45 seconds, and gives a sample shown with another status a title and description that suit it. | 06, 07 | 2026-12-03 (OI-046, OI-052) |
+| `INVENTORY_STANDARD_CODE` is required, and `EST_AGE_SPP1` and `EST_HEIGHT_SPP1` do not accept `NA`. Both are intended. | 04 | 2026-12-03 (OI-020, OI-022) |
 
 ## Administrator effects a standard user sees
 
@@ -113,14 +140,14 @@ These come from the inventory. When generate creates `docs/user-manual/open-item
 
 ### Frontend limits against backend limits (the manual states the frontend limits)
 
-- Finishing Age: frontend 1 to 1200, backend 1 to 2000.
-- Include Specific Year: frontend 1400 to 2500, backend no range.
+- Finishing Age: frontend 1 to 1200, backend 1 to 2000. Stating the frontend range is confirmed (OI-030, 2026-12-03).
+- Include Specific Year: frontend 1400 to 2500, backend no range. Stating 1400 to 2500 is confirmed, and the unchecked typed value is acceptable (OI-031, 2026-12-03).
 
 ### Inputs
 
 - `EST_AGE_SPP1` and `EST_HEIGHT_SPP1` do not accept `NA`, while every other optional numeric column does.
 - The frontend accepts a file without a header row, but the backend rejects it, and the user sees only "Failed to upload the file. Please try again."
-- `LAYER_LEVEL_CODE` is truncated to one character, so layer IDs such as `10` and `11` would collide.
+- `LAYER_LEVEL_CODE` is truncated to one character, so layer IDs such as `10` and `11` would collide. Not an issue in practice (see "Decisions from review").
 - Some message templates receive the wrong arguments (`PERCENTAGES_INCREASING`, `MISSING_LAYER_CODE`), and the species percent range label reads "Species Code".
 - Non-numeric text in some range-checked fields, and an invalid `VDYP7_LAYER_CD`, may raise an unhandled exception; the user-visible result is unconfirmed.
 

@@ -46,8 +46,6 @@ When you have no projections, the list shows "No projections found. Create a new
 
 When the browser window is 1025 pixels wide or narrower, the list shows each projection as a card instead of a table row. Each card shows the title, the status, **Last Updated**, **Method**, **Range Type**, **Expiration** and **Description**. The actions for the projection appear as buttons at the bottom of the card.
 
-<!-- open-item: OI-012 -->
-
 In the card view, choose the order from the **Sort By:** list. The options sort by projection title, last update, method or status, in either direction. The card view does not offer the check boxes or the bulk actions described in [Working with several projections](#working-with-several-projections). On a very narrow screen, the **New Projection** button reads **Projection**.
 
 ## Creating a projection
@@ -88,16 +86,11 @@ The actions menu offers only the actions that the status of the projection allow
 | **Failed** | No | Yes | No | Yes | Yes | No | Yes |
 | **Cancelled** | No | Yes | No | Yes | No | No | Yes |
 
-<!-- open-item: OI-007 -->
-<!-- open-item: OI-008 -->
-<!-- open-item: OI-009 -->
 <!-- open-item: OI-010 -->
 
 For what each status means, see [Projection statuses](07-batch-projections.md#projection-statuses). For a projection cancelled by an administrator, see [Projections cancelled by an administrator](07-batch-projections.md#projections-cancelled-by-an-administrator).
 
 **Run** appears for every **Draft** projection, but you can select it only when the projection is complete: it has a title, its required inputs and parameters are saved and, for File Upload, both files are uploaded. Until then, **Run** is greyed out.
-
-<!-- open-item: OI-011 -->
 
 ![The Actions menu of a Draft projection, offering Run, Edit, Duplicate and Delete.](images/actions-menu-draft.png)
 
@@ -110,7 +103,6 @@ A **Ready** projection has results. Its menu offers **View** and **Download** in
 While a projection is **Queued**, **Running** or **Stuck**, its menu offers only **Cancel**.
 
 ![The Actions menu of a Running projection, offering Cancel only.](images/actions-menu-running.png)
-
 
 **Download** saves the results of the projection as a ZIP file. [Printing and downloading](06-projection-outputs.md#printing-and-downloading) describes the files it contains.
 

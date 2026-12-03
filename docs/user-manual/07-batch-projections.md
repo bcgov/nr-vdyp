@@ -36,7 +36,7 @@ You can also run a **Draft** projection from the projection list:
 1. In the row of the projection, open the actions menu.
 2. Select **Run**.
 
-**Run** is greyed out until every required section is complete. Point to it to see the message "To run this projection, parameter allocations must total 100%." <!-- open-item: OI-011 --> If the polygon file or the layer file of a File Upload projection is missing, the application shows "Polygon and layer files must be uploaded to run this projection." If the application cannot submit the projection, it shows "Failed to run the projection. Please try again later."
+**Run** is greyed out until every required section is complete. Point to it to see the message "To run this projection, parameter allocations must total 100%.", which means that every required section must be complete. If the polygon file or the layer file of a File Upload projection is missing, the application shows "Polygon and layer files must be uploaded to run this projection." If the application cannot submit the projection, it shows "Failed to run the projection. Please try again later."
 
 To run several projections at once, see [Working with several projections](03-managing-projections.md#working-with-several-projections).
 
@@ -46,8 +46,6 @@ Each projection has a status. The projection list shows it in the **Status** col
 
 ![The My Projections page with projections in Queued, Draft, Failed, Running and Cancelled status.](images/projection-list-statuses.png)
 
-<!-- open-item: OI-052 -->
-
 The table lists every status you can see. The actions are those in the actions menu of the projection list. [Actions for each status](03-managing-projections.md#actions-for-each-status) describes each action.
 
 | Status | What it means | What you can do next |
@@ -55,7 +53,7 @@ The table lists every status you can see. The actions are those in the actions m
 | **Draft** | The projection is saved but is not queued or running. | Complete the sections, then **Run** it. You can also **Edit**, **Duplicate** or **Delete** it. |
 | **Queued** | The projection was submitted and is waiting to start. | Wait, or **Cancel** it. You can open it read only. |
 | **Running** | The projection is running. | Wait, or **Cancel** it. You can open it read only. |
-| **Stuck** | The projection is running but has not reported progress for some time. It returns to **Running** if progress resumes. <!-- open-item: OI-048 --> | Wait, or **Cancel** it. You can open it read only. |
+| **Stuck** | The projection is running but has not reported progress for 2 hours. It returns to **Running** if progress resumes. | Wait, or **Cancel** it. You can open it read only. |
 | **Ready** | The projection finished. Its results are ready. | **View** the results, or **Duplicate**, **Download** or **Delete** it. |
 | **Failed** | The run stopped before it finished. The progress display shows the stage at which it failed. | **Edit** it, correct the inputs and run it again. You can also **Duplicate**, **Download** or **Delete** it. <!-- open-item: OI-010 --> |
 | **Cancelled** (by you) | You cancelled the run on the projection page. This status shows only on that page. The projection list shows the projection as **Draft**. | Change and save a section, or change a file, and the status changes to **Draft**. Then run it again. |
@@ -79,7 +77,7 @@ The display has four tiles and a progress bar:
 | **Alert Count** | The number of alert messages recorded for the projection. |
 | Progress bar | A short description of the stage on the left, and the percentage of polygons processed on the right, for example "44% Complete". |
 
-While a projection waits in the queue, the progress bar shows "Queued for projection..." and "0% Complete". <!-- open-item: OI-050 -->
+While a projection waits in the queue, the progress bar shows "Queued for projection..." and "0% Complete".
 
 ![The progress of a projection waiting in the queue.](images/run-status-queued.png)
 
@@ -111,7 +109,7 @@ An administrator can cancel a projection that is queued, running or stuck. When 
 
 - The projection list shows the status **Cancelled**.
 - On the projection page, the **Status** tile shows **Cancelled**, and the progress bar shows "Projection Cancelled by Administrator" in red.
-- When the administrator gave a reason, a **Cancel Reason:** line under the progress bar shows it. <!-- open-item: OI-051 -->
+- When the administrator gave a reason, a **Cancel Reason:** line under the progress bar shows it.
 
 ![A projection cancelled by an administrator, with the reason given.](images/run-status-cancelled.png)
 
@@ -125,7 +123,7 @@ The status stays **Cancelled** until you run the projection again. You can also 
 
 ## Run times
 
-No source in the application states how long a projection takes to run. <!-- open-item: OI-049 --> While you wait, you see the following:
+How long a projection takes to run varies from one projection to another. While you wait, you see the following:
 
 - A **Queued** projection waits until the system can start it. The **Time Elapsed** tile does not count the time in the queue.
 - A **Running** projection shows the time since it started, the polygons processed and the percentage complete.

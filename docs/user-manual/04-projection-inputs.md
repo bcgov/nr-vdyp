@@ -63,7 +63,7 @@ The **Species Summary** table totals the percentages by species group. Below the
 
 ### Site Information
 
-The **Site Information** panel describes the site of the stand. Its **Site Indices** table has one row for each species you entered with a percentage greater than 0, in order of percentage, highest first. A species left at 0.0% has no row. <!-- open-item: OI-057 -->
+The **Site Information** panel describes the site of the stand. Its **Site Indices** table has one row for each species you entered with a percentage greater than 0, in order of percentage, highest first. A species left at 0.0% has no row.
 
 | Field | What to enter | Valid values or range | Default |
 | --- | --- | --- | --- |
@@ -101,7 +101,7 @@ The **Stand Information** panel describes the density of the stand. Which fields
 | **Percent Stockable Area** | The percentage of the area that can support trees. Optional. | Whole numbers greater than 0 and up to 100 | Blank: "A default will be calculated when the model is run" |
 | **Crown Closure Percent** | The percentage of the ground covered by tree crowns. Optional. Available only with **Volume** and **Computed**. | Whole numbers 0 to 100 | Blank: "A default will be calculated when the model is run" |
 | **Basal Area (m2/ha)** | The basal area, in square metres per hectare. Available only with **Basal Area** and **Computed**. | 0.1000 to 250.0000 <!-- open-item: OI-059 --> | 10.0000 |
-| **Tree Per Hectare** | The number of trees per hectare (TPH). Available only with **Basal Area** and **Computed**. <!-- open-item: OI-028 --> | 0.10 to 9999.90 | 1000.00 |
+| **Tree Per Hectare** | The number of trees per hectare (TPH). Available only with **Basal Area** and **Computed**. | 0.10 to 9999.90 | 1000.00 |
 | **Min DBH Limit** | Shown for information. The stand values are for trees of 7.5 cm DBH and larger. You cannot change it. | 7.5 cm+ | 7.5 cm+ |
 
 With **Supplied**, the panel shows "Density Measurements cannot be supplied without an Age." below **Basal Area (m2/ha)**.
@@ -134,11 +134,11 @@ Each file must meet these rules:
 | --- | --- |
 | Type | A CSV file, with values separated by commas. Files such as spreadsheets, ZIP files, PDF files and images are rejected. |
 | Name | Ends in `.csv`. Up to 255 characters, with no `/`, `\`, `:` or `..`. A name with the extension of a program, spreadsheet, web page, image, PDF or ZIP file before `.csv`, such as `.xlsx.csv` or `.exe.csv`, is rejected. A name with control characters is also rejected. Any other name is accepted, for example `VDYP7_INPUT_POLY.csv` and `VDYP7_INPUT_LAYER.csv`. |
-| Size | Not empty, and no larger than the maximum upload size. <!-- open-item: OI-017 --> |
+| Size | Not empty, and no larger than 1 GB. |
 | Header row | The first line lists the column names, exactly as [Polygon file](#polygon-file) and [Layer file](#layer-file) give them, in the same order. Names are case sensitive, and each name may appear only once. |
-| Columns | The polygon file has all 43 columns. The layer file has the first 38 columns, and may leave out the optional columns at the end. |
+| Columns | The polygon file has 43 columns, and the layer file has 38 columns. |
 
-Always include the header row. <!-- open-item: OI-018 --> If you leave out optional layer columns, leave out only columns at the end of the row, and keep the others in the order shown. <!-- open-item: OI-019 -->
+Always include the header row. <!-- open-item: OI-018 -->
 
 Every column in the header must be present, but a cell may be blank unless the tables below mark the column as required. Blank lines are ignored. Rows whose `FEATURE_ID` is blank or `-9` are skipped.
 
@@ -154,7 +154,7 @@ The polygon file has one row per polygon. A cell marked "`NA` allowed" treats th
 | 4 | `ORG_UNIT` | No | The organization unit. | Any text. Not used in the projection. |
 | 5 | `TSA_NAME` | No | The timber supply area (TSA) name. | Any text. Not used in the projection. |
 | 6 | `TFL_NAME` | No | The tree farm licence (TFL) name. | Any text. Not used in the projection. |
-| 7 | `INVENTORY_STANDARD_CODE` | Yes <!-- open-item: OI-020 --> | The inventory standard of the data. | `F` (FIP), `V` (VRI), `I` (processed as `F`) or `Unknown`, exactly as shown |
+| 7 | `INVENTORY_STANDARD_CODE` | Yes | The inventory standard of the data. | `F` (FIP), `V` (VRI), `I` (processed as `F`) or `Unknown`, exactly as shown |
 | 8 | `TSA_NUMBER` | No | The TSA number. | Any text. Not used in the projection. |
 | 9 | `SHRUB_HEIGHT` | No | The shrub height. | A number, `NA` allowed. Not used in the projection. |
 | 10 | `SHRUB_CROWN_CLOSURE` | No | The percentage of shrub cover. | A whole number, `NA` allowed |
@@ -176,7 +176,7 @@ The polygon file has one row per polygon. A cell marked "`NA` allowed" treats th
 | 26 | `PHOTO_ESTIMATION_BASE_YEAR` | No | The reference year of the inventory data. <!-- open-item: OI-027 --> | A year from 1400 to 2500 |
 | 27 | `REFERENCE_YEAR` | No | Used as the reference year when `PHOTO_ESTIMATION_BASE_YEAR` is blank. | A year from 1400 to 2500 |
 | 28 | `PCT_DEAD` | No | The percentage of the stockable area that is dead. | 0 to 100, `NA` allowed |
-| 29 | `NON_VEG_COVER_TYPE_1` | No | The first non-vegetated cover type. | `LA` (water), `ES` (exposed soil) or `BU` (burned area). Any other text, including `NA`, is processed as other cover. <!-- open-item: OI-029 --> |
+| 29 | `NON_VEG_COVER_TYPE_1` | No | The first non-vegetated cover type. | `LA` (water), `ES` (exposed soil) or `BU` (burned area). Any other text, including `NA`, is processed as other cover. |
 | 30 | `NON_VEG_COVER_PCT_1` | No | The percentage of the first non-vegetated cover type. | A whole number from 0 to 100, `NA` allowed |
 | 31 | `NON_VEG_COVER_PATTERN_1` | No | The pattern of the first non-vegetated cover type. | Any text, `NA` allowed. Not used in the projection. |
 | 32 | `NON_VEG_COVER_TYPE_2` | No | The second non-vegetated cover type. | As for `NON_VEG_COVER_TYPE_1` |
@@ -204,7 +204,7 @@ A number in a column that expects a whole number, or text in a column that expec
 
 ## Layer file
 
-The layer file has one row per layer. A polygon can have several layers, and each layer can have up to six species. As in the polygon file, "`NA` allowed" means the text `NA` is treated as blank. Columns 39 to 51 are optional: they may be left out of the file (see [File Upload](#file-upload)).
+The layer file has one row per layer. A polygon can have several layers, and each layer can have up to six species. As in the polygon file, "`NA` allowed" means the text `NA` is treated as blank.
 
 | # | Column | Required | What it holds | Valid values |
 | --- | --- | --- | --- | --- |
@@ -212,12 +212,12 @@ The layer file has one row per layer. A polygon can have several layers, and eac
 | 2 | `TREE_COVER_LAYER_ESTIMATED_ID` | No | The inventory identifier of the layer. | Any text. Not used in the projection. |
 | 3 | `MAP_ID` | No | The map sheet of the polygon. | Any text. Not used in the projection. |
 | 4 | `POLYGON_NUMBER` | No | The polygon number. | A whole number. Not used to link the layer to its polygon. |
-| 5 | `LAYER_LEVEL_CODE` | Yes | The identifier of the layer within its polygon. | Text. Only the first character is kept, and it must be unique within the polygon. <!-- open-item: OI-023 --> |
+| 5 | `LAYER_LEVEL_CODE` | Yes | The identifier of the layer within its polygon. | Text. Only the first character is kept, and it must be unique within the polygon. |
 | 6 | `VDYP7_LAYER_CD` | No | The type of the layer. | `P` (primary), `V` (veteran), `R` (residual), `Y` (regeneration) or `D` (dead). If blank and `LAYER_LEVEL_CODE` is one of these letters, that letter sets the type. <!-- open-item: OI-025 --> |
 | 7 | `LAYER_STOCKABILITY` | No | The percentage of the area that can support trees in this layer. | 0 to 100, `NA` allowed |
 | 8 | `FOREST_COVER_RANK_CODE` | No | The rank of the layer. `1` marks the rank 1 layer. | Text, `NA` allowed. Only the first character is kept. |
 | 9 | `NON_FOREST_DESCRIPTOR_CODE` | No | The non-forest descriptor of the layer. | Text. Only the first 5 characters are kept. `NSR` suppresses per-hectare yields; for FIP data, so does `NC`. |
-| 10 | `EST_SITE_INDEX_SPECIES_CD` | No | The species code that `ESTIMATED_SITE_INDEX` applies to. | A species code (see [Species codes](#species-codes)). Only the first 3 characters are kept. <!-- open-item: OI-023 --> |
+| 10 | `EST_SITE_INDEX_SPECIES_CD` | No | The species code that `ESTIMATED_SITE_INDEX` applies to. | A species code (see [Species codes](#species-codes)). Only the first 3 characters are kept. <!-- open-item: OI-060 --> |
 | 11 | `ESTIMATED_SITE_INDEX` | No | The estimated site index of that species, in metres. | 0 or more, `NA` allowed |
 | 12 | `CROWN_CLOSURE` | No | The percentage of ground covered by tree crowns. | A whole number from 0 to 100, `NA` allowed. If blank for the primary layer, the application may use a default for the leading species. |
 | 13 | `BASAL_AREA_75` | No | The basal area of trees 7.5 cm DBH and larger, in square metres per hectare. | 0 or more, `NA` allowed. Rounded to 5 decimal places. |
@@ -234,8 +234,8 @@ The layer file has one row per layer. A polygon can have several layers, and eac
 | 24 | `SPECIES_PCT_5` | No | The percentage of species 5. | As for `SPECIES_PCT_1` |
 | 25 | `SPECIES_CD_6` | No | The code of species 6. | As for `SPECIES_CD_1` |
 | 26 | `SPECIES_PCT_6` | No | The percentage of species 6. | As for `SPECIES_PCT_1` |
-| 27 | `EST_AGE_SPP1` | No | The total age of species 1, in years. | A whole number from 0 to 2000. `NA` is not accepted. <!-- open-item: OI-022 --> |
-| 28 | `EST_HEIGHT_SPP1` | No | The height of species 1, in metres. | 0 to 150. `NA` is not accepted. <!-- open-item: OI-022 --> |
+| 27 | `EST_AGE_SPP1` | No | The total age of species 1, in years. | A whole number from 0 to 2000. `NA` is not accepted. |
+| 28 | `EST_HEIGHT_SPP1` | No | The height of species 1, in metres. | 0 to 150. `NA` is not accepted. |
 | 29 | `EST_AGE_SPP2` | No | The total age of species 2, in years. | A whole number from 0 to 2000, `NA` allowed |
 | 30 | `EST_HEIGHT_SPP2` | No | The height of species 2, in metres. | 0 to 150, `NA` allowed |
 | 31 | `ADJ_IND` | No | The adjustment indicator. | Text, `NA` allowed. Not used in the projection. |
@@ -246,25 +246,12 @@ The layer file has one row per layer. A polygon can have several layers, and eac
 | 36 | `CU_VOL_PER_HA_125` | No | A close utilization volume adjustment value, 12.5 cm and larger. | A number, `NA` allowed. Not used in the projection. |
 | 37 | `D_VOL_PER_HA_125` | No | A close utilization volume net of decay adjustment value, 12.5 cm and larger. | A number, `NA` allowed. Not used in the projection. |
 | 38 | `DW_VOL_PER_HA_125` | No | A close utilization volume net of decay and waste adjustment value, 12.5 cm and larger. | A number, `NA` allowed. Not used in the projection. |
-| 39 | `EST_AGE_SPP3` | No (optional column) | The total age of species 3, in years. | A whole number from 0 to 2000, `NA` allowed |
-| 40 | `EST_HEIGHT_SPP3` | No (optional column) | The height of species 3, in metres. | 0 to 150, `NA` allowed |
-| 41 | `EST_AGE_SPP4` | No (optional column) | The total age of species 4, in years. | A whole number from 0 to 2000, `NA` allowed |
-| 42 | `EST_HEIGHT_SPP4` | No (optional column) | The height of species 4, in metres. | 0 to 150, `NA` allowed |
-| 43 | `EST_AGE_SPP5` | No (optional column) | The total age of species 5, in years. | A whole number from 0 to 2000, `NA` allowed |
-| 44 | `EST_HEIGHT_SPP5` | No (optional column) | The height of species 5, in metres. | 0 to 150, `NA` allowed |
-| 45 | `EST_AGE_SPP6` | No (optional column) | The total age of species 6, in years. | A whole number from 0 to 2000, `NA` allowed |
-| 46 | `EST_HEIGHT_SPP6` | No (optional column) | The height of species 6, in metres. | 0 to 150, `NA` allowed |
-| 47 | `EST_SITE_INDEX_SPP2` | No (optional column) | The site index of species 2, in metres. | 0 or more, `NA` allowed |
-| 48 | `EST_SITE_INDEX_SPP3` | No (optional column) | The site index of species 3, in metres. | 0 or more, `NA` allowed |
-| 49 | `EST_SITE_INDEX_SPP4` | No (optional column) | The site index of species 4, in metres. | 0 or more, `NA` allowed |
-| 50 | `EST_SITE_INDEX_SPP5` | No (optional column) | The site index of species 5, in metres. | 0 or more, `NA` allowed |
-| 51 | `EST_SITE_INDEX_SPP6` | No (optional column) | The site index of species 6, in metres. | 0 or more, `NA` allowed |
 
 The application checks the format of some columns that it does not use in the projection. Text in `POLYGON_NUMBER` or in columns 32 to 38 of the layer file is an error for the polygon, like text in any other number column.
 
 ### Species entries
 
-Each layer row has six species entries: a code in `SPECIES_CD_n` and a percentage in `SPECIES_PCT_n`, with the age, height and site index of the same species in the matching `EST_` columns. The application reads the entries in this way:
+Each layer row has six species entries: a code in `SPECIES_CD_n` and a percentage in `SPECIES_PCT_n`. The total age and height of species 1 and 2 are in columns 27 to 30. The application reads the entries in this way:
 
 - An entry with a blank or `NA` percentage is ignored, even if it has a code.
 - An entry with no code (blank or `NA`) and a percentage of 0 is ignored.
@@ -313,7 +300,7 @@ Follow these rules across the two files:
 - **Identify the primary layer.** The application uses the layer whose `VDYP7_LAYER_CD` is `P`. If there is none, it uses the layer whose `FOREST_COVER_RANK_CODE` is `1`. If there is neither, it chooses a layer and adds a warning to the **Alert Log**. A polygon should have only one rank 1 layer; a second one causes a warning.
 - **Keep layer stockability within polygon stockability.** A `LAYER_STOCKABILITY` greater than the polygon's `PRE_DISTURBANCE_STOCKABILITY` causes an error message.
 
-A layer row whose `FEATURE_ID` matches no polygon, or that is out of order, is skipped and not projected. <!-- open-item: OI-026 -->
+A layer row whose `FEATURE_ID` matches no polygon, or that is out of order, is skipped and not projected.
 
 The application checks each polygon with its layers on its own. If a polygon or one of its layers breaks a rule, the application skips that polygon, reports the problem in the **Alert Log**, and projects the other polygons. [Progress Log and Alert Log](06-projection-outputs.md#progress-log-and-alert-log) explains how to read the log.
 
@@ -408,4 +395,3 @@ The field names in these messages correspond to file columns as follows:
 | Species Code *n* (in a range message) <!-- open-item: OI-024 --> | `SPECIES_PCT_n` |
 | Estimated Age *n*, Estimated Age Spp *n* | `EST_AGE_SPPn` |
 | Estimated Height *n*, Estimated Height Spp *n* | `EST_HEIGHT_SPPn` |
-| Estimated Site Index Spp *n* | `EST_SITE_INDEX_SPPn` |

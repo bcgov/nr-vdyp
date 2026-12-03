@@ -35,15 +35,15 @@ File `02-getting-started.md`, heading `# Getting started`.
 
 | Section | Covers |
 | --- | --- |
-| `## What you need` | A web browser and an account that can sign in through BC Gov Common Single Sign-on. |
-| `## Signing in` | How to open the application and sign in through BC Gov Common Single Sign-on. Do not name or describe individual identity providers or sign-in partners. |
+| `## What you need` | A web browser, and an IDIR, Business BCeID or BC Services Card account; no access request is needed (see "Decisions from review" in `sources.md`). |
+| `## Signing in` | How to open the application and sign in through BC Gov Common Single Sign-on. Do not describe the screens of individual identity providers or sign-in partners. |
 | `## The application window` | The header, the user menu, the footer and the training and support information, as `frontend/src/components/layout/` shows them. |
 | `## Your first visit` | What the projection list shows before any projection exists, and where to start. |
 | `## Signing out` | How to sign out, from the user menu. |
 
 Screenshots: `projection-list-empty`.
 
-Leave out: identity provider names and their screens, and Keycloak or token details.
+Leave out: identity provider screens and internal identifiers, and Keycloak or token details. Name the account types only under `## What you need`.
 
 ## 03 Managing projections
 
@@ -75,7 +75,7 @@ File `04-projection-inputs.md`, heading `# Projection inputs`.
 | `## Manual Input` | One level 3 section per input panel that describes the stand (for example Species Information, Site Information and Stand Information), in the order the application shows them. For each panel, a table of fields: label, what to enter, valid values or range, default. |
 | `## File Upload` | The files the user attaches, and the rules each file must meet: name, type, size and header row. |
 | `## Polygon file` | A table of columns: column name, required or optional, what it holds, valid values. Take the columns and rules from `HcsvPolygonRecordBean.java` and the validators. |
-| `## Layer file` | The same table for the layer file, including how species entries of `NA` and 0% are handled. |
+| `## Layer file` | The same table for the first 38 columns of the layer file, including how species entries of `NA` and 0% are handled. Leave out the optional columns 39 to 51 (see "Decisions from review" in `sources.md`). |
 | `## How the two files fit together` | How layer rows link to polygon rows, and the cross-file rules. |
 | `## Common validation messages` | A table of the messages users meet most often, on screen and in the Alert Log: the message as shown, what it means, how to fix it. |
 

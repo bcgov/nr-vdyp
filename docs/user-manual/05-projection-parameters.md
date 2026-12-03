@@ -83,9 +83,6 @@ Under **Numeric Range Value**, choose **Age** or **Year**. The panel then shows 
 | **Increment** (year) | The number of years between rows of the yield table. | Blank | 1 to 350 | File Upload |
 | **Include Specific Year** | A calendar year that the yield table must include. Optional. | Blank | 1400 to 2500 | File Upload |
 
-<!-- open-item: OI-030 -->
-<!-- open-item: OI-031 -->
-
 All range fields accept whole numbers only. The arrow buttons next to each field keep the value within its range. A value you type is checked when you select **Next**.
 
 ### Age and year range messages
@@ -106,8 +103,6 @@ When a range value is missing or not valid, the panel shows a message under the 
 | **Finishing Year** is out of range | "'End Year' must range from 1400 and 3250" |
 | **Finishing Age** is less than **Starting Age** | "'Finish Age' must be at least as great as the 'Start Age'" |
 | **Finishing Year** is earlier than **Starting Year** | "'End Year' must be at least as great as the 'Start Year'" |
-
-<!-- open-item: OI-036 -->
 
 For example, a **Finishing Age** of 100 with a **Starting Age** of 200 shows the message under **Finishing Age**:
 
@@ -179,8 +174,6 @@ In Manual Input, **Report Settings** sets the age range of the yield table, the 
 | **Starting Age (Required)** | The first age in the yield table. | Blank | 0 to 600 | Manual Input |
 | **Finishing Age (Required)** | The last age in the yield table. | Blank | 1 to 1200, and not less than **Starting Age** | Manual Input |
 | **Increment (Required)** | The number of years between rows of the yield table. | Blank | 1 to 350 | Manual Input |
-
-<!-- open-item: OI-030 -->
 
 The age fields accept whole numbers only. When a value is missing or not valid, the panel shows one of the messages in [Age and year range messages](#age-and-year-range-messages).
 

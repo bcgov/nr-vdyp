@@ -7,7 +7,7 @@ This chapter explains how to sign in to the VDYP web application, how the applic
 To use the application, you need:
 
 - a web browser; <!-- open-item: OI-003 -->
-- an account that can sign in through BC Gov Common Single Sign-on; <!-- open-item: OI-004 -->
+- an IDIR, Business BCeID or BC Services Card account. You do not need to request access: anyone with one of these accounts can sign in through BC Gov Common Single Sign-on;
 - the web address of the application. <!-- open-item: OI-005 -->
 
 ## Signing in

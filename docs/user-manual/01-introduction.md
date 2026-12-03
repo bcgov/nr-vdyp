@@ -15,7 +15,7 @@ The application saves each projection in your list. When you run a projection, i
 
 ## Intended use
 
-VDYP is intended to produce yield predictions for unmanaged British Columbia stands, for use in inventory and timber supply applications. <!-- open-item: OI-002 -->
+VDYP is intended to produce yield predictions for unmanaged British Columbia stands, for use in inventory and timber supply applications. An [unmanaged stand](09-glossary.md) is one that develops without silvicultural intervention, such as planting, thinning, spacing, fertilization or scheduled harvesting.
 
 Use the web application to:
 
@@ -27,7 +27,7 @@ Use the web application to:
 
 The application has these limitations:
 
-- VDYP is intended for unmanaged stands. <!-- open-item: OI-001 -->
+- VDYP is intended for unmanaged stands. Its results are accurate only for stands that have not been managed.
 - You see and manage only the projections you created. Other users cannot see your projections in their list.
 - Projections are kept for 30 days after their last update. After that, they expire and are removed. See [Expiration](03-managing-projections.md#expiration).
 - The application checks your inputs and parameters against fixed rules and ranges before it runs a projection. [Projection inputs](04-projection-inputs.md#common-validation-messages) and [Projection parameters](05-projection-parameters.md#about-parameters) list them.

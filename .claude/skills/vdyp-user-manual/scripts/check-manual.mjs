@@ -92,10 +92,7 @@ for (const [file, raw] of texts) {
       'contraction',
     ],
     [/\b(TBD|TODO|unknown)\b/g, 'placeholder text'],
-    [
-      /\b(BCeID|IDIR|BC Services Card|Keycloak)\b/g,
-      'identity provider or Keycloak',
-    ],
+    [/\bKeycloak\b/g, 'Keycloak'],
   ]
   for (const [pattern, label] of searches) {
     const hits = [...prose.matchAll(pattern)].map((m) => m[0])

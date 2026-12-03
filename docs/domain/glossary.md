@@ -7,6 +7,7 @@ The **Source** column shows where each definition came from:
 - **Code**: taken from a comment, enum or class in the named location.
 - **Schema**: taken from a Liquibase table or column comment.
 - **Inferred**: written from how the term is used in code, or from general forestry usage. These entries should be confirmed by a subject matter expert.
+- **Confirmed**: confirmed by the product owner, with the date.
 
 Entries marked **TODO** have no definition in the repository.
 
@@ -18,6 +19,7 @@ Entries marked **TODO** have no definition in the repository.
 | VDYP7 | The previous implementation of VDYP (Fortran and C). The Java code is a port of it, and comments refer to its routines and common blocks (for example `FIP_P/POLYDESC`). | Inferred |
 | VDYP8 | The Java implementation in this repository. Also the only `calculation_engine_code` value. | Schema |
 | Stand | An area of forest that is treated as a unit for projection. In VDYP a stand is represented by a polygon. | Inferred |
+| Unmanaged stand | A stand that develops without deliberate human silvicultural intervention, such as planting, thinning, spacing, fertilization or scheduled timber harvesting. It changes only through natural growth, competition and natural disturbances such as fire, wind, insects and disease. VDYP results are accurate only for unmanaged stands. | Confirmed (2026-12-03, user manual review) |
 | Polygon | The unit of projection: a mapped area of forest with its own inventory attributes and one or more layers. Identified by `PolygonIdentifier`; in input files by `FEATURE_ID`, `MAP_ID` and `POLYGON_NUMBER`. | Code (`VdypPolygon`), Inferred |
 | Layer | A storey of trees within a polygon. VDYP types are Primary (P), Secondary (S) and Veteran (V). VDYP7 layer codes also include Regeneration (Y), Residual (R) and Dead (D). | Code (`LayerType`, `Vdyp7LayerTypeCode`) |
 | Primary layer | The main layer of a polygon and the one projected by default. | Code (`LayerType`, `ProjectionTypeCode`) |

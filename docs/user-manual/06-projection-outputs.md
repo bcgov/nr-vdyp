@@ -119,7 +119,7 @@ The Progress Log summarizes the run in a few lines:
 | "Processing summary: ..." | How many polygons projected successfully and how many failed to project. |
 | "Generated N Alerts ..." | The total number of alerts. |
 | "Alerts summary: ..." | The number of errors, warnings and information messages, and the number of polygons each one affects. |
-| "Total Duration: ..." | How long the run took. <!-- open-item: OI-046 --> |
+| "Total Duration: ..." | How long the run took. |
 
 ![The Progress Log tab of a completed Manual Input projection.](images/manual-input-progress-log.png)
 
@@ -154,7 +154,7 @@ A polygon with at least one error (E) counts as failed to project. Problems in t
 
 The Debug Log is a detailed record of the processing steps the model performs, with the time of each step and the name of each routine. It is meant for investigating a problem with a projection. It is produced only when **Debug Mode** is **On** for the run. You set Debug Mode in the **Report Settings** panel (see [Report Settings](05-projection-parameters.md#report-settings)).
 
-Debug Mode is available only for a projection of a single polygon: <!-- open-item: OI-039 -->
+Debug Mode is available only for a projection of a single polygon:
 
 - **Manual Input** projections describe one polygon, so you can always turn on Debug Mode.
 - **File Upload** projections allow Debug Mode only when the polygon file contains one polygon. Otherwise the setting is not available, and the panel shows "Debug Mode is only available for single-polygon file uploads."
@@ -205,7 +205,6 @@ When you download all files, you get one ZIP file. For a Manual Input projection
 | `ErrorLog.txt` | The Alert Log. | Always |
 | `DebugLog.txt` | The Debug Log. | When Debug Mode was on |
 | `parameters.json` | The parameters used for the run. | Always |
-
 
 ### Output formats
 
