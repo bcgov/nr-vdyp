@@ -1,7 +1,8 @@
 // Business BCeID sign-in for the user manual capture scripts (VDYP-1511).
 //
-// Credentials are read from environment variables at run time and are never
-// written to disk or to the console. The browser session is saved to
+// Credentials come from credentials.mjs: environment variables, or typed by
+// the user in docs:login. They are never written to disk or to the console.
+// The browser session is saved to
 // AUTH_STATE_PATH, which must be ignored by git, so later runs can skip the
 // sign-in.
 import { execFileSync } from 'node:child_process'
@@ -11,12 +12,12 @@ import {
   AUTH_DIR,
   AUTH_STATE_PATH,
   DEVICE_SCALE_FACTOR,
-  ENV,
   TIMEOUT,
   TIMEZONE,
   VIEWPORT,
   baseUrl,
 } from './config.mjs'
+import { readCredentials } from './credentials.mjs'
 
 /** Selectors on the BC Gov sign-in pages, as used by the existing ZAP sign-in spec. */
 const SELECTOR = Object.freeze({
@@ -28,17 +29,6 @@ const SELECTOR = Object.freeze({
 })
 
 const PROJECTION_LIST_TITLE = 'My Projections'
-
-/** Returns the value of a required environment variable, or fails naming it. */
-export const requiredEnv = (name) => {
-  const value = process.env[name]
-  if (typeof value !== 'string' || value.trim() === '') {
-    throw new Error(
-      `Environment variable ${name} is not set. See docs/user-manual/CONTRIBUTING.md.`,
-    )
-  }
-  return value
-}
 
 /** Fails unless git ignores the saved session, so it can never be committed. */
 export const assertSessionIgnored = () => {
@@ -84,9 +74,8 @@ const openApplication = async (page) => {
 }
 
 /** Signs in through BC Gov Common Single Sign-on with Business BCeID. */
-const signInWithBusinessBceid = async (page) => {
-  const username = requiredEnv(ENV.USERNAME)
-  const password = requiredEnv(ENV.PASSWORD)
+const signInWithBusinessBceid = async (page, { prompt }) => {
+  const { username, password } = await readCredentials({ prompt })
 
   assertGovSignInPage(page)
   await page.locator(SELECTOR.BCEID_BUSINESS_BUTTON).click()
@@ -122,7 +111,9 @@ const saveSession = async (context) => {
  * it is still valid; otherwise the user is signed in and the session saved.
  *
  * @param {import('playwright-core').Browser} browser
- * @param {{ fresh?: boolean }} [options] fresh ignores any saved session
+ * @param {{ fresh?: boolean, prompt?: boolean }} [options] fresh ignores any
+ *   saved session; prompt asks in the terminal for credentials that the
+ *   environment does not supply (only docs:login sets it)
  * @returns {Promise<{ context: import('playwright-core').BrowserContext, page: import('playwright-core').Page, reusedSession: boolean }>}
  */
 export const newSignedInContext = async (browser, options = {}) => {
@@ -138,7 +129,7 @@ export const newSignedInContext = async (browser, options = {}) => {
     if ((await openApplication(page)) === 'signed-in') {
       return { context, page, reusedSession: true }
     }
-    await signInWithBusinessBceid(page)
+    await signInWithBusinessBceid(page, { prompt: !!options.prompt })
     await saveSession(context)
     return { context, page, reusedSession: false }
   } catch (error) {

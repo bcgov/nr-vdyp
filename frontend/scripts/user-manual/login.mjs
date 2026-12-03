@@ -5,8 +5,10 @@
 //   npm run docs:login              reuse the saved session when still valid
 //   npm run docs:login -- --fresh   always sign in again
 //
-// Requires USER_MANUAL_BCEID_USERNAME and USER_MANUAL_BCEID_PASSWORD when a
-// sign-in is needed. Set USER_MANUAL_HEADED=1 to watch the browser.
+// When a sign-in is needed, it asks for the Business BCeID user name and
+// password in the terminal (the password is not shown), unless
+// USER_MANUAL_BCEID_USERNAME and USER_MANUAL_BCEID_PASSWORD are set. Set
+// USER_MANUAL_HEADED=1 to watch the browser.
 import { chromium } from 'playwright-core'
 
 import { newSignedInContext } from './auth.mjs'
@@ -18,6 +20,7 @@ const browser = await chromium.launch({ headless: !isHeaded() })
 try {
   const { context, reusedSession } = await newSignedInContext(browser, {
     fresh,
+    prompt: true,
   })
   await context.close()
   console.log(

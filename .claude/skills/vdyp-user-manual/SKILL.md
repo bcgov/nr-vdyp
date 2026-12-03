@@ -22,7 +22,7 @@ If the user does not say which operation, use refresh when `docs/user-manual/man
 - **Confirmed behaviour only.** Describe only what the code confirms. Record anything unconfirmed, or any conflict between sources, as an open item (see "Open items") instead of guessing.
 - **Style and terms.** Follow `references/style.md`. Use the terms in `docs/domain/glossary.md`.
 - **Screenshots come only from the capture.** Every image in the manual is listed in `docs/user-manual/screenshots.json` and written by `npm run docs:screenshots`. Never add, edit or crop an image by hand.
-- **Credentials.** Never ask for, read, type or store the sign-in credentials, and never read `frontend/scripts/user-manual/.auth/`. Only the user signs in, by running `npm run docs:login` in their own terminal. The capture never uses any host other than the local stack.
+- **Credentials.** Never ask for, read, type or store the sign-in credentials, and never read `frontend/scripts/user-manual/.auth/`. Only the user signs in, by running `npm run docs:login` in their own terminal and typing the credentials at its prompts. The capture never uses any host other than the local stack.
 - **Application code.** Do not change application behaviour or text that users see. The only application change allowed is adding a `data-testid` attribute that a capture needs; the `vdyp-ui` image must then be rebuilt (see "Before capturing").
 - **Git.** Do not commit or push unless the user asks. When the user asks for a commit message, include the Jira key the user gives (for example `VDYP-1511`).
 
@@ -48,7 +48,7 @@ Run these in `frontend/`. In Windows PowerShell, `npm run x -- --option` drops t
 
 | Command | What it does |
 | --- | --- |
-| `npm run docs:login` | Signs in and saves the browser session. **Only the user runs this**, with `USER_MANUAL_BCEID_USERNAME` and `USER_MANUAL_BCEID_PASSWORD` set in their own terminal. |
+| `npm run docs:login` | Signs in and saves the browser session. **Only the user runs this**, in their own terminal. It asks for the Business BCeID user name and password (the password is not shown), unless `USER_MANUAL_BCEID_USERNAME` and `USER_MANUAL_BCEID_PASSWORD` are set. Never run it yourself, and never type into its prompts. |
 | `npm run docs:seed` | Deletes the sample projections and creates them again through the UI. Takes several minutes. |
 | `npm run docs:screenshots` | Captures every workflow, copies the images to `docs/user-manual/images/`, reports new, changed and unchanged images, and checks that the manifest, images and chapters agree. |
 | `node scripts/user-manual/screenshots.mjs --workflow <name>` | Captures one workflow. Repeat `--workflow` for more. |
@@ -86,7 +86,7 @@ A full capture takes several minutes; run it in the background and wait for it t
 
    After rebuilding `vdyp-backend` or `vdyp-batch`, run `npm run docs:seed` so that the sample projections are run again by the current code. When the user declines a rebuild, record a `Review` open item that names the stale images and the screenshots that show projection results.
 
-2. **The session.** When the capture or the seeding fails with "Environment variable USER_MANUAL_BCEID_USERNAME is not set", the saved session has expired. Stop and ask the user to run `npm run docs:login` in `frontend/`. Continue when the user says they have signed in.
+2. **The session.** When the capture or the seeding fails with "The saved sign-in session has expired or is missing", the saved session has expired. Stop and ask the user to run `npm run docs:login` in `frontend/`. Continue when the user says they have signed in.
 3. **The sample projections.** The capture checks them first. When it reports "The sample projections are not ready", run `npm run docs:seed`, then capture again. When it reports projections that are not samples, stop and ask the user: they belong to the user, and only the user decides whether to delete them.
 
 ## Open items
