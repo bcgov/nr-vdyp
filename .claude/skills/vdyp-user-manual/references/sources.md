@@ -4,7 +4,7 @@ Inventory taken at commit `a25fb063f` on 2026-12-02. The **Chapters** column was
 
 This file lists every source the `vdyp-user-manual` skill reads, the order in which it reads them, which source wins when two disagree, and the chapters each source affects. The skill reads the code itself on every run; this file records where to look, not the values found there.
 
-Refresh uses the **Chapters** column: when a listed path changes, the chapters it names are affected. A folder entry covers every file in the folder, including new files. "PDF" means the PDF title page; "All" means the terms used in every chapter.
+Refresh uses the **Chapters** column: when a listed path changes, the chapters it names are affected. A folder entry covers every file in the folder, including new files, and an entry given as a file name alone matches that file in any folder. `scripts/changed-sources.mjs` applies these rules. "PDF" means the PDF title page; "All" means the terms used in every chapter.
 
 ## Rules that apply to every source
 
