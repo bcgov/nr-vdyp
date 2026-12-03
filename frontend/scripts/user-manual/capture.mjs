@@ -15,6 +15,69 @@ const UNSTICK_HEADER_CSS = '.bcds-header { position: static !important; }'
 
 const MASK_COLOR = '#000000'
 
+/**
+ * Ends transitions and hides ripples, so focus underlines and click effects
+ * are never captured part-way through.
+ */
+const STILL_CSS = `
+*, *::before, *::after { transition: none !important; animation: none !important; }
+.v-ripple__container { display: none !important; }
+`
+
+/** How long scroll positions must stay unchanged before a capture. */
+const SCROLL_SETTLE_MS = 300
+const SCROLL_POLL_MS = 100
+
+/**
+ * Brings the page to rest: ends transitions and script-driven animations (such
+ * as a dialog opening), waits for fonts, removes focus from the active field,
+ * and waits until no scroll position changes (for example a list scrolling a
+ * clicked item into view).
+ */
+const settlePage = async (page) => {
+  await page.addStyleTag({ content: STILL_CSS })
+  await page.evaluate(async () => {
+    for (const animation of document.getAnimations()) {
+      const timing = animation.effect?.getComputedTiming()
+      if (timing && Number.isFinite(timing.endTime)) animation.finish()
+      else animation.cancel()
+    }
+    await document.fonts.ready
+  })
+  await page.evaluate(() => {
+    const active = document.activeElement
+    // Keep focus inside an open menu, which may close when it loses focus.
+    if (
+      active instanceof HTMLElement &&
+      !active.closest('.v-overlay--active')
+    ) {
+      active.blur()
+    }
+  })
+  await page.evaluate(
+    ({ settleMs, pollMs }) =>
+      new Promise((resolve) => {
+        const positions = () =>
+          [document.scrollingElement, ...document.querySelectorAll('*')]
+            .filter((el) => el && (el.scrollTop || el.scrollLeft))
+            .map((el) => `${el.scrollTop},${el.scrollLeft}`)
+            .join(';')
+        let last = positions()
+        let stableFor = 0
+        const timer = setInterval(() => {
+          const now = positions()
+          stableFor = now === last ? stableFor + pollMs : 0
+          last = now
+          if (stableFor >= settleMs) {
+            clearInterval(timer)
+            requestAnimationFrame(() => requestAnimationFrame(resolve))
+          }
+        }, pollMs)
+      }),
+    { settleMs: SCROLL_SETTLE_MS, pollMs: SCROLL_POLL_MS },
+  )
+}
+
 /** The signed-in user's name as first shown by each page, before replacement. */
 const realNames = new WeakMap()
 
@@ -46,14 +109,97 @@ const replaceUserName = async (page) => {
   }
 }
 
+/** Replaces the header user name without waiting, for failure screenshots. */
+export const hideUserName = async (page) => {
+  await page.getByTestId(USER_NAME_TEST_ID).evaluateAll((elements, name) => {
+    for (const element of elements) element.textContent = name
+  }, SAMPLE_USER_NAME)
+}
+
+/** Marks content hidden behind an overlay while the overlay is captured. */
+const BEHIND_OVERLAY_ATTRIBUTE = 'data-user-manual-hidden'
+
+/**
+ * When the element is inside a dialog or menu overlay, hides everything else
+ * on the page except that overlay and its scrim. The overlay's rounded
+ * corners and edges then show the scrim over a plain page, rather than page
+ * content (such as a menu still closing) that differs from run to run.
+ * Returns true when content was hidden.
+ */
+const hideBehindOverlay = (element, attribute) => {
+  const overlay = element.closest('.v-overlay')
+  if (!overlay) return false
+  for (
+    let node = overlay;
+    node && node !== document.body;
+    node = node.parentElement
+  ) {
+    for (const sibling of node.parentElement?.children ?? []) {
+      if (sibling !== node) sibling.setAttribute(attribute, '')
+    }
+  }
+  return true
+}
+
+const showBehindOverlay = (attribute) => {
+  for (const element of document.querySelectorAll(`[${attribute}]`)) {
+    element.removeAttribute(attribute)
+  }
+}
+
 const captureElement = async (page, selector, options) => {
   const target = page.locator(selector).first()
   await target.waitFor({ state: 'visible', timeout: TIMEOUT.STEP_MS })
-  const style = await page.addStyleTag({ content: UNSTICK_HEADER_CSS })
+  const style = await page.addStyleTag({
+    content: `${UNSTICK_HEADER_CSS}
+[${BEHIND_OVERLAY_ATTRIBUTE}] { visibility: hidden !important; }`,
+  })
   try {
+    await target.evaluate(hideBehindOverlay, BEHIND_OVERLAY_ATTRIBUTE)
     await target.screenshot(options)
   } finally {
+    await page.evaluate(showBehindOverlay, BEHIND_OVERLAY_ATTRIBUTE)
     await style.evaluate((element) => element.remove())
+  }
+}
+
+/**
+ * Replaces text that changes on every run, such as a measured duration, in
+ * every text node on the page. Call it after the text appears and before the
+ * capture. Throws when the pattern matches nothing, so a changed message is
+ * noticed.
+ *
+ * @param {import('playwright-core').Page} page
+ * @param {RegExp} pattern
+ * @param {string} replacement
+ */
+export const replaceText = async (page, pattern, replacement) => {
+  const count = await page.evaluate(
+    ({ source, flags, replacement }) => {
+      const regex = new RegExp(
+        source,
+        flags.includes('g') ? flags : `${flags}g`,
+      )
+      const walker = document.createTreeWalker(
+        document.body,
+        NodeFilter.SHOW_TEXT,
+      )
+      let replaced = 0
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        const text = node.textContent ?? ''
+        regex.lastIndex = 0
+        if (regex.test(text)) {
+          regex.lastIndex = 0
+          node.textContent = text.replace(regex, replacement)
+          replaced += 1
+        }
+      }
+      return replaced
+    },
+    { source: pattern.source, flags: pattern.flags, replacement },
+  )
+  if (count === 0) {
+    throw new Error(`No text on the page matches ${pattern}.`)
   }
 }
 
@@ -89,7 +235,10 @@ export const createCapture =
       timeout: TIMEOUT.STEP_MS,
     }
     try {
+      // A pointer left over a tile or button can show a hover style or tooltip.
+      await page.mouse.move(0, 0)
       await replaceUserName(page)
+      await settlePage(page)
       if (entry.target.area === 'viewport') {
         await page.screenshot(options)
       } else {

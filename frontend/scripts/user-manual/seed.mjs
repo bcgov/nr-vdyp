@@ -12,6 +12,7 @@ import { chromium } from 'playwright-core'
 import { deleteProjection, listMyProjections } from './api.mjs'
 import { newSignedInContext } from './auth.mjs'
 import { isHeaded } from './config.mjs'
+import { stabilizeBrowser } from './freeze.mjs'
 import { checkSamples } from './samples.mjs'
 import {
   METHOD,
@@ -102,6 +103,9 @@ const browser = await chromium.launch({ headless: !isHeaded() })
 try {
   const { context, page } = await newSignedInContext(browser)
   try {
+    // Values the application generates from the clock and Math.random, such
+    // as the Manual Input polygon number, then repeat on every seeding run.
+    await stabilizeBrowser(context)
     await deleteSamples(page)
     if (!cleanOnly) {
       for (const seed of SEED_PROJECTIONS) {

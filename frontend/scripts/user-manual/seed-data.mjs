@@ -1,4 +1,4 @@
-// Sample projections for the user manual screenshots (VDYP-1511).
+// Sample projections for the user manual screenshots.
 //
 // seed.mjs creates these projections through the user interface, and deletes
 // earlier copies by exact title first, so every run leaves the same set.
@@ -12,13 +12,26 @@ export const METHOD = Object.freeze({
   MANUAL_INPUT: 'Manual Input',
 })
 
+/**
+ * Sample titles, kept short so they fit the list's title column. Workflows
+ * refer to the samples through these names.
+ */
+export const SAMPLE = Object.freeze({
+  STAND: 'Pine Spruce Stand',
+  POLYGONS: 'Inventory Polygons',
+  ALERTS: 'Polygon Alerts',
+  DRAFT_STAND: 'Draft Stand',
+  DRAFT_UPLOAD: 'Draft Upload',
+})
+
 /** How far seeding takes a projection. */
 export const SEED_STATE = Object.freeze({
   DRAFT: 'Draft',
   RUN: 'Run',
 })
 
-const sampleInput = (caseName) => ({
+/** The polygon and layer files of an integration test case. */
+export const sampleInput = (caseName) => ({
   polygonFile: path.join(
     SAMPLE_INPUT_ROOT,
     caseName,
@@ -33,7 +46,7 @@ const sampleInput = (caseName) => ({
   ),
 })
 
-const MANUAL_STAND = Object.freeze({
+export const MANUAL_STAND = Object.freeze({
   species: [
     { name: 'Lodgepole Pine', percent: '70' },
     { name: 'White Spruce', percent: '30' },
@@ -47,8 +60,8 @@ const MANUAL_STAND = Object.freeze({
  */
 export const SEED_PROJECTIONS = Object.freeze([
   {
-    title: 'Sample Stand: Lodgepole Pine and White Spruce',
-    description: 'Single stand entered by hand.',
+    title: SAMPLE.STAND,
+    description: 'Lodgepole pine and white spruce.',
     method: METHOD.MANUAL_INPUT,
     state: SEED_STATE.RUN,
     expectedStatus: 'READY',
@@ -57,8 +70,8 @@ export const SEED_PROJECTIONS = Object.freeze([
     shownAt: '2026-11-20T09:20:00-07:00',
   },
   {
-    title: 'Sample Inventory Polygons',
-    description: 'Nine polygons from VDYP7 input files.',
+    title: SAMPLE.POLYGONS,
+    description: 'Nine polygons from input files.',
     method: METHOD.FILE_UPLOAD,
     state: SEED_STATE.RUN,
     expectedStatus: 'READY',
@@ -67,8 +80,8 @@ export const SEED_PROJECTIONS = Object.freeze([
     shownAt: '2026-11-20T09:45:00-07:00',
   },
   {
-    title: 'Sample Polygons With Alerts',
-    description: 'Input files with a layer whose species total 140%.',
+    title: SAMPLE.ALERTS,
+    description: 'A layer whose species total 140%.',
     method: METHOD.FILE_UPLOAD,
     state: SEED_STATE.RUN,
     expectedStatus: 'READY',
@@ -77,8 +90,8 @@ export const SEED_PROJECTIONS = Object.freeze([
     shownAt: '2026-11-20T10:05:00-07:00',
   },
   {
-    title: 'Sample Draft: Manual Input',
-    description: 'Started, with species entered.',
+    title: SAMPLE.DRAFT_STAND,
+    description: 'Species entered, not yet run.',
     method: METHOD.MANUAL_INPUT,
     state: SEED_STATE.DRAFT,
     expectedStatus: 'DRAFT',
@@ -86,8 +99,8 @@ export const SEED_PROJECTIONS = Object.freeze([
     shownAt: '2026-11-20T10:25:00-07:00',
   },
   {
-    title: 'Sample Draft: File Upload',
-    description: 'Started, waiting for input files.',
+    title: SAMPLE.DRAFT_UPLOAD,
+    description: 'Waiting for input files.',
     method: METHOD.FILE_UPLOAD,
     state: SEED_STATE.DRAFT,
     expectedStatus: 'DRAFT',

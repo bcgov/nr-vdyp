@@ -21,8 +21,9 @@ import { parseArgs } from 'node:util'
 
 import { chromium } from 'playwright-core'
 
+import { deleteProjection, listMyProjections } from './api.mjs'
 import { newSignedInContext } from './auth.mjs'
-import { createCapture } from './capture.mjs'
+import { createCapture, hideUserName } from './capture.mjs'
 import {
   CAPTURE_DIR,
   REQUIRED_UI_SETTINGS,
@@ -101,14 +102,50 @@ const runWorkflow = async (browser, manifest, workflow, captured) => {
   )
   const { context, page } = await newSignedInContext(browser)
   try {
-    await freezeForCapture(context, module.overrides ?? {})
+    await freezeForCapture(context, {
+      overrides: module.overrides,
+      showSamples: module.showSamples,
+    })
     await openProjectionList(page)
-    const capture = createCapture({ page, manifest, workflow, captured })
-    await module.default({ page, capture })
+    const before = new Set(
+      (await listMyProjections(page)).map((p) => p.projectionGUID),
+    )
+    try {
+      const capture = createCapture({ page, manifest, workflow, captured })
+      await module.default({ page, capture })
+    } catch (error) {
+      const failurePath = path.join(CAPTURE_DIR, `failure-${workflow}.png`)
+      await hideUserName(page).catch(() => {})
+      await page.screenshot({ path: failurePath }).catch(() => {})
+      throw new Error(
+        `Workflow "${workflow}": ${error.message}\n  Page at failure: ${failurePath}`,
+      )
+    } finally {
+      await deleteCreatedProjections(page, before, workflow)
+    }
   } finally {
     await context.close()
   }
   console.log(`Captured workflow "${workflow}".`)
+}
+
+/**
+ * Deletes projections a workflow created, such as the draft a New Projection
+ * workflow leaves, so the next workflow starts from the samples only. The
+ * preconditions guarantee that only samples existed before the workflow ran.
+ */
+const deleteCreatedProjections = async (page, before, workflow) => {
+  const created = (await listMyProjections(page)).filter(
+    (projection) => !before.has(projection.projectionGUID),
+  )
+  for (const projection of created) {
+    await deleteProjection(page, projection)
+  }
+  if (created.length > 0) {
+    console.log(
+      `Deleted ${created.length} projection(s) created by workflow "${workflow}".`,
+    )
+  }
 }
 
 const removeStaleCaptures = (manifest, workflows) => {
@@ -137,10 +174,10 @@ const captureAll = async (manifest) => {
     for (const workflow of workflows) {
       await runWorkflow(browser, manifest, workflow, captured)
     }
+    printPublishReport(await publishCaptures(captured, browser))
   } finally {
     await browser.close()
   }
-  printPublishReport(publishCaptures(captured))
   reportProblems(
     checkCoverage(manifest, { workflowsRun: new Set(workflows), captured }),
   )
