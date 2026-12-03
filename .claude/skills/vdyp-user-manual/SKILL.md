@@ -35,6 +35,7 @@ If the user does not say which operation, use refresh when `docs/user-manual/man
 | `docs/user-manual/images/` | Screenshots, written only by the capture. |
 | `docs/user-manual/screenshots.json` | The screenshot manifest (schema: `screenshots.schema.json`). Each entry names the image, the workflow script that captures it, the chapter that shows it, its description and what to capture. |
 | `docs/user-manual/open-items.md` | Open items. Not a chapter, and not in the PDF. |
+| `docs/user-manual/CONTRIBUTING.md` | The guide for people: setup, sign-in, capture, editing and the PDF build. Not a chapter, and not in the PDF. Keep it in step when a command, script option or rule in this skill changes. |
 | `docs/user-manual/manual-state.json` | The commit whose sources the manual was last checked against. Refresh starts from it. |
 | `docs/user-manual/vdyp-user-manual.pdf` | The PDF. It is committed. |
 | `frontend/scripts/user-manual/` | The sign-in, seeding and capture scripts. `workflows/<name>.mjs` holds one script per workflow. |
