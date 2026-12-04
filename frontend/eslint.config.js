@@ -44,6 +44,10 @@ export default defineConfig([
     languageOptions: { parserOptions: { parser: tseslint.parser } },
   },
   {
+    files: ['scripts/**/*.{js,mjs}'],
+    languageOptions: { globals: globals.node },
+  },
+  {
     files: ['**/*.{ts,tsx,mts,cts,vue}'],
     rules: {
       '@typescript-eslint/no-explicit-any': 'off',

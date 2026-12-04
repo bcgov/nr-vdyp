@@ -1,6 +1,6 @@
 {
   "name": "vdyp",
-  "version": "8.0.0",
+  "version": "1.3.0",
   "private": true,
   "type": "module",
   "description": "Variable Density Yield Projection",
@@ -20,7 +20,13 @@
     "test:comp-open": "npx cypress open --component --browser chrome",
     "test:e2e-open": "npx cypress open --e2e --browser chrome",
     "test:comp": "npm run optimize && npx cypress run --component --spec \"src/components/**/*.cy.ts\"",
-    "test:unit": "npm run optimize && npx cypress run --component --browser electron --spec \"src/services/**/*.cy.ts\",\"src/stores/**/*.cy.ts\",\"src/composables/**/*.cy.ts\",\"src/validation/*.cy.ts\",\"src/utils/*.cy.ts\""
+    "test:unit": "npm run optimize && npx cypress run --component --browser electron --spec \"src/services/**/*.cy.ts\",\"src/stores/**/*.cy.ts\",\"src/composables/**/*.cy.ts\",\"src/validation/*.cy.ts\",\"src/utils/*.cy.ts\"",
+    "docs:login": "node scripts/user-manual/login.mjs",
+    "docs:seed": "node scripts/user-manual/seed.mjs",
+    "docs:screenshots": "node scripts/user-manual/screenshots.mjs",
+    "docs:screenshots:check": "node scripts/user-manual/screenshots.mjs --check",
+    "docs:doctor": "node scripts/user-manual/doctor.mjs",
+    "docs:pdf": "node scripts/build-manual-pdf.mjs"
   },
   "keywords": [],
   "author": "Vivid Solutions Inc.",
@@ -66,7 +72,9 @@
     "eslint-plugin-storybook": "10.6.0",
     "eslint-plugin-vue": "10.11.1",
     "globals": "16.2.0",
+    "marked": "18.2.1",
     "npm-run-all2": "8.0.4",
+    "playwright-core": "1.65.1",
     "prettier": "3.6.2",
     "sass": "1.89.2",
     "sass-loader": "16.0.5",
