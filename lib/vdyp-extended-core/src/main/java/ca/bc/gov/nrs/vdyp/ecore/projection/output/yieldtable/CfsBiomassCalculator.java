@@ -122,6 +122,7 @@ public class CfsBiomassCalculator {
 	 * @param polygon    The polygon in case and messages need to be written to it
 	 * @return CfsBiomassVolumeDetails containing the calculated biomass details.
 	 */
+	// lcl_ComputeCFSBiomass
 	public static CfsBiomassVolumeDetails calculateCfsBiomass(
 			EntityVolumeDetails volumeData, CfsBiomassConversionSupportedEcoZone ecoZone, String sp64Code,
 			Polygon polygon
@@ -280,6 +281,7 @@ public class CfsBiomassCalculator {
 	 * @param coefficients The CfsBiomassConversionCoefficientsDetails containing the conversion parameters.
 	 * @return The calculated merchantable biomass volume.
 	 */
+	// lcl_ComputeCFSBiomassMerch
 	private static double
 			calculateCfsBiomassMerchVolume(double volume, CfsBiomassConversionCoefficientsDetails coefficients) {
 

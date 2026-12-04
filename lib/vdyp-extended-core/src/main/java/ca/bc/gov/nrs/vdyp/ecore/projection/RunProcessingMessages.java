@@ -25,10 +25,19 @@ public final class RunProcessingMessages {
 
 	public static List<String> messages(ValidatedParameters params) {
 		List<String> messages = new ArrayList<>();
-		if (params.containsOption(ExecutionOption.DO_INCLUDE_PROJECTED_CFS_BIOMASS)) {
+
+		switch (params.getBiomassMode()) {
+		case CFS:
 			messages.add(
-					"CFS BIOMASS Output has been selected. Utilization Levels Pine and Hardwood - 12.5cm+; Others 17.5cm+ Processing Message"
+					"CFS BIOMASS Output has been selected. Utilization Levels Pine and Hardwood - 12.5cm+; Others 17.5cm+"
 			);
+			break;
+		case MoF:
+			messages.add("MoF BIOMASS Output has been selected. Utilization Levels 4.0cm+");
+			break;
+		case NONE:
+		default:
+			// Nothing to log
 		}
 		if (!params.containsOption(ExecutionOption.FORWARD_GROW_ENABLED)) {
 			messages.add(

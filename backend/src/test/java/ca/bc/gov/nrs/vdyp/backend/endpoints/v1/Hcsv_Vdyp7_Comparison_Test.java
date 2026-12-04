@@ -1346,6 +1346,38 @@ class Hcsv_Vdyp7_Comparison_Test {
 	}
 
 	@Test
+	void testVdyp1143() throws IOException, ResourceParseException {
+
+		logger.info("Starting VDYP-1143");
+
+		runIntTestData("biomass-test-04-no-back", result -> {
+			result.entrySet();
+
+			assertThat(
+					result,
+					(Matcher<? super ResultYieldTable>) hasSpecificEntry(
+							"17600806",
+							hasSpecificEntry(
+									"1",
+									hasSpecificEntry(
+											"2106",
+											Matchers.allOf(
+													hasSpecificEntry(
+															"PRJ_CFS_BIO_STEM",
+															VdypMatchers.parseAs(
+																	closeTo(149.9008f, 0.01f), ValueParser.FLOAT
+															)
+													)
+											)
+									)
+							)
+					)
+			);
+		});
+
+	}
+
+	@Test
 	void testFullRunBack() throws IOException, ResourceParseException {
 
 		logger.info("Starting full-run-back");
