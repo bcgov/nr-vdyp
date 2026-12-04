@@ -70,7 +70,6 @@ import ca.bc.gov.nrs.vdyp.ecore.model.v1.Parameters.ExecutionOption;
 import ca.bc.gov.nrs.vdyp.ecore.model.v1.ProjectionRequestKind;
 import ca.bc.gov.nrs.vdyp.ecore.model.v1.ValidationMessage;
 import ca.bc.gov.nrs.vdyp.ecore.model.v1.ValidationMessageKind;
-import ca.bc.gov.nrs.vdyp.ecore.projection.PolygonProjectionRunner;
 import ca.bc.gov.nrs.vdyp.ecore.projection.ProjectionRequestParametersValidator;
 import ca.bc.gov.nrs.vdyp.ecore.projection.ProjectionRunner;
 import ca.bc.gov.nrs.vdyp.ecore.projection.RunProcessingMessages;
@@ -148,12 +147,6 @@ public class ProjectionService {
 		this.expiryConfig = expiryConfig;
 		this.limitsConfig = limitsConfig;
 		this.batchJobPublisher = batchJobPublisher;
-	}
-
-	static {
-		// FIXME Would be better if we moved the stateful parts of the SINDEX library to an instanced singleton.
-		// See VDYP-732
-		PolygonProjectionRunner.initializeSiteIndexCurves();
 	}
 
 	public Response projectionHcsvPost(

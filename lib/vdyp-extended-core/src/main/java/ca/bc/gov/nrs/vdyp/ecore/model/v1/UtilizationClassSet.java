@@ -6,6 +6,8 @@ import static ca.bc.gov.nrs.vdyp.model.UtilizationClass.U125TO175;
 import static ca.bc.gov.nrs.vdyp.model.UtilizationClass.U175TO225;
 import static ca.bc.gov.nrs.vdyp.model.UtilizationClass.U75TO125;
 
+import java.util.Collections;
+import java.util.EnumSet;
 import java.util.Set;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
@@ -19,17 +21,24 @@ import ca.bc.gov.nrs.vdyp.model.UtilizationVector;
  */
 public enum UtilizationClassSet {
 
-	EXCL("Excl", Set.of()), _4_0("4.0+", Set.of(SMALL, U75TO125, U125TO175, U175TO225, OVER225)),
-	_7_5("7.5+", Set.of(U75TO125, U125TO175, U175TO225, OVER225)),
-	_12_5("12.5+", Set.of(U125TO175, U175TO225, OVER225)), _17_5("17.5+", Set.of(U175TO225, OVER225)),
-	_22_5("22.5+", Set.of(OVER225));
+	EXCL("Excl", EnumSet.noneOf(UtilizationClass.class)),
+	_4_0("4.0+", EnumSet.of(SMALL, U75TO125, U125TO175, U175TO225, OVER225)),
+	_7_5("7.5+", EnumSet.of(U75TO125, U125TO175, U175TO225, OVER225)),
+	_12_5("12.5+", EnumSet.of(U125TO175, U175TO225, OVER225)), _17_5("17.5+", EnumSet.of(U175TO225, OVER225)),
+	_22_5("22.5+", EnumSet.of(OVER225));
 
 	private String value;
+	/**
+	 * The utilization classes of this set. This must iterate in ascending diameter order (an <code>EnumSet</code>
+	 * iterates in {@link UtilizationClass} declaration order) because {@link #sumOf(UtilizationVector)} depends on it.
+	 * Do not use <code>Set.of(...)</code> here: its iteration order is randomized each time the JVM starts, which made
+	 * the float sums, and therefore the yield tables, differ between runs.
+	 */
 	private Set<UtilizationClass> utilizationClassSet;
 
-	UtilizationClassSet(String value, Set<UtilizationClass> ucSet) {
+	UtilizationClassSet(String value, EnumSet<UtilizationClass> ucSet) {
 		this.value = value;
-		this.utilizationClassSet = ucSet;
+		this.utilizationClassSet = Collections.unmodifiableSet(ucSet);
 	}
 
 	public Set<UtilizationClass> getUtilizationClassSet() {

@@ -2071,7 +2071,7 @@ class VdypStartApplicationTest {
 					estimationMethods, VdypApplicationIdentifier.FIP_START
 			);
 			computationMethods.computeUtilizationComponentsPrimary(
-					bec, layer, VolumeComputeMode.BY_UTIL, CompatibilityVariableMode.NONE
+					bec, layer, VolumeComputeMode.BY_UTIL, CompatibilityVariableMode.NONE, 55f - 3.5f
 			);
 
 			// TODO test percent for each species

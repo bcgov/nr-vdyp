@@ -1545,7 +1545,9 @@ class VriStartTest {
 			app.init(resolver, controlMap);
 
 			// inputTph set to something utterly wrong should cause an error
-			var ex = assertThrows(FatalProcessingException.class, () -> app.postProcessPolygon(poly, 10000f, result));
+			var ex = assertThrows(
+					FatalProcessingException.class, () -> app.postProcessPolygon(poly, 10000f, result, 0f)
+			);
 			assertThat(ex, hasProperty("message", containsString("10,000 trees/ha")));
 
 			app.close();
@@ -3282,6 +3284,56 @@ class VriStartTest {
 		assertThat(builder.getBaseArea(), notPresent());
 		assertThat(builder.getTreesPerHectare(), notPresent());
 
+	}
+
+	@Nested
+	class LayerBreastHeightAge {
+
+		/**
+		 * A coastal layer whose primary genus (C) has no age, so VRI_CHK takes the layer age from the hemlock site and
+		 * VRICALC1 sets AGEBHL1 to 160 - 8.6 rather than 0 (VDYP-1081, polygon 3661930).
+		 */
+		VriLayer layer(Optional<String> calculationGenus) {
+			var layer = VriLayer.build(builder -> {
+				builder.polygonIdentifier("Test", 1988);
+				builder.layerType(LayerType.PRIMARY);
+				builder.primaryGenus("C");
+				builder.crownClosure(60f);
+				builder.utilization(7.5f);
+				builder.addSpecies(sb -> {
+					sb.genus("H", 8);
+					sb.percentGenus(50);
+					sb.addSite(ib -> {
+						ib.height(12f);
+						ib.ageTotal(160f);
+						ib.yearsToBreastHeight(8.6f);
+						ib.siteCurveNumber(37);
+						ib.siteSpecies("H");
+					});
+				});
+				builder.addSpecies(sb -> {
+					sb.genus("C", 4);
+					sb.percentGenus(30);
+					sb.addSite(ib -> {
+						ib.siteCurveNumber(11);
+						ib.siteSpecies("CW");
+					});
+				});
+			});
+			layer.setCalculationGenus(calculationGenus);
+			return layer;
+		}
+
+		@Test
+		void testUsesCalculationSiteWhenPrimarySiteHasNoAge() {
+			assertThat(VriStart.layerBreastHeightAge(layer(Optional.of("H"))), is(160f - 8.6f));
+		}
+
+		@Test
+		void testZeroWhenCalculationSiteHasNoAge() {
+			// No calculation genus falls back to the primary genus, whose site has no age (AGETOT_L1 = -9)
+			assertThat(VriStart.layerBreastHeightAge(layer(Optional.empty())), is(0f));
+		}
 	}
 
 	/**
