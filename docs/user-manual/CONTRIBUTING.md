@@ -13,7 +13,7 @@ This guide explains how to update the VDYP user manual: how to set up the tools,
 | PDF (`vdyp-user-manual.pdf`) | `npm run docs:pdf` | No |
 | `manual-state.json` | The skill | No |
 
-The scripts are in `frontend/scripts/user-manual/` (sign-in, seeding and capture) and `frontend/scripts/build-manual-pdf.mjs` (PDF). The skill is in `.claude/skills/vdyp-user-manual/`. The decision to build the PDF with marked and Playwright is recorded in [ADR-0001](../adr/0001-build-the-user-manual-pdf-with-marked-and-playwright-core.md).
+The scripts are in `frontend/scripts/user-manual/` (sign-in, preflight, seeding and capture) and `frontend/scripts/build-manual-pdf.mjs` (PDF). The skill is in `.claude/skills/vdyp-user-manual/`. The decision to build the PDF with marked and Playwright is recorded in [ADR-0001](../adr/0001-build-the-user-manual-pdf-with-marked-and-playwright-core.md).
 
 ## One-time setup
 
@@ -31,6 +31,24 @@ npx playwright-core install chromium
 ```
 
 The second command installs the Chromium build that the capture and the PDF build use. Run it again after `playwright-core` is upgraded.
+
+## Check what is ready
+
+Run this in `frontend/` before you seed or capture:
+
+```
+npm run docs:doctor
+```
+
+It takes a few seconds and changes nothing. It checks, in one run:
+
+- that the `vdyp-ui`, `vdyp-backend` and `vdyp-batch` containers are running, each on its latest image;
+- whether each image may be older than its sources: it lists the source files written or deleted since the image was built (the sources of each image are in `frontend/scripts/user-manual/stack.mjs`). A file saved again with the same content also counts, so judge from the files it names;
+- that the saved sign-in session is valid;
+- that the UI container serves the settings the screenshots need;
+- that the sample projections are ready, and that no other projection would appear in the screenshots.
+
+For each problem it prints the fix, such as the rebuild command for the stale images, and it ends with "Ready to seed and capture" when nothing is wrong. Run it first: when the session has expired, you can sign in while a rebuild runs.
 
 ## Run the local stack
 
@@ -80,7 +98,7 @@ In Claude Code, run `/vdyp-user-manual` with one of these operations:
 
 | Operation | Use it when |
 | --- | --- |
-| `refresh` | The application changed. It finds the sources that changed since the commit in `manual-state.json`, captures the screenshots again, updates only the sections and images that no longer match, and builds the PDF if anything changed. |
+| `refresh` | The application changed. It finds the sources that changed since the commit in `manual-state.json`, captures the screenshots again only when a changed path can change one, updates only the sections and images that no longer match, and builds the PDF if anything changed. |
 | `generate` | You want the whole manual written again from nothing. It asks before it replaces the chapters. |
 | `pdf` | You only want the PDF built again. |
 
@@ -105,6 +123,7 @@ Run these in `frontend/`:
 | `npm run docs:screenshots` | Captures every workflow, copies the images to `images/`, reports the images that are new, changed or unchanged, and checks that the manifest, images and chapters agree. It takes several minutes. |
 | `node scripts/user-manual/screenshots.mjs --workflow <name>` | Captures one workflow. Repeat `--workflow` for more. `<name>` is a file name in `frontend/scripts/user-manual/workflows/`, without `.mjs`. |
 | `npm run docs:screenshots:check` | Only checks that the manifest, images and chapters agree. |
+| `npm run docs:doctor` | Checks the stack, the images, the session, the UI settings and the samples before a capture (see "Check what is ready"). |
 
 Windows PowerShell drops the `--` in `npm run <script> -- --option`, so call `node` directly when a script needs options, as in the table.
 
@@ -115,6 +134,16 @@ To add or change a screenshot:
 3. Capture that workflow and check the image.
 
 Never edit, crop or replace an image by hand: the next capture overwrites it.
+
+### When a capture is needed
+
+A capture is needed only when a change can alter a screenshot. From the repository root, `node .claude/skills/vdyp-user-manual/scripts/changed-sources.mjs` reports "Capture: needed" or "Capture: not needed" for the changes since the commit in `manual-state.json`, and names the paths that call for it:
+
+- a source of the `vdyp-ui`, `vdyp-backend` or `vdyp-batch` image (rebuild the image before you capture);
+- a capture script in `frontend/scripts/user-manual/`, other than the scripts that only sign in or check;
+- a sample input file, `screenshots.json` or a Compose file.
+
+When only workflow scripts changed, it prints the `--workflow` options that capture those workflows alone. Tests, documentation (including the chapters and the glossary) and the PDF build never call for a capture.
 
 ### Unchanged screens
 
@@ -185,6 +214,7 @@ The PDF records the build date and commit, so every build changes the file. Buil
 
 | Problem | Cause and fix |
 | --- | --- |
+| Not sure what is wrong before a capture | Run `npm run docs:doctor` in `frontend/`. It checks everything the capture needs and prints a fix for each problem. |
 | "The saved sign-in session has expired or is missing" | Run `npm run docs:login` in `frontend/`. |
 | `ERR_CONNECTION_REFUSED` | The local stack is not running. Start it (see "Run the local stack"). |
 | "The sample projections are not ready" | Run `npm run docs:seed`. |

@@ -25,6 +25,7 @@
     "docs:seed": "node scripts/user-manual/seed.mjs",
     "docs:screenshots": "node scripts/user-manual/screenshots.mjs",
     "docs:screenshots:check": "node scripts/user-manual/screenshots.mjs --check",
+    "docs:doctor": "node scripts/user-manual/doctor.mjs",
     "docs:pdf": "node scripts/build-manual-pdf.mjs"
   },
   "keywords": [],

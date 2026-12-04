@@ -26,17 +26,12 @@ import { chromium } from 'playwright-core'
 import { deleteProjection, listMyProjections } from './api.mjs'
 import { newSignedInContext } from './auth.mjs'
 import { createCapture, hideUserName } from './capture.mjs'
-import {
-  CAPTURE_DIR,
-  REQUIRED_UI_SETTINGS,
-  WORKFLOW_DIR,
-  isHeaded,
-} from './config.mjs'
+import { CAPTURE_DIR, WORKFLOW_DIR, isHeaded } from './config.mjs'
 import { checkCoverage } from './coverage.mjs'
 import { freezeForCapture } from './freeze.mjs'
 import { loadManifest } from './manifest.mjs'
+import { sampleProblems, uiSettingsProblem } from './preconditions.mjs'
 import { printPublishReport, publishCaptures } from './publish.mjs'
-import { checkSamples } from './samples.mjs'
 import { openProjectionList } from './ui.mjs'
 
 const { values: options } = parseArgs({
@@ -62,31 +57,14 @@ const selectWorkflows = (requested) => {
   return available.filter((name) => requested.includes(name))
 }
 
-/** Fails unless the UI container serves the settings the screenshots need. */
-const checkUiSettings = async (page) => {
-  const config = await page.evaluate(() => window.config ?? {})
-  const wrong = Object.entries(REQUIRED_UI_SETTINGS).filter(
-    ([key, value]) => String(config[key]) !== value,
-  )
-  if (wrong.length > 0) {
-    throw new Error(
-      `The UI container needs ${wrong.map(([k, v]) => `${k}=${v}`).join(', ')}. ` +
-        'Start vdyp-ui with docker-compose.user-manual.yml.',
-    )
-  }
-}
-
 /** Checks the UI settings and the sample projections before capturing. */
 const checkPreconditions = async (browser) => {
   const { context, page } = await newSignedInContext(browser)
   try {
-    await checkUiSettings(page)
-    const { problems, otherCount } = await checkSamples(page)
-    if (otherCount > 0) {
-      problems.push(
-        `${otherCount} projection(s) that are not samples would appear in screenshots; delete them first`,
-      )
-    }
+    const settings = await uiSettingsProblem(page)
+    if (settings) throw new Error(settings)
+    const { notReady, others } = await sampleProblems(page)
+    const problems = others ? [...notReady, others] : notReady
     if (problems.length > 0) {
       throw new Error(
         `The sample projections are not ready (run npm run docs:seed):\n  ${problems.join('\n  ')}`,
