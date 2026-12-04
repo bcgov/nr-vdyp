@@ -25,7 +25,7 @@ import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { parseArgs } from 'node:util'
 
-import { Marked } from 'marked'
+import { Marked, TextRenderer } from 'marked'
 import { chromium } from 'playwright-core'
 
 import {
@@ -127,11 +127,24 @@ const escapeHtml = (text) =>
 
 const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'" }
 
-/** Plain text of rendered inline HTML. */
-const plainText = (html) =>
-  html
-    .replace(/<[^>]+>/g, '')
-    .replace(/&(amp|lt|gt|quot|#39);/g, (_, name) => ENTITIES[name])
+/**
+ * Renders inline Markdown tokens as plain text: the text of emphasis, code,
+ * links and images, without inline HTML tags, with the character references
+ * in ENTITIES decoded. It works on the tokens rather than on the rendered
+ * HTML, so no HTML is ever stripped or decoded. Use the result as text only,
+ * and escape it (escapeHtml) to put it in HTML.
+ */
+class PlainTextRenderer extends TextRenderer {
+  html() {
+    return ''
+  }
+
+  text({ text }) {
+    return text.replace(/&(amp|lt|gt|quot|#39);/g, (_, name) => ENTITIES[name])
+  }
+}
+
+const plainTextRenderer = new PlainTextRenderer()
 
 /**
  * Heading anchor as GitHub makes it, so links that work in the repository
@@ -151,10 +164,12 @@ const chapterId = (file) => path.basename(file, '.md')
  * Links between chapters become links inside the PDF, links to files outside
  * the manual become plain text, and images become figures captioned with their
  * alternative text. Adds every ID to `ids`, every internal link to `links` and
- * every problem found to `problems`. (An error thrown inside a marked renderer
- * would reach the user with a request to report it to marked.)
+ * every problem found to `problems`. Returns { html, titles }, where titles
+ * holds the plain text of each first-level heading. (An error thrown inside a
+ * marked renderer would reach the user with a request to report it to marked.)
  */
 const renderChapter = (file, chapters, { ids, links, problems }) => {
+  const titles = []
   const id = chapterId(file)
   const slugCount = new Map()
   const uniqueSlug = (text) => {
@@ -173,9 +188,11 @@ const renderChapter = (file, chapters, { ids, links, problems }) => {
     renderer: {
       heading({ tokens, depth }) {
         const inner = this.parser.parseInline(tokens)
-        const slugId = `${id}--${uniqueSlug(plainText(inner))}`
+        const text = this.parser.parseInline(tokens, plainTextRenderer)
+        const slugId = `${id}--${uniqueSlug(text)}`
         ids.add(slugId)
         if (depth === 1) {
+          titles.push(text.trim())
           // The chapter ID for the contents, and the GitHub anchor for links.
           ids.add(id)
           return `<h1 id="${id}"><span id="${slugId}"></span>${inner}</h1>\n`
@@ -228,21 +245,18 @@ const renderChapter = (file, chapters, { ids, links, problems }) => {
       },
     },
   })
-  return marked.parse(readMarkdown(file))
+  return { html: marked.parse(readMarkdown(file)), titles }
 }
 
 /** Title of a chapter: the text of its only first-level heading. */
-const chapterTitle = (file, html, problems) => {
-  const headings = [
-    ...html.matchAll(/<h1 id="[^"]*"><span[^>]*><\/span>(.*?)<\/h1>/gs),
-  ]
-  if (headings.length !== 1) {
+const chapterTitle = (file, titles, problems) => {
+  if (titles.length !== 1) {
     problems.push(
-      `${file}: needs exactly one first-level heading (# Title), found ${headings.length}`,
+      `${file}: needs exactly one first-level heading (# Title), found ${titles.length}`,
     )
     return chapterId(file)
   }
-  return plainText(headings[0][1]).trim()
+  return titles[0]
 }
 
 /** Renders every chapter, or fails with every problem found in them. */
@@ -251,8 +265,12 @@ const renderChapters = (chapters) => {
   const links = []
   const problems = []
   const rendered = chapters.map((file) => {
-    const html = renderChapter(file, chapters, { ids, links, problems })
-    const title = chapterTitle(file, html, problems)
+    const { html, titles } = renderChapter(file, chapters, {
+      ids,
+      links,
+      problems,
+    })
+    const title = chapterTitle(file, titles, problems)
     return { file, id: chapterId(file), title, html }
   })
   for (const link of links) {
