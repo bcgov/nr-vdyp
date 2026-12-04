@@ -51,7 +51,8 @@ Run these in `frontend/`. In Windows PowerShell, `npm run x -- --option` drops t
 | --- | --- |
 | `npm run docs:login` | Signs in and saves the browser session. **Only the user runs this**, in their own terminal. It asks for the Business BCeID user name and password (the password is not shown), unless `USER_MANUAL_BCEID_USERNAME` and `USER_MANUAL_BCEID_PASSWORD` are set. Never run it yourself, and never type into its prompts. |
 | `npm run docs:doctor` | The preflight. Checks the stack containers, whether each image may be older than its sources, the saved session, the UI settings and the sample projections, all in one run, and prints the fix for each problem. Changes nothing. Takes seconds. |
-| `npm run docs:seed` | Deletes the sample projections and creates them again through the UI. Takes several minutes. |
+| `npm run docs:seed` | Deletes the sample projections and creates them again through the UI. The sample runs run at the same time, and the seeding waits for them at the end. |
+| `node scripts/user-manual/seed.mjs --missing` | Keeps the samples that are ready, and deletes and creates again only the others. |
 | `npm run docs:screenshots` | Captures every workflow, copies the images to `docs/user-manual/images/`, reports new, changed and unchanged images, and checks that the manifest, images and chapters agree. |
 | `node scripts/user-manual/screenshots.mjs --workflow <name>` | Captures one workflow. Repeat `--workflow` for more. |
 | `npm run docs:screenshots:check` | Only checks that the manifest, images and chapters agree. |
@@ -70,7 +71,7 @@ Run `npm run docs:doctor` in `frontend/` **first**, before any rebuild, seeding 
    docker compose -f docker-compose.yml -f docker-compose.override.yml -f docker-compose.user-manual.yml up -d
    ```
 
-3. **Images.** The `vdyp-ui`, `vdyp-backend` and `vdyp-batch` images are built from the working tree, so an image older than a source change shows older behaviour in the screenshots and the sample results. The preflight lists the source files written or deleted since each image was built (the sources of each image are in `frontend/scripts/user-manual/stack.mjs`). A file saved again with the same content also counts, so tell the user which images may be stale and which files it names, and ask before rebuilding; a backend or batch rebuild runs the Maven build and takes several minutes. Rebuild only those services, in the background, with the command it prints:
+3. **Images.** The `vdyp-ui`, `vdyp-backend` and `vdyp-batch` images are built from the working tree, so an image older than a source change shows older behaviour in the screenshots and the sample results. The preflight lists the source files written or deleted since each image was built (the sources of each image are in `frontend/scripts/user-manual/stack.mjs`). A file saved again with the same content also counts, so tell the user which images may be stale and which files it names, and ask before rebuilding. `docker-compose.user-manual.yml` builds `vdyp-backend` and `vdyp-batch` as JVM images from `user-manual.Dockerfile`, not as the native images production uses, so a rebuild of both takes about a minute and a half, against about ten minutes for the native images. Rebuild only those services, in the background, with the command it prints:
 
    ```
    docker compose -f docker-compose.yml -f docker-compose.override.yml -f docker-compose.user-manual.yml up -d --build --no-deps <services>
@@ -78,9 +79,9 @@ Run `npm run docs:doctor` in `frontend/` **first**, before any rebuild, seeding 
 
    After rebuilding `vdyp-backend` or `vdyp-batch`, run `npm run docs:seed` so that the sample projections are run again by the current code. When the user declines a rebuild, record a `Review` open item that names the stale images and the screenshots that show projection results.
 4. **UI settings.** When it reports a missing UI setting, recreate `vdyp-ui` with the command it prints.
-5. **Sample projections.** When it reports samples that are not ready, run `npm run docs:seed`. When it reports projections that are not samples, stop and ask the user: they belong to the user, and only the user decides whether to delete them.
+5. **Sample projections.** When it reports samples that are not ready, run `node scripts/user-manual/seed.mjs --missing`, which creates only those samples; after a `vdyp-backend` or `vdyp-batch` rebuild, run `npm run docs:seed` instead, so that the current code runs every sample. When it reports projections that are not samples, stop and ask the user: they belong to the user, and only the user decides whether to delete them.
 
-Run `npm run docs:doctor` again after fixing, until it prints "Ready to seed and capture". The capture repeats the session, UI settings and sample checks: when it reports "The sample projections are not ready", run `npm run docs:seed`, then capture again.
+Run `npm run docs:doctor` again after fixing, until it prints "Ready to seed and capture". The capture repeats the session, UI settings and sample checks: when it reports "The sample projections are not ready", run `node scripts/user-manual/seed.mjs --missing`, then capture again.
 
 ## Open items
 

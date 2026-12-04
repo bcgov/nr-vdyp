@@ -72,7 +72,9 @@ The `vdyp-ui`, `vdyp-backend` and `vdyp-batch` images are built from the checked
 docker compose -f docker-compose.yml -f docker-compose.override.yml -f docker-compose.user-manual.yml up -d --build --no-deps vdyp-ui vdyp-backend vdyp-batch
 ```
 
-A backend or batch rebuild runs the Maven build and takes several minutes. After rebuilding `vdyp-backend` or `vdyp-batch`, run `npm run docs:seed` (see "Sample projections") so that the current code runs the sample projections again.
+With `docker-compose.user-manual.yml`, `vdyp-backend` and `vdyp-batch` are built as JVM images from `user-manual.Dockerfile`, not as the GraalVM native images that `backend/Dockerfile` and `batch/Dockerfile` build for production. A native build takes about ten minutes; a JVM build of both takes about a minute and a half. The JVM images have their own names (`nr-vdyp-user-manual-backend` and `nr-vdyp-user-manual-batch`), so the native images of the usual stack are kept: to go back to them, start the stack without `docker-compose.user-manual.yml`. The first start with the file builds the JVM images.
+
+After rebuilding `vdyp-backend` or `vdyp-batch`, run `npm run docs:seed` (see "Sample projections") so that the current code runs the sample projections again.
 
 ## Sign in
 
@@ -169,9 +171,9 @@ The screenshots show sample projections that the seeding creates in your account
 npm run docs:seed
 ```
 
-It deletes the sample projections, then creates them again through the application. It takes several minutes. It deletes only your projections whose title matches a sample title exactly. To only delete the samples, run `node scripts/user-manual/seed.mjs --clean`. The capture checks the samples first:
+It deletes the sample projections, then creates them again through the application. The samples that run are started one after another and run at the same time; the seeding waits for them all at the end. It deletes only your projections whose title matches a sample title exactly. To keep the samples that are ready and create only the others, run `node scripts/user-manual/seed.mjs --missing`. After rebuilding `vdyp-backend` or `vdyp-batch`, run `npm run docs:seed` without it, so that the current code runs every sample. To only delete the samples, run `node scripts/user-manual/seed.mjs --clean`. The capture checks the samples first:
 
-- When it reports "The sample projections are not ready", run `npm run docs:seed`, then capture again.
+- When it reports "The sample projections are not ready", run `node scripts/user-manual/seed.mjs --missing`, then capture again.
 - When it reports projections that are not samples, decide yourself whether to delete them: they are yours. The screenshots of the projection list must show only the samples.
 
 ## Build the PDF
@@ -217,7 +219,7 @@ The PDF records the build date and commit, so every build changes the file. Buil
 | Not sure what is wrong before a capture | Run `npm run docs:doctor` in `frontend/`. It checks everything the capture needs and prints a fix for each problem. |
 | "The saved sign-in session has expired or is missing" | Run `npm run docs:login` in `frontend/`. |
 | `ERR_CONNECTION_REFUSED` | The local stack is not running. Start it (see "Run the local stack"). |
-| "The sample projections are not ready" | Run `npm run docs:seed`. |
+| "The sample projections are not ready" | Run `node scripts/user-manual/seed.mjs --missing`. |
 | An option such as `--workflow` or `--fresh` is ignored | Windows PowerShell dropped the `--`. Call `node scripts/user-manual/<script>.mjs` directly. |
 | Chromium is not found | Run `npx playwright-core install chromium` in `frontend/`. |
 | The screenshots show old behaviour | The images are older than your changes. Rebuild them (see "Run the local stack"). |

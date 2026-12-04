@@ -40,7 +40,19 @@ const oneOf =
 const isBuildNoise = (file) =>
   file.includes('/src/test/') || /\.cy\.ts$|\.md$/.test(file)
 
-const JAVA_BUILD = [under('lib/', 'buildtools/'), oneOf('pom.xml')]
+/**
+ * Sources of both Java images. docker-compose.user-manual.yml builds them from
+ * user-manual.Dockerfile, which also reads the vdyp-test-oracle POM.
+ */
+const JAVA_BUILD = [
+  under('lib/', 'buildtools/'),
+  oneOf(
+    'pom.xml',
+    'vdyp-test-oracle/pom.xml',
+    'user-manual.Dockerfile',
+    'user-manual.Dockerfile.dockerignore',
+  ),
+]
 
 /**
  * The services built from this repository, with the paths their Dockerfiles

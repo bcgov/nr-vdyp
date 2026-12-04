@@ -253,7 +253,7 @@ const checkApplication = async () => {
         problem(
           'Samples',
           notReady.join('; '),
-          'run npm run docs:seed in frontend/',
+          'run node scripts/user-manual/seed.mjs --missing in frontend/ (or npm run docs:seed after a vdyp-backend or vdyp-batch rebuild)',
         )
       } else {
         ok('Samples', 'every sample projection is ready')

@@ -13,11 +13,6 @@ const PANEL_COUNT = Object.freeze({
   [METHOD.MANUAL_INPUT]: 5,
 })
 
-const RUN_OUTCOME = Object.freeze({
-  COMPLETE: 'Projection Complete',
-  FAILED: 'Projection Run Failed',
-})
-
 /** The open Vuetify menu or dialog overlay. */
 const ACTIVE_OVERLAY = '.v-overlay--active'
 
@@ -295,15 +290,11 @@ export const waitForRunEnabled = async (page) => {
 }
 
 /**
- * Runs the projection and waits for it to finish. Returns 'complete' or
- * 'failed'.
+ * Starts the projection run. The batch service runs it after the request is
+ * accepted, so the caller waits for the outcome through the API (see
+ * seed.mjs) and may start other runs meanwhile.
  */
-export const runProjection = async (page) => {
+export const startRun = async (page) => {
   await waitForRunEnabled(page)
   await page.locator('button:enabled', { hasText: 'Run Projection' }).click()
-
-  const complete = page.getByText(RUN_OUTCOME.COMPLETE, { exact: true })
-  const failed = page.getByText(RUN_OUTCOME.FAILED, { exact: true })
-  await complete.or(failed).first().waitFor({ timeout: TIMEOUT.RUN_MS })
-  return (await complete.isVisible()) ? 'complete' : 'failed'
 }
