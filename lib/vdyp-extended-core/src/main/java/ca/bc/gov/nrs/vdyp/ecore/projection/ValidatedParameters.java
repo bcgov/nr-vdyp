@@ -612,7 +612,7 @@ public class ValidatedParameters {
 		return BiomassProjectionMode.NONE;
 	}
 
-	public static enum BiomassProjectionMode {
+	public enum BiomassProjectionMode {
 		/**
 		 * No biomass projection
 		 */

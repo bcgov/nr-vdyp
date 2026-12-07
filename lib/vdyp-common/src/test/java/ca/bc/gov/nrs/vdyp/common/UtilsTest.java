@@ -19,6 +19,7 @@ import java.util.LinkedList;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Function;
 
 import org.easymock.EasyMock;
 import org.hamcrest.Matchers;
@@ -131,6 +132,29 @@ class UtilsTest {
 
 		assertThrows(UnsupportedOperationException.class, () -> unit.put("TEST", "CHANGED"));
 		assertThrows(UnsupportedOperationException.class, () -> unit.put("ANOTHER", "VALUE"));
+	}
+
+	static enum TestEnum {
+		A, B, C
+	}
+
+	@Test
+	void testConstMapFromEnumFunction() {
+		Function<TestEnum, String> func = EasyMock.createMock(Function.class);
+		EasyMock.expect(func.apply(TestEnum.A)).andReturn("Test A").once();
+		EasyMock.expect(func.apply(TestEnum.B)).andReturn("Test B").once();
+		EasyMock.expect(func.apply(TestEnum.C)).andReturn("Test C").once();
+		EasyMock.replay(func);
+		var unit = Utils.constMapFromEnumFunction(TestEnum.class, func);
+
+		assertThat(unit, aMapWithSize(3));
+		assertThat(unit, hasEntry(TestEnum.A, "Test A"));
+		assertThat(unit, hasEntry(TestEnum.B, "Test B"));
+		assertThat(unit, hasEntry(TestEnum.C, "Test C"));
+
+		assertThrows(UnsupportedOperationException.class, () -> unit.put(TestEnum.A, "CHANGED"));
+		assertThrows(UnsupportedOperationException.class, () -> unit.put(TestEnum.B, "VALUE"));
+		assertThrows(UnsupportedOperationException.class, () -> unit.put(TestEnum.C, "NOPE"));
 	}
 
 	@Nested
