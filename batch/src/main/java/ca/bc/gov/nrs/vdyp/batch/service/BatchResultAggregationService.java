@@ -1,6 +1,10 @@
 package ca.bc.gov.nrs.vdyp.batch.service;
 
+import java.io.BufferedOutputStream;
+import java.io.BufferedWriter;
 import java.io.IOException;
+import java.io.OutputStreamWriter;
+import java.io.Writer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -48,6 +52,14 @@ public class BatchResultAggregationService {
 
 	private static final Logger logger = LoggerFactory.getLogger(BatchResultAggregationService.class);
 
+	/** Size of the buffer between the ZIP writer and the output file. */
+	private static final int ZIP_OUTPUT_BUFFER_SIZE = 64 * 1024;
+
+	/** Size of the character buffer used when writing merged CSV lines into a ZIP entry. */
+	private static final int ZIP_ENTRY_WRITER_BUFFER_SIZE = 64 * 1024;
+
+	private static final String LINE_SEPARATOR = System.lineSeparator();
+
 	private final ObjectMapper objectMapper;
 
 	public BatchResultAggregationService(ObjectMapper objectMapper) {
@@ -91,7 +103,7 @@ public class BatchResultAggregationService {
 			}
 
 			// Aggregate results
-			try (ZipOutputStream zipOut = new ZipOutputStream(Files.newOutputStream(finalZipPath))) {
+			try (ZipOutputStream zipOut = newBufferedZipOutputStream(finalZipPath)) {
 				aggregateYieldTables(partitionOutputDirs, zipOut);
 				aggregateLogs(partitionOutputDirs, zipOut, jobParameters);
 				writeTotalProgress(zipOut, finalProgress, duration);
@@ -296,8 +308,17 @@ public class BatchResultAggregationService {
 		boolean isFirstFile = true;
 		boolean headerWritten = false;
 
+		// Buffered UTF-8 writer for this entry, so that lines are encoded and handed to the ZIP stream in large blocks
+		// rather than one String concatenation and getBytes call per line. It is flushed, not closed, before the
+		// entry is closed, because closing it would close the ZIP stream.
+		Writer entryWriter = new BufferedWriter(
+				new OutputStreamWriter(zipOut, StandardCharsets.UTF_8), ZIP_ENTRY_WRITER_BUFFER_SIZE
+		);
+
 		for (Path tablePath : tablePaths) {
-			ProcessYieldTableResult result = processYieldTableFile(tablePath, zipOut, tableNumberAssigner, isFirstFile);
+			ProcessYieldTableResult result = processYieldTableFile(
+					tablePath, entryWriter, tableNumberAssigner, isFirstFile
+			);
 
 			// Update isFirstFile status for next iteration
 			// (if current file had content, next file is no longer first)
@@ -317,12 +338,13 @@ public class BatchResultAggregationService {
 			String recoveredHeader = searchForValidHeaderInPartitions(partitionOutputDirs);
 			if (recoveredHeader != null) {
 				logger.trace("Recovered header from partition directories and writing to YieldTable.csv");
-				writeLineToZip(recoveredHeader, zipOut);
+				writeLineToZip(recoveredHeader, entryWriter);
 			} else {
 				logger.warn("No valid header found in any partition directory. YieldTable.csv will have no header.");
 			}
 		}
 
+		entryWriter.flush();
 		zipOut.closeEntry();
 
 		logger.debug(
@@ -332,12 +354,12 @@ public class BatchResultAggregationService {
 	}
 
 	/**
-	 * Processes a single yield table file and writes its content to the ZIP output stream.
+	 * Processes a single yield table file and writes its content to the ZIP entry writer.
 	 *
 	 * @throws IOException if file reading fails
 	 */
 	private ProcessYieldTableResult processYieldTableFile(
-			Path tablePath, ZipOutputStream zipOut, TableNumberAssigner tableNumberAssigner, boolean isFirstFile
+			Path tablePath, Writer entryWriter, TableNumberAssigner tableNumberAssigner, boolean isFirstFile
 	) throws IOException {
 		if (!Files.exists(tablePath)) {
 			logger.warn("Yield table file does not exist: {}", tablePath);
@@ -357,13 +379,13 @@ public class BatchResultAggregationService {
 
 			if (lineIterator.hasNext()) {
 				ProcessFirstLineResult firstLineResult = processFirstLine(
-						lineIterator.next(), zipOut, tableNumberAssigner, isFirstFile
+						lineIterator.next(), entryWriter, tableNumberAssigner, isFirstFile
 				);
 				capturedHeader = firstLineResult.getHeader();
 				updatedIsFirstFile = firstLineResult.isFirstFile();
 			}
 
-			processRemainingLines(lineIterator, zipOut, tableNumberAssigner);
+			processRemainingLines(lineIterator, entryWriter, tableNumberAssigner);
 		}
 
 		// Return updated isFirstFile status (false only if we actually processed content)
@@ -374,16 +396,16 @@ public class BatchResultAggregationService {
 	 * Processes the first line of a yield table file (header or data line).
 	 */
 	private ProcessFirstLineResult processFirstLine(
-			String firstLine, ZipOutputStream zipOut, TableNumberAssigner tableNumberAssigner, boolean isFirstFile
+			String firstLine, Writer entryWriter, TableNumberAssigner tableNumberAssigner, boolean isFirstFile
 	) throws IOException {
 		if (BatchUtils.isHeaderLine(firstLine)) {
 			if (isFirstFile) {
-				writeLineToZip(firstLine, zipOut);
+				writeLineToZip(firstLine, entryWriter);
 			}
 			return new ProcessFirstLineResult(false, firstLine); // Header processed, return it
 		} else {
 			// Not a header, this is a data line - process it
-			processDataLine(firstLine, zipOut, tableNumberAssigner);
+			processDataLine(firstLine, entryWriter, tableNumberAssigner);
 			return new ProcessFirstLineResult(isFirstFile, null); // Keep first file status for data-only files
 		}
 	}
@@ -392,29 +414,30 @@ public class BatchResultAggregationService {
 	 * Processes the remaining data lines from a yield table file.
 	 */
 	private void processRemainingLines(
-			Iterator<String> lineIterator, ZipOutputStream zipOut, TableNumberAssigner tableNumberAssigner
+			Iterator<String> lineIterator, Writer entryWriter, TableNumberAssigner tableNumberAssigner
 	) throws IOException {
 		while (lineIterator.hasNext()) {
-			processDataLine(lineIterator.next(), zipOut, tableNumberAssigner);
+			processDataLine(lineIterator.next(), entryWriter, tableNumberAssigner);
 		}
 	}
 
 	/**
-	 * Processes a single data line and writes it to the ZIP output stream.
+	 * Processes a single data line and writes it to the ZIP entry writer.
 	 */
-	private void processDataLine(String line, ZipOutputStream zipOut, TableNumberAssigner tableNumberAssigner)
+	private void processDataLine(String line, Writer entryWriter, TableNumberAssigner tableNumberAssigner)
 			throws IOException {
 		String processedLine = tableNumberAssigner.assignTableNumber(line);
 		if (processedLine != null) {
-			writeLineToZip(processedLine, zipOut);
+			writeLineToZip(processedLine, entryWriter);
 		}
 	}
 
 	/**
-	 * Writes a line to the ZIP output stream with proper line separator.
+	 * Writes a line, followed by the platform line separator, to the buffered writer for the current ZIP entry.
 	 */
-	private void writeLineToZip(String line, ZipOutputStream zipOut) throws IOException {
-		zipOut.write( (line + System.lineSeparator()).getBytes(StandardCharsets.UTF_8));
+	private void writeLineToZip(String line, Writer entryWriter) throws IOException {
+		entryWriter.write(line);
+		entryWriter.write(LINE_SEPARATOR);
 	}
 
 	/**
@@ -834,10 +857,18 @@ public class BatchResultAggregationService {
 	}
 
 	/**
+	 * Opens a ZIP writer on the given path with a buffered output stream underneath, so that the many small writes
+	 * produced while aggregating are written to disk in large blocks.
+	 */
+	private static ZipOutputStream newBufferedZipOutputStream(Path zipPath) throws IOException {
+		return new ZipOutputStream(new BufferedOutputStream(Files.newOutputStream(zipPath), ZIP_OUTPUT_BUFFER_SIZE));
+	}
+
+	/**
 	 * Creates an empty result ZIP file when no results are found.
 	 */
 	private Path createEmptyResultZip(Path zipPath, JobParameters jobParameters) throws IOException {
-		try (ZipOutputStream zipOut = new ZipOutputStream(Files.newOutputStream(zipPath))) {
+		try (ZipOutputStream zipOut = newBufferedZipOutputStream(zipPath)) {
 			writeParameters(zipOut, jobParameters);
 
 			ZipEntry readmeEntry = new ZipEntry("README.txt");
