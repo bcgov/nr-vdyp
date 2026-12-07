@@ -41,9 +41,11 @@ import org.springframework.batch.core.step.tasklet.TaskletStep;
 import org.springframework.batch.item.ExecutionContext;
 import org.springframework.batch.item.ItemStreamReader;
 import org.springframework.batch.repeat.RepeatStatus;
+import org.springframework.batch.support.transaction.ResourcelessTransactionManager;
 import org.springframework.core.task.TaskExecutor;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.interceptor.TransactionAttribute;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -200,8 +202,8 @@ class BatchConfigurationTest {
 	}
 
 	@Test
-	void testPostProcessingStep_WithValidTransactionManager() {
-		Step result = configuration.postProcessingStep(transactionManager);
+	void testPostProcessingStep_IsCreated() {
+		Step result = configuration.postProcessingStep();
 
 		assertNotNull(result);
 		assertEquals("postProcessingStep", result.getName());
@@ -209,10 +211,25 @@ class BatchConfigurationTest {
 
 	@Test
 	void testTaskletSteps_RollBackOnCheckedBatchExceptions() {
-		assertRollsBackOnCheckedException(configuration.postProcessingStep(transactionManager));
-		assertRollsBackOnCheckedException(
-				configuration.persistResultFileStep(mock(ResultPersistenceTasklet.class), transactionManager)
-		);
+		assertRollsBackOnCheckedException(configuration.postProcessingStep());
+		assertRollsBackOnCheckedException(configuration.persistResultFileStep(mock(ResultPersistenceTasklet.class)));
+	}
+
+	@Test
+	void testFileTaskletSteps_RunWithoutDatabaseTransactionOrTimeout() {
+		assertRunsWithoutDatabaseTransaction(configuration.postProcessingStep());
+		assertRunsWithoutDatabaseTransaction(configuration.persistResultFileStep(mock(ResultPersistenceTasklet.class)));
+	}
+
+	private void assertRunsWithoutDatabaseTransaction(Step step) {
+		Assertions.assertInstanceOf(TaskletStep.class, step);
+		Object stepTransactionManager = ReflectionTestUtils.getField(step, "transactionManager");
+		Assertions.assertInstanceOf(ResourcelessTransactionManager.class, stepTransactionManager);
+
+		TransactionAttribute transactionAttribute = (TransactionAttribute) ReflectionTestUtils
+				.getField(step, "transactionAttribute");
+		assertNotNull(transactionAttribute);
+		assertEquals(TransactionDefinition.TIMEOUT_DEFAULT, transactionAttribute.getTimeout());
 	}
 
 	private void assertRollsBackOnCheckedException(Step step) {
