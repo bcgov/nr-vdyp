@@ -1,10 +1,10 @@
-// Business BCeID sign-in for the user manual capture scripts (VDYP-1511).
+// Business BCeID sign-in for the user manual capture scripts.
 //
-// Credentials come from credentials.mjs: environment variables, or typed by
-// the user in docs:login. They are never written to disk or to the console.
-// The browser session is saved to
-// AUTH_STATE_PATH, which must be ignored by git, so later runs can skip the
-// sign-in.
+// The scripts never handle credentials. docs:login opens a visible browser
+// and the user signs in there, on the BC Gov sign-in pages. The browser
+// session is then saved to AUTH_STATE_PATH, which must be ignored by git, and
+// later runs reuse it. When the saved session is missing or has expired, every
+// script except docs:login stops with SESSION_EXPIRED_MESSAGE.
 import { execFileSync } from 'node:child_process'
 import { chmodSync, existsSync, mkdirSync } from 'node:fs'
 
@@ -17,14 +17,15 @@ import {
   VIEWPORT,
   baseUrl,
 } from './config.mjs'
-import { readCredentials } from './credentials.mjs'
+import { composeCommand } from './stack.mjs'
 
-/** Selectors on the BC Gov sign-in pages, as used by the existing ZAP sign-in spec. */
+/** Shown when a sign-in is needed but the script does not sign in. */
+export const SESSION_EXPIRED_MESSAGE =
+  'The saved sign-in session has expired or is missing. Run "npm run docs:login" in frontend/ to sign in. See docs/user-manual/CONTRIBUTING.md.'
+
+/** Selectors on the application and the BC Gov sign-in page. */
 const SELECTOR = Object.freeze({
   BCEID_BUSINESS_BUTTON: '#social-bceidbusiness',
-  BCEID_USERNAME: '#user',
-  BCEID_PASSWORD: '#password',
-  BCEID_SUBMIT: '[name=btnSubmit]',
   PROJECTION_LIST_HEADING: 'h1.page-heading',
 })
 
@@ -43,16 +44,6 @@ export const assertSessionIgnored = () => {
   }
 }
 
-/** Fails unless the page is served over HTTPS from a gov.bc.ca host. */
-const assertGovSignInPage = (page) => {
-  const url = new URL(page.url())
-  if (url.protocol !== 'https:' || !url.hostname.endsWith('.gov.bc.ca')) {
-    throw new Error(
-      `Unexpected sign-in page ${url.origin}. Credentials are only entered on HTTPS gov.bc.ca pages.`,
-    )
-  }
-}
-
 const projectionListHeading = (page) =>
   page.locator(SELECTOR.PROJECTION_LIST_HEADING, {
     hasText: PROJECTION_LIST_TITLE,
@@ -63,7 +54,14 @@ const projectionListHeading = (page) =>
  * Returns 'signed-in' or 'sign-in-required'.
  */
 const openApplication = async (page) => {
-  await page.goto(baseUrl().href, { timeout: TIMEOUT.PAGE_MS })
+  try {
+    await page.goto(baseUrl().href, { timeout: TIMEOUT.PAGE_MS })
+  } catch (error) {
+    if (!error.message.includes('ERR_CONNECTION_REFUSED')) throw error
+    throw new Error(
+      `The local stack is not running at ${baseUrl().origin}. Start it from the repository root: ${composeCommand('up -d --build')}`,
+    )
+  }
   const signedIn = projectionListHeading(page)
   const providerChoice = page.locator(SELECTOR.BCEID_BUSINESS_BUTTON)
   await signedIn.or(providerChoice).first().waitFor({
@@ -73,28 +71,31 @@ const openApplication = async (page) => {
   return (await signedIn.isVisible()) ? 'signed-in' : 'sign-in-required'
 }
 
-/** Signs in through BC Gov Common Single Sign-on with Business BCeID. */
-const signInWithBusinessBceid = async (page, { prompt }) => {
-  const { username, password } = await readCredentials({ prompt })
-
-  assertGovSignInPage(page)
-  await page.locator(SELECTOR.BCEID_BUSINESS_BUTTON).click()
-
-  const usernameField = page.locator(SELECTOR.BCEID_USERNAME)
-  await usernameField.waitFor({ state: 'visible', timeout: TIMEOUT.PAGE_MS })
-  assertGovSignInPage(page)
-  await usernameField.fill(username)
-  await page.locator(SELECTOR.BCEID_PASSWORD).fill(password)
-  await page.locator(SELECTOR.BCEID_SUBMIT).click()
-
+/** Waits for the user to sign in, in the visible browser, and return to the application. */
+const waitForUserSignIn = async (page) => {
+  const minutes = Math.round(TIMEOUT.USER_SIGN_IN_MS / 60_000)
+  console.log(
+    `Sign in with your Business BCeID account in the browser window that opened. Waiting up to ${minutes} minutes.`,
+  )
   const appOrigin = baseUrl().origin
-  await page.waitForURL((url) => url.origin === appOrigin, {
-    timeout: TIMEOUT.SIGN_IN_MS,
-  })
-  await projectionListHeading(page).waitFor({
-    state: 'visible',
-    timeout: TIMEOUT.SIGN_IN_MS,
-  })
+  try {
+    await page.waitForURL((url) => url.origin === appOrigin, {
+      timeout: TIMEOUT.USER_SIGN_IN_MS,
+    })
+    await projectionListHeading(page).waitFor({
+      state: 'visible',
+      timeout: TIMEOUT.USER_SIGN_IN_MS,
+    })
+  } catch (error) {
+    if (page.isClosed())
+      throw new Error(
+        'The browser window was closed before the sign-in finished.',
+      )
+    if (error.name === 'TimeoutError') {
+      throw new Error(`The sign-in did not finish within ${minutes} minutes.`)
+    }
+    throw error
+  }
 }
 
 /** Saves the browser session for later runs. */
@@ -108,12 +109,14 @@ const saveSession = async (context) => {
 /**
  * Returns a browser context that is signed in to the application, with the
  * projection list open on the returned page. The saved session is reused when
- * it is still valid; otherwise the user is signed in and the session saved.
+ * it is still valid. Otherwise, with interactive set, the user signs in in the
+ * browser and the session is saved; without it, the call fails with
+ * SESSION_EXPIRED_MESSAGE.
  *
  * @param {import('playwright-core').Browser} browser
- * @param {{ fresh?: boolean, prompt?: boolean }} [options] fresh ignores any
- *   saved session; prompt asks in the terminal for credentials that the
- *   environment does not supply (only docs:login sets it)
+ * @param {{ fresh?: boolean, interactive?: boolean }} [options] fresh ignores
+ *   any saved session; interactive waits for the user to sign in in the
+ *   browser, which must then be visible (only docs:login sets it)
  * @returns {Promise<{ context: import('playwright-core').BrowserContext, page: import('playwright-core').Page, reusedSession: boolean }>}
  */
 export const newSignedInContext = async (browser, options = {}) => {
@@ -129,7 +132,8 @@ export const newSignedInContext = async (browser, options = {}) => {
     if ((await openApplication(page)) === 'signed-in') {
       return { context, page, reusedSession: true }
     }
-    await signInWithBusinessBceid(page, { prompt: !!options.prompt })
+    if (!options.interactive) throw new Error(SESSION_EXPIRED_MESSAGE)
+    await waitForUserSignIn(page)
     await saveSession(context)
     return { context, page, reusedSession: false }
   } catch (error) {

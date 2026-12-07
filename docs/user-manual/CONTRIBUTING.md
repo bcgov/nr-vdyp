@@ -32,67 +32,37 @@ npx playwright-core install chromium
 
 The second command installs the Chromium build that the capture and the PDF build use. Run it again after `playwright-core` is upgraded.
 
-## Check what is ready
-
-Run this in `frontend/` before you seed or capture:
-
-```
-npm run docs:doctor
-```
-
-It takes a few seconds and changes nothing. It checks, in one run:
-
-- that the `vdyp-ui`, `vdyp-backend` and `vdyp-batch` containers are running, each on its latest image;
-- whether each image may be older than its sources: it lists the source files written or deleted since the image was built (the sources of each image are in `frontend/scripts/user-manual/stack.mjs`). A file saved again with the same content also counts, so judge from the files it names;
-- that the saved sign-in session is valid;
-- that the UI container serves the settings the screenshots need;
-- that the sample projections are ready, and that no other projection would appear in the screenshots.
-
-For each problem it prints the fix, such as the rebuild command for the stale images, and it ends with "Ready to seed and capture" when nothing is wrong. Run it first: when the session has expired, you can sign in while a rebuild runs.
-
 ## Run the local stack
 
-Run these commands from the repository root. The screenshots are captured from the local stack only, with the user manual settings in `docker-compose.user-manual.yml`:
+The screenshots are captured from the local stack only, with the user manual settings in `docker-compose.user-manual.yml`. Before you seed or capture, run this from the repository root:
 
 ```
-docker compose -f docker-compose.yml -f docker-compose.override.yml -f docker-compose.user-manual.yml up -d
+docker compose -f docker-compose.yml -f docker-compose.override.yml -f docker-compose.user-manual.yml up -d --build
 ```
 
-Run the same command after Docker or the machine restarts. A restart can leave the `vdyp-backend`, `vdyp-batch` and `vdyp-ui` containers stopped, and the capture then fails with `ERR_CONNECTION_REFUSED`.
+It starts every service of the stack and rebuilds the `vdyp-ui`, `vdyp-backend` and `vdyp-batch` images from the checked-out working tree. Docker rebuilds only the images whose sources changed, so the command takes about 25 seconds when nothing changed. Run it every time: an image built before your latest changes shows the older behaviour in the screenshots. When the stack is not running, the sign-in, the seeding and the capture stop with "The local stack is not running" and print this command.
 
-The `vdyp-ui`, `vdyp-backend` and `vdyp-batch` images are built from the checked-out working tree. An image built before your latest changes shows the older behaviour in the screenshots. Rebuild the images whose sources changed:
+With `docker-compose.user-manual.yml`, `vdyp-backend` and `vdyp-batch` are built as JVM images from `user-manual.Dockerfile`, not as the GraalVM native images that `backend/Dockerfile` and `batch/Dockerfile` build for production. A native build takes about ten minutes; a JVM build of both takes about a minute and a half. The JVM images have their own names (`nr-vdyp-user-manual-backend` and `nr-vdyp-user-manual-batch`), so the native images of the usual stack are kept: to go back to them, start the stack without `docker-compose.user-manual.yml`.
 
-| Service | Sources |
-| --- | --- |
-| `vdyp-ui` | `frontend/` |
-| `vdyp-backend` | `backend/`, `lib/` |
-| `vdyp-batch` | `batch/`, `lib/` |
-
-```
-docker compose -f docker-compose.yml -f docker-compose.override.yml -f docker-compose.user-manual.yml up -d --build --no-deps vdyp-ui vdyp-backend vdyp-batch
-```
-
-With `docker-compose.user-manual.yml`, `vdyp-backend` and `vdyp-batch` are built as JVM images from `user-manual.Dockerfile`, not as the GraalVM native images that `backend/Dockerfile` and `batch/Dockerfile` build for production. A native build takes about ten minutes; a JVM build of both takes about a minute and a half. The JVM images have their own names (`nr-vdyp-user-manual-backend` and `nr-vdyp-user-manual-batch`), so the native images of the usual stack are kept: to go back to them, start the stack without `docker-compose.user-manual.yml`. The first start with the file builds the JVM images.
-
-After rebuilding `vdyp-backend` or `vdyp-batch`, run `npm run docs:seed` (see "Sample projections") so that the current code runs the sample projections again.
+Then run `npm run docs:seed` (see "Sample projections"), so that the current code runs the sample projections.
 
 ## Sign in
 
-The capture and seeding scripts use a saved browser session. To create it, run this in `frontend/`, in your own terminal:
+The capture and seeding scripts use a saved browser session. To create it, run this in `frontend/`:
 
 ```
 npm run docs:login
 ```
 
-It reuses the saved session while it is still valid. Otherwise it asks for your Business BCeID user name and password; the password is not shown as you type. To sign in again even when the session is still valid, run `node scripts/user-manual/login.mjs --fresh`.
+It reuses the saved session while it is still valid. Otherwise it opens a browser window at the sign-in page: choose Business BCeID and sign in there. It waits up to five minutes, saves the session, and closes the window. To sign in again even when the session is still valid, run `node scripts/user-manual/login.mjs --fresh`.
 
 When the session expires, the capture and the seeding stop with "The saved sign-in session has expired or is missing". Run `npm run docs:login` again, then repeat the command that failed.
 
 Keep your credentials to yourself:
 
-- Type them only at the `docs:login` prompts. Do not give them to Claude, and do not let Claude run `docs:login`.
+- Type them only in the browser window that `docs:login` opens. The scripts never read or type them. Do not give them to Claude.
+- When Claude runs the skill, it starts `docs:login` itself and tells you when to sign in in the window that opens. Claude never acts in that window.
 - The session is saved in `frontend/scripts/user-manual/.auth/`, which git ignores. Never commit it. The sign-in refuses to save a session that git does not ignore.
-- Instead of the prompts, you may set `USER_MANUAL_BCEID_USERNAME` and `USER_MANUAL_BCEID_PASSWORD` in your terminal. Do not put them in a file in the repository.
 
 ## Update the manual with Claude
 
@@ -104,7 +74,7 @@ In Claude Code, run `/vdyp-user-manual` with one of these operations:
 | `generate` | You want the whole manual written again from nothing. It asks before it replaces the chapters. |
 | `pdf` | You only want the PDF built again. |
 
-With no operation, the skill runs `refresh`. When the skill needs you, it stops and asks; for example, when the session has expired, or when the capture finds projections that are not samples. The skill does not commit; review its changes and commit them yourself.
+With no operation, the skill runs `refresh`. When the skill needs you, it stops and asks; for example, when you need to sign in, or when the capture finds projections that are not samples. The skill does not commit; review its changes and commit them yourself.
 
 ## Editing the chapters
 
@@ -125,7 +95,6 @@ Run these in `frontend/`:
 | `npm run docs:screenshots` | Captures every workflow, copies the images to `images/`, reports the images that are new, changed or unchanged, and checks that the manifest, images and chapters agree. It takes several minutes. |
 | `node scripts/user-manual/screenshots.mjs --workflow <name>` | Captures one workflow. Repeat `--workflow` for more. `<name>` is a file name in `frontend/scripts/user-manual/workflows/`, without `.mjs`. |
 | `npm run docs:screenshots:check` | Only checks that the manifest, images and chapters agree. |
-| `npm run docs:doctor` | Checks the stack, the images, the session, the UI settings and the samples before a capture (see "Check what is ready"). |
 
 Windows PowerShell drops the `--` in `npm run <script> -- --option`, so call `node` directly when a script needs options, as in the table.
 
@@ -200,8 +169,7 @@ The PDF records the build date and commit, so every build changes the file. Buil
 
 | Environment variable | Use |
 | --- | --- |
-| `USER_MANUAL_BCEID_USERNAME`, `USER_MANUAL_BCEID_PASSWORD` | Optional. Sign-in credentials for `docs:login`, in place of the prompts. |
-| `USER_MANUAL_HEADED` | Set to `1` to watch the browser during the sign-in, seeding and capture. |
+| `USER_MANUAL_HEADED` | Set to `1` to watch the browser during the seeding and the capture. `docs:login` always shows its browser. |
 | `USER_MANUAL_BASE_URL` | The address of the local UI. The default is `http://localhost:5173/`. Only local addresses are accepted. |
 
 ## Before you commit
@@ -216,7 +184,6 @@ The PDF records the build date and commit, so every build changes the file. Buil
 
 | Problem | Cause and fix |
 | --- | --- |
-| Not sure what is wrong before a capture | Run `npm run docs:doctor` in `frontend/`. It checks everything the capture needs and prints a fix for each problem. |
 | "The saved sign-in session has expired or is missing" | Run `npm run docs:login` in `frontend/`. |
 | `ERR_CONNECTION_REFUSED` | The local stack is not running. Start it (see "Run the local stack"). |
 | "The sample projections are not ready" | Run `node scripts/user-manual/seed.mjs --missing`. |

@@ -1,4 +1,4 @@
-// Shared settings for the user manual capture scripts (VDYP-1511).
+// Shared settings for the user manual capture scripts.
 //
 // Screenshots are captured from the local Docker Compose stack only, with the
 // Chromium build that `npx playwright-core install chromium` installs.
@@ -30,8 +30,6 @@ export const AUTH_STATE_PATH = path.join(AUTH_DIR, 'state.json')
 
 /** Environment variables read by the capture scripts. */
 export const ENV = Object.freeze({
-  USERNAME: 'USER_MANUAL_BCEID_USERNAME',
-  PASSWORD: 'USER_MANUAL_BCEID_PASSWORD',
   BASE_URL: 'USER_MANUAL_BASE_URL',
   HEADED: 'USER_MANUAL_HEADED',
 })
@@ -75,6 +73,8 @@ export const TIMEZONE = 'America/Vancouver'
 export const TIMEOUT = Object.freeze({
   PAGE_MS: 60_000,
   SIGN_IN_MS: 120_000,
+  /** Time the user has to sign in, in the browser docs:login opens. */
+  USER_SIGN_IN_MS: 300_000,
   SESSION_CHECK_MS: 30_000,
   STEP_MS: 30_000,
   RUN_MS: 600_000,

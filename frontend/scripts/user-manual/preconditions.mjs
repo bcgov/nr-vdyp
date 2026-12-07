@@ -1,5 +1,5 @@
 // Checks of the signed-in application that the capture needs before it
-// starts, shared by screenshots.mjs and doctor.mjs (VDYP-1511).
+// starts (screenshots.mjs).
 import { REQUIRED_UI_SETTINGS } from './config.mjs'
 import { checkSamples } from './samples.mjs'
 

@@ -1,8 +1,8 @@
 // The local stack the screenshots come from, the repository paths each of its
 // images is built from, and the paths whose change calls for a new capture.
 //
-// Shared by doctor.mjs and the skill's changed-sources.mjs (VDYP-1511). It
-// imports no browser code, so either can load it without Playwright.
+// Shared by auth.mjs and the skill's changed-sources.mjs. It imports no
+// browser code, so changed-sources.mjs can load it without Playwright.
 import path from 'node:path'
 
 import { REPO_ROOT } from './config.mjs'
@@ -56,13 +56,11 @@ const JAVA_BUILD = [
 
 /**
  * The services built from this repository, with the paths their Dockerfiles
- * copy into the build. `reseed` marks the services that run the projections,
- * so the sample projections must be run again after a rebuild.
+ * copy into the build.
  */
 export const STACK_SERVICES = Object.freeze([
   {
     service: 'vdyp-ui',
-    reseed: false,
     sources: [
       under('frontend/src/', 'frontend/public/'),
       oneOf('frontend/index.html', 'frontend/Caddyfile', 'frontend/Dockerfile'),
@@ -72,12 +70,10 @@ export const STACK_SERVICES = Object.freeze([
   },
   {
     service: 'vdyp-backend',
-    reseed: true,
     sources: [under('backend/'), ...JAVA_BUILD],
   },
   {
     service: 'vdyp-batch',
-    reseed: true,
     sources: [under('batch/'), ...JAVA_BUILD],
   },
 ])
@@ -107,9 +103,7 @@ const WORKFLOW_FOLDER = `${SCRIPT_FOLDER}workflows/`
  */
 const SCRIPTS_WITHOUT_IMAGES = new Set([
   'auth.mjs',
-  'credentials.mjs',
   'coverage.mjs',
-  'doctor.mjs',
   'login.mjs',
   'manifest.mjs',
   'preconditions.mjs',

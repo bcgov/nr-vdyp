@@ -22,7 +22,7 @@ If the user does not say which operation, use refresh when `docs/user-manual/man
 - **Confirmed behaviour only.** Describe only what the code confirms. Record anything unconfirmed, or any conflict between sources, as an open item (see "Open items") instead of guessing.
 - **Style and terms.** Follow `references/style.md`. Use the terms in `docs/domain/glossary.md`.
 - **Screenshots come only from the capture.** Every image in the manual is listed in `docs/user-manual/screenshots.json` and written by `npm run docs:screenshots`. Never add, edit or crop an image by hand.
-- **Credentials.** Never ask for, read, type or store the sign-in credentials, and never read `frontend/scripts/user-manual/.auth/`. Only the user signs in, by running `npm run docs:login` in their own terminal and typing the credentials at its prompts. The capture never uses any host other than the local stack.
+- **Credentials.** Never ask for, read, type or store the sign-in credentials, and never read `frontend/scripts/user-manual/.auth/`. You start `npm run docs:login`; the user signs in in the browser window it opens. The scripts never read or type credentials, and you never act in that window. The capture never uses any host other than the local stack.
 - **Application code.** Do not change application behaviour or text that users see. The only application change allowed is adding a `data-testid` attribute that a capture needs; the `vdyp-ui` image must then be rebuilt (see "Before capturing").
 - **Git.** Do not commit or push unless the user asks. When the user asks for a commit message, include the Jira key the user gives (for example `VDYP-1511`).
 
@@ -38,7 +38,7 @@ If the user does not say which operation, use refresh when `docs/user-manual/man
 | `docs/user-manual/CONTRIBUTING.md` | The guide for people: setup, sign-in, capture, editing and the PDF build. Not a chapter, and not in the PDF. Keep it in step when a command, script option or rule in this skill changes. |
 | `docs/user-manual/manual-state.json` | The commit whose sources the manual was last checked against. Refresh starts from it. |
 | `docs/user-manual/vdyp-user-manual.pdf` | The PDF. It is committed. |
-| `frontend/scripts/user-manual/` | The sign-in, preflight, seeding and capture scripts. `workflows/<name>.mjs` holds one script per workflow. `stack.mjs` lists the sources of each stack image and the paths whose change calls for a capture. |
+| `frontend/scripts/user-manual/` | The sign-in, seeding and capture scripts. `workflows/<name>.mjs` holds one script per workflow. `stack.mjs` lists the sources of each stack image and the paths whose change calls for a capture. |
 | `frontend/scripts/build-manual-pdf.mjs` | The PDF build. |
 | `.claude/skills/vdyp-user-manual/scripts/check-manual.mjs` | The structural and term checks (see "Checks"). |
 | `.claude/skills/vdyp-user-manual/scripts/changed-sources.mjs` | The baseline, changed sources, affected chapters, whether a capture is needed, and open items for refresh (see "Refresh"). |
@@ -49,8 +49,7 @@ Run these in `frontend/`. In Windows PowerShell, `npm run x -- --option` drops t
 
 | Command | What it does |
 | --- | --- |
-| `npm run docs:login` | Signs in and saves the browser session. **Only the user runs this**, in their own terminal. It asks for the Business BCeID user name and password (the password is not shown), unless `USER_MANUAL_BCEID_USERNAME` and `USER_MANUAL_BCEID_PASSWORD` are set. Never run it yourself, and never type into its prompts. |
-| `npm run docs:doctor` | The preflight. Checks the stack containers, whether each image may be older than its sources, the saved session, the UI settings and the sample projections, all in one run, and prints the fix for each problem. Changes nothing. Takes seconds. |
+| `npm run docs:login` | Reuses the saved browser session while it is valid. Otherwise it opens a browser window and waits up to five minutes for the user to sign in there with Business BCeID, then saves the session. |
 | `npm run docs:seed` | Deletes the sample projections and creates them again through the UI. The sample runs run at the same time, and the seeding waits for them at the end. |
 | `node scripts/user-manual/seed.mjs --missing` | Keeps the samples that are ready, and deletes and creates again only the others. |
 | `npm run docs:screenshots` | Captures every workflow, copies the images to `docs/user-manual/images/`, reports new, changed and unchanged images, and checks that the manifest, images and chapters agree. |
@@ -62,26 +61,25 @@ A full capture takes several minutes; run it in the background and wait for it t
 
 ## Before capturing
 
-Run `npm run docs:doctor` in `frontend/` **first**, before any rebuild, seeding or capture, and act on each problem it prints, in this order:
+Do these steps in order before every seeding or capture. Run each command in the background and wait for it to finish.
 
-1. **Session.** When it reports that the saved sign-in session has expired or is missing, ask the user to run `npm run docs:login` in `frontend/`, in their own terminal. Ask straight away: the user can sign in while a rebuild runs. Continue with steps that need the session when the user says they have signed in. The capture and the seeding stop with the same message when the session expires part-way.
-2. **Stack.** When it reports containers that are not running, start the stack with the command it prints:
-
-   ```
-   docker compose -f docker-compose.yml -f docker-compose.override.yml -f docker-compose.user-manual.yml up -d
-   ```
-
-3. **Images.** The `vdyp-ui`, `vdyp-backend` and `vdyp-batch` images are built from the working tree, so an image older than a source change shows older behaviour in the screenshots and the sample results. The preflight lists the source files written or deleted since each image was built (the sources of each image are in `frontend/scripts/user-manual/stack.mjs`). A file saved again with the same content also counts, so tell the user which images may be stale and which files it names, and ask before rebuilding. `docker-compose.user-manual.yml` builds `vdyp-backend` and `vdyp-batch` as JVM images from `user-manual.Dockerfile`, not as the native images production uses, so a rebuild of both takes about a minute and a half, against about ten minutes for the native images. Rebuild only those services, in the background, with the command it prints:
+1. **Build and start the stack**, from the repository root:
 
    ```
-   docker compose -f docker-compose.yml -f docker-compose.override.yml -f docker-compose.user-manual.yml up -d --build --no-deps <services>
+   docker compose -f docker-compose.yml -f docker-compose.override.yml -f docker-compose.user-manual.yml up -d --build
    ```
 
-   After rebuilding `vdyp-backend` or `vdyp-batch`, run `npm run docs:seed` so that the sample projections are run again by the current code. When the user declines a rebuild, record a `Review` open item that names the stale images and the screenshots that show projection results.
-4. **UI settings.** When it reports a missing UI setting, recreate `vdyp-ui` with the command it prints.
-5. **Sample projections.** When it reports samples that are not ready, run `node scripts/user-manual/seed.mjs --missing`, which creates only those samples; after a `vdyp-backend` or `vdyp-batch` rebuild, run `npm run docs:seed` instead, so that the current code runs every sample. When it reports projections that are not samples, stop and ask the user: they belong to the user, and only the user decides whether to delete them.
+   It starts every service of the stack, including those the backend and the batch service call without declaring them as dependencies (COMS, S3 and NATS), so do not name services in it. The images are built from the working tree, and Docker rebuilds only the images whose sources changed, so this takes about 25 seconds when nothing changed. `docker-compose.user-manual.yml` builds `vdyp-backend` and `vdyp-batch` as JVM images from `user-manual.Dockerfile`, which take about a minute and a half to build, against about ten minutes for the native images production uses. Do not ask before running it.
+2. **Sign in.** Run `npm run docs:login` in `frontend/`. When it prints "The saved session is still valid", go on. When it prints "Sign in with your Business BCeID account in the browser window that opened", tell the user straight away to sign in in that window within five minutes, and wait for the command to finish. If it fails because the time ran out or the window was closed, run it again once the user is ready. Never ask for the credentials, never act in that browser window, and never read `frontend/scripts/user-manual/.auth/`.
+3. **Seed** with `npm run docs:seed`, so that the current code runs every sample projection.
 
-Run `npm run docs:doctor` again after fixing, until it prints "Ready to seed and capture". The capture repeats the session, UI settings and sample checks: when it reports "The sample projections are not ready", run `node scripts/user-manual/seed.mjs --missing`, then capture again.
+The capture and the seeding stop with a message that names the fix when the stack is not running, the session has expired, a UI setting is missing or the samples are not ready. Apply it and repeat the command:
+
+- "The local stack is not running": step 1.
+- "The saved sign-in session has expired or is missing": step 2.
+- "The UI container needs ...": step 1.
+- "The sample projections are not ready": `node scripts/user-manual/seed.mjs --missing`.
+- Projections that are not samples: stop and ask the user. They belong to the user, and only the user decides whether to delete them.
 
 ## Open items
 
@@ -106,7 +104,7 @@ Items found while writing the manual. They are not part of the manual or the PDF
 ## Generate
 
 1. **Read the sources** in the order of `references/sources.md`. Record the full commit ID of `HEAD`. If `git status` shows uncommitted changes to any source path, tell the user that the manual will describe the working tree, not the commit.
-2. **Capture the screenshots.** Complete "Before capturing" (run `npm run docs:doctor` first), then run `npm run docs:screenshots`. Handle any screenshot it did not capture as described in "When a screenshot is not captured".
+2. **Capture the screenshots.** Complete "Before capturing", then run `npm run docs:screenshots`. Handle any screenshot it did not capture as described in "When a screenshot is not captured".
 3. **Write the chapters** from the templates in `references/chapters.md`, following `references/style.md`:
    - Use only screenshots in the manifest. Use the manifest `description` as the image alternative text, which the PDF shows as the caption.
    - Each screenshot belongs to the chapter its manifest entry names. To show a screenshot in another chapter, change the entry's `chapter` field.
@@ -131,7 +129,7 @@ Refresh changes only what drifted. On an unchanged code base it makes no text ch
 2. **List the changed sources**: `git diff --name-only <baseline> HEAD`, plus the paths `git status --porcelain` shows. Match them against the paths in `references/sources.md`; a folder entry covers every file in it, including new files, and an entry given as a file name alone matches that file in any folder. The **Chapters** column gives the chapters each source affects. A change to `docs/domain/glossary.md` also affects chapter 09 and the terms used in every chapter.
 
    From the repository root, `node .claude/skills/vdyp-user-manual/scripts/changed-sources.mjs` does steps 1 and 2: it prints the baseline, each changed path that matches a source, the affected chapters, whether a "PDF" source changed, whether a capture is needed (for step 3), and the open items whose evidence names a changed file (for step 5). Pass a commit to use another baseline. A matched file that users cannot see, such as a Cypress test (`*.cy.ts`) or an `Admin*` component, still appears; step 4 decides that it changes nothing.
-3. **Capture the screenshots** only when `changed-sources.mjs` reports "Capture: needed", or an open `Review` item names stale images that have since been rebuilt, or the user asks for a capture. Otherwise skip this step: no changed path can change a screenshot, and every image stays as committed. To capture, complete "Before capturing", then run the command the script prints: `npm run docs:screenshots` for every workflow, or `node scripts/user-manual/screenshots.mjs --workflow <name>` when only workflow scripts changed. When it names a source of a stack image, check that the image was rebuilt after that change (`npm run docs:doctor`). Note the images the capture reports as new, changed or not captured. The chapter that shows a changed image is affected, even if none of its sources changed.
+3. **Capture the screenshots** only when `changed-sources.mjs` reports "Capture: needed", or the user asks for a capture. Otherwise skip this step: no changed path can change a screenshot, and every image stays as committed. To capture, complete "Before capturing", then run the command the script prints: `npm run docs:screenshots` for every workflow, or `node scripts/user-manual/screenshots.mjs --workflow <name>` when only workflow scripts changed. Note the images the capture reports as new, changed or not captured. The chapter that shows a changed image is affected, even if none of its sources changed.
 4. **Update each affected chapter.** For each changed source, read its diff since the baseline (`git diff <baseline> HEAD -- <path>`, and `git diff -- <path>` for uncommitted changes). For each change a user can see (a label, message, limit, default, option, rule, output or file), search the affected chapters for the statements, table rows and captions it touches, and compare them with the current code. Read the whole source again only when the diff does not show enough context. For a changed image, compare it with the committed version (`git show HEAD:docs/user-manual/images/<name>.png`) and check the text around it, including values the text quotes from the image. Edit only the statements that no longer match: do not reword, reorder or reformat text that is still correct. Leave chapters that are not affected unchanged.
 5. **Re-check the open items** whose evidence files changed (the script in step 2 lists them). For each, check whether the diff touches what the item describes. Resolve those the code now settles, and update the chapter where the resolution changes what it says.
 6. **Update `manual-state.json`** to the current `HEAD` when any source path changed since the baseline, or when step 3 captured the screenshots, even if no chapter or image needed an edit. Otherwise leave it unchanged. This keeps a change that step 3 has captured from calling for a capture again on the next refresh.
@@ -175,7 +173,7 @@ Run it whenever images or the PDF changed, before reporting:
 
 1. View every new or changed image. The only person's name allowed is "Sample User". Stop and report if any image shows a real name, an email address, a Business BCeID identifier, a projection that is not a sample, or any other personal information. Do not commit such an image; add a mask to its manifest entry, or fix the workflow, and capture again.
 2. `git status --porcelain` must not list `frontend/scripts/user-manual/.auth/` or `frontend/scripts/user-manual/.captures/`.
-3. Search the changed text files for credentials and tokens, for example `USER_MANUAL_BCEID_PASSWORD=`, `password`, `Bearer ` and `eyJ`. Report any real hit.
+3. Search the changed text files for credentials and tokens, for example `password`, `Bearer ` and `eyJ`. Report any real hit.
 
 ## Report
 
