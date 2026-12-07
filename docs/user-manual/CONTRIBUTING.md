@@ -70,7 +70,7 @@ In Claude Code, run `/vdyp-user-manual` with one of these operations:
 
 | Operation | Use it when |
 | --- | --- |
-| `refresh` | The application changed. It finds the sources that changed since the commit in `manual-state.json`, captures the screenshots again only when a changed path can change one, updates only the sections and images that no longer match, and builds the PDF if anything changed. |
+| `refresh` | The application changed. It finds the sources that changed since the commit in `manual-state.json`, captures the screenshots again, updates only the sections and images that no longer match, and builds the PDF if anything changed. |
 | `generate` | You want the whole manual written again from nothing. It asks before it replaces the chapters. |
 | `pdf` | You only want the PDF built again. |
 
@@ -106,15 +106,9 @@ To add or change a screenshot:
 
 Never edit, crop or replace an image by hand: the next capture overwrites it.
 
-### When a capture is needed
+### When to capture
 
-A capture is needed only when a change can alter a screenshot. From the repository root, `node .claude/skills/vdyp-user-manual/scripts/changed-sources.mjs` reports "Capture: needed" or "Capture: not needed" for the changes since the commit in `manual-state.json`, and names the paths that call for it:
-
-- a source of the `vdyp-ui`, `vdyp-backend` or `vdyp-batch` image (rebuild the image before you capture);
-- a capture script in `frontend/scripts/user-manual/`, other than the scripts that only sign in or check;
-- a sample input file, `screenshots.json` or a Compose file.
-
-When only workflow scripts changed, it prints the `--workflow` options that capture those workflows alone. Tests, documentation (including the chapters and the glossary) and the PDF build never call for a capture.
+Capture every workflow whenever you refresh the manual. The capture copies only the images that changed (see "Unchanged screens"), so when nothing a user sees has changed, every image stays as committed. Use `--workflow` to capture a workflow again after it failed, or while you work on its script.
 
 ### Unchanged screens
 

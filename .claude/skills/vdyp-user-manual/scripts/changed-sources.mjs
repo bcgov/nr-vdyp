@@ -1,17 +1,15 @@
 // Lists the sources that changed since the manual was last checked, for the
-// refresh operation in SKILL.md (steps 1, 2, 3 and 5). It finds the baseline,
+// refresh operation in SKILL.md (steps 1, 2 and 5). It finds the baseline,
 // lists the changed paths (commits since the baseline and the working tree),
 // matches them against the source tables in references/sources.md, and prints
-// the affected chapters, whether the screenshots need capturing again (and
-// which workflows), and the open items whose evidence names a changed file.
+// the affected chapters and the open items whose evidence names a changed
+// file.
 // It runs git, but changes nothing.
 // Usage (from the repository root):
 //   node .claude/skills/vdyp-user-manual/scripts/changed-sources.mjs [baseline]
 import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
-
-import { captureReason } from '../../../../frontend/scripts/user-manual/stack.mjs'
 
 const MANUAL = 'docs/user-manual'
 const STATE = `${MANUAL}/manual-state.json`
@@ -104,37 +102,6 @@ if (lines.length) console.log(lines.join('\n'))
 const order = [...affected].sort()
 console.log(`\nAffected: ${order.length ? order.join(', ') : 'none'}`)
 if (affected.has('PDF')) console.log('A "PDF" source changed: build the PDF.')
-
-// Step 3: whether a capture can change any screenshot. A change to a stack
-// image source, a capture script, a sample input, the manifest or a Compose
-// file calls for a full capture; a change to workflow scripts alone, for those
-// workflows only. A path that none of these match cannot change an image.
-const reasons = changed
-  .map((file) => ({ file, reason: captureReason(file) }))
-  .filter(({ reason }) => reason)
-if (reasons.length === 0) {
-  console.log('\nCapture: not needed. No changed path can change a screenshot.')
-} else {
-  const workflows = [
-    ...new Set(reasons.map(({ reason }) => reason.workflow).filter(Boolean)),
-  ].sort()
-  const everyWorkflow = reasons.some(({ reason }) => !reason.workflow)
-  const options = workflows.map((workflow) => `--workflow ${workflow}`)
-  console.log(
-    everyWorkflow
-      ? '\nCapture: needed, every workflow (npm run docs:screenshots).'
-      : '\nCapture: needed, these workflows only ' +
-          `(node scripts/user-manual/screenshots.mjs ${options.join(' ')}).`,
-  )
-  for (const { file, reason } of reasons) {
-    const why = reason.workflow
-      ? `workflow ${reason.workflow}`
-      : reason.services
-        ? `source of ${reason.services.join(', ')}: rebuild before capturing`
-        : 'capture input'
-    console.log(`  ${file} (${why})`)
-  }
-}
 
 // Step 5: open items whose evidence names a changed file.
 if (existsSync(OPEN_ITEMS)) {

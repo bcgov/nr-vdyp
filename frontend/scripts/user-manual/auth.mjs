@@ -16,8 +16,8 @@ import {
   TIMEZONE,
   VIEWPORT,
   baseUrl,
+  composeCommand,
 } from './config.mjs'
-import { composeCommand } from './stack.mjs'
 
 /** Shown when a sign-in is needed but the script does not sign in. */
 export const SESSION_EXPIRED_MESSAGE =

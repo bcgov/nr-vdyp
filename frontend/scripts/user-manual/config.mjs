@@ -34,6 +34,21 @@ export const ENV = Object.freeze({
   HEADED: 'USER_MANUAL_HEADED',
 })
 
+/** The Compose files that start the stack with the user manual settings. */
+export const COMPOSE_FILES = Object.freeze([
+  'docker-compose.yml',
+  'docker-compose.override.yml',
+  'docker-compose.user-manual.yml',
+])
+
+/** The Compose command, as a user types it from the repository root. */
+export const composeCommand = (...args) =>
+  [
+    'docker compose',
+    ...COMPOSE_FILES.map((file) => `-f ${file}`),
+    ...args,
+  ].join(' ')
+
 export const DEFAULT_BASE_URL = 'http://localhost:5173/'
 
 /** Hosts the capture may open as the application. */
