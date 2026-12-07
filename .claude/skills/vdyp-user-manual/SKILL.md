@@ -35,7 +35,7 @@ If the user does not say which operation, use refresh when `docs/user-manual/man
 | `docs/user-manual/images/` | Screenshots, written only by the capture. |
 | `docs/user-manual/screenshots.json` | The screenshot manifest (schema: `screenshots.schema.json`). Each entry names the image, the workflow script that captures it, the chapter that shows it, its description and what to capture. |
 | `docs/user-manual/open-items.md` | Open items. Not a chapter, and not in the PDF. |
-| `docs/user-manual/CONTRIBUTING.md` | The guide for people: setup, sign-in, capture, editing and the PDF build. Not a chapter, and not in the PDF. Keep it in step when a command, script option or rule in this skill changes. |
+| `docs/user-manual/CONTRIBUTING.md` | The short guide for people: setup, running the skill, capturing by hand, and the checks before a commit. Not a chapter, and not in the PDF. Keep it in step when a command, script option or message changes. |
 | `docs/user-manual/manual-state.json` | The commit whose sources the manual was last checked against. Refresh starts from it. |
 | `docs/user-manual/vdyp-user-manual.pdf` | The PDF. It is committed. |
 | `frontend/scripts/user-manual/` | The sign-in, seeding and capture scripts. `workflows/<name>.mjs` holds one script per workflow. |
@@ -51,7 +51,6 @@ Run these in `frontend/`. In Windows PowerShell, `npm run x -- --option` drops t
 | --- | --- |
 | `npm run docs:login` | Reuses the saved browser session while it is valid. Otherwise it opens a browser window and waits up to five minutes for the user to sign in there with Business BCeID, then saves the session. |
 | `npm run docs:seed` | Deletes the sample projections and creates them again through the UI. The sample runs run at the same time, and the seeding waits for them at the end. |
-| `node scripts/user-manual/seed.mjs --missing` | Keeps the samples that are ready, and deletes and creates again only the others. |
 | `npm run docs:screenshots` | Captures every workflow, copies the images to `docs/user-manual/images/`, reports new, changed and unchanged images, and checks that the manifest, images and chapters agree. |
 | `node scripts/user-manual/screenshots.mjs --workflow <name>` | Captures one workflow. Repeat `--workflow` for more. |
 | `npm run docs:screenshots:check` | Only checks that the manifest, images and chapters agree. |
@@ -78,7 +77,8 @@ The capture and the seeding stop with a message that names the fix when the stac
 - "The local stack is not running": step 1.
 - "The saved sign-in session has expired or is missing": step 2.
 - "The UI container needs ...": step 1.
-- "The sample projections are not ready": `node scripts/user-manual/seed.mjs --missing`.
+- "Deleting a projection failed with HTTP 500": a service the backend needs, such as COMS, is not running. Step 1.
+- "The sample projections are not ready": step 3.
 - Projections that are not samples: stop and ask the user. They belong to the user, and only the user decides whether to delete them.
 
 ## Open items

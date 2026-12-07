@@ -1,68 +1,30 @@
 # Contributing to the user manual
 
-This guide explains how to update the VDYP user manual: how to set up the tools, sign in, capture the screenshots, update the chapters and build the PDF. It is for developers and maintainers. The manual itself is described in [README.md](README.md).
+This guide is for developers and maintainers who update the VDYP user manual. The manual itself is described in [README.md](README.md). The full procedure that Claude follows, including the rules for writing chapters, is the `vdyp-user-manual` skill in `.claude/skills/vdyp-user-manual/SKILL.md`.
 
-## How the manual is made
+## What is made by hand
 
 | Part | Made by | Edit by hand? |
 | --- | --- | --- |
-| Chapters (`NN-name.md`) | The `vdyp-user-manual` Claude skill, or a person | Yes, following the rules in "Editing the chapters" |
-| Screenshots (`images/`) | `npm run docs:screenshots`, from the local Docker stack | No |
-| Screenshot manifest (`screenshots.json`) | A person or the skill | Yes |
+| Chapters (`NN-name.md`) and `README.md` | The skill, or a person | Yes |
+| Screenshot manifest (`screenshots.json`) | The skill, or a person | Yes |
 | Open items (`open-items.md`) | The skill, and the reviewers who resolve them | Yes |
+| Screenshots (`images/`) | `npm run docs:screenshots` | No |
 | PDF (`vdyp-user-manual.pdf`) | `npm run docs:pdf` | No |
 | `manual-state.json` | The skill | No |
 
-The scripts are in `frontend/scripts/user-manual/` (sign-in, preflight, seeding and capture) and `frontend/scripts/build-manual-pdf.mjs` (PDF). The skill is in `.claude/skills/vdyp-user-manual/`. The decision to build the PDF with marked and Playwright is recorded in [ADR-0001](../adr/0001-build-the-user-manual-pdf-with-marked-and-playwright-core.md).
+The scripts are in `frontend/scripts/user-manual/` and `frontend/scripts/build-manual-pdf.mjs`. The decision to build the PDF with marked and Playwright is recorded in [ADR-0001](../adr/0001-build-the-user-manual-pdf-with-marked-and-playwright-core.md).
 
 ## One-time setup
 
-You need:
-
-- Node.js and npm, at the version the frontend uses (see `frontend/AGENTS.md`).
-- Docker, to run the local stack.
-- A Business BCeID account that can sign in to the local stack.
-
-Run these once in `frontend/`:
+You need Node.js at the version the frontend uses, Docker, and a Business BCeID account that can sign in to the local stack. Run these once in `frontend/`:
 
 ```
 npm ci
 npx playwright-core install chromium
 ```
 
-The second command installs the Chromium build that the capture and the PDF build use. Run it again after `playwright-core` is upgraded.
-
-## Run the local stack
-
-The screenshots are captured from the local stack only, with the user manual settings in `docker-compose.user-manual.yml`. Before you seed or capture, run this from the repository root:
-
-```
-docker compose -f docker-compose.yml -f docker-compose.override.yml -f docker-compose.user-manual.yml up -d --build
-```
-
-It starts every service of the stack and rebuilds the `vdyp-ui`, `vdyp-backend` and `vdyp-batch` images from the checked-out working tree. Docker rebuilds only the images whose sources changed, so the command takes about 25 seconds when nothing changed. Run it every time: an image built before your latest changes shows the older behaviour in the screenshots. When the stack is not running, the sign-in, the seeding and the capture stop with "The local stack is not running" and print this command.
-
-With `docker-compose.user-manual.yml`, `vdyp-backend` and `vdyp-batch` are built as JVM images from `user-manual.Dockerfile`, not as the GraalVM native images that `backend/Dockerfile` and `batch/Dockerfile` build for production. A native build takes about ten minutes; a JVM build of both takes about a minute and a half. The JVM images have their own names (`nr-vdyp-user-manual-backend` and `nr-vdyp-user-manual-batch`), so the native images of the usual stack are kept: to go back to them, start the stack without `docker-compose.user-manual.yml`.
-
-Then run `npm run docs:seed` (see "Sample projections"), so that the current code runs the sample projections.
-
-## Sign in
-
-The capture and seeding scripts use a saved browser session. To create it, run this in `frontend/`:
-
-```
-npm run docs:login
-```
-
-It reuses the saved session while it is still valid. Otherwise it opens a browser window at the sign-in page: choose Business BCeID and sign in there. It waits up to five minutes, saves the session, and closes the window. To sign in again even when the session is still valid, run `node scripts/user-manual/login.mjs --fresh`.
-
-When the session expires, the capture and the seeding stop with "The saved sign-in session has expired or is missing". Run `npm run docs:login` again, then repeat the command that failed.
-
-Keep your credentials to yourself:
-
-- Type them only in the browser window that `docs:login` opens. The scripts never read or type them. Do not give them to Claude.
-- When Claude runs the skill, it starts `docs:login` itself and tells you when to sign in in the window that opens. Claude never acts in that window.
-- The session is saved in `frontend/scripts/user-manual/.auth/`, which git ignores. Never commit it. The sign-in refuses to save a session that git does not ignore.
+Run the second command again after `playwright-core` is upgraded.
 
 ## Update the manual with Claude
 
@@ -70,94 +32,62 @@ In Claude Code, run `/vdyp-user-manual` with one of these operations:
 
 | Operation | Use it when |
 | --- | --- |
-| `refresh` | The application changed. It finds the sources that changed since the commit in `manual-state.json`, captures the screenshots again, updates only the sections and images that no longer match, and builds the PDF if anything changed. |
+| `refresh` | The application changed. This is the default. |
 | `generate` | You want the whole manual written again from nothing. It asks before it replaces the chapters. |
 | `pdf` | You only want the PDF built again. |
 
-With no operation, the skill runs `refresh`. When the skill needs you, it stops and asks; for example, when you need to sign in, or when the capture finds projections that are not samples. The skill does not commit; review its changes and commit them yourself.
+Claude starts the stack, the sign-in, the seeding and the capture itself. When you need to sign in, it tells you to do so in the browser window that opens. It also stops and asks when the capture finds projections that are not samples, because they are yours. It does not commit: review its changes and commit them yourself.
 
-## Editing the chapters
+## Capture the screenshots yourself
 
-You may edit a chapter by hand. Follow the same rules as the skill:
+1. From the repository root, build and start the stack:
 
-- Write for standard users of the web application, not for developers or administrators.
-- Describe only behaviour that the code confirms. Record anything else in `open-items.md` instead of guessing.
-- Follow the style guide in `.claude/skills/vdyp-user-manual/references/style.md`, and use the terms in `docs/domain/glossary.md`.
-- Show only screenshots listed in `screenshots.json`, with the manifest `description` as the alternative text. The PDF shows it as the caption.
-- Keep the chapter list in `README.md` in step with the chapter files and their level 1 headings.
+   ```
+   docker compose -f docker-compose.yml -f docker-compose.override.yml -f docker-compose.user-manual.yml up -d --build
+   ```
 
-## Screenshots
+   Docker rebuilds only the images whose sources changed, so this takes about 25 seconds when nothing changed. Run it every time, so that the screenshots show your latest changes. `docker-compose.user-manual.yml` builds the backend and the batch service as JVM images, which build in about a minute and a half instead of the ten minutes the production native images take. The native images are kept: start the stack without that file to go back to them.
 
-Run these in `frontend/`:
+2. In `frontend/`, sign in, seed the sample projections and capture:
+
+   ```
+   npm run docs:login
+   npm run docs:seed
+   npm run docs:screenshots
+   ```
+
+   `docs:login` reuses the saved session while it is valid. Otherwise it opens a browser window, where you sign in with Business BCeID within five minutes. `docs:seed` deletes your projections whose title matches a sample title, and creates the samples again (about a minute and a half). `docs:screenshots` captures every workflow (about five minutes), copies only the images that changed to `images/`, and checks that the manifest, the images and the chapters agree.
+
+Other commands, run in `frontend/`:
 
 | Command | What it does |
 | --- | --- |
-| `npm run docs:screenshots` | Captures every workflow, copies the images to `images/`, reports the images that are new, changed or unchanged, and checks that the manifest, images and chapters agree. It takes several minutes. |
-| `node scripts/user-manual/screenshots.mjs --workflow <name>` | Captures one workflow. Repeat `--workflow` for more. `<name>` is a file name in `frontend/scripts/user-manual/workflows/`, without `.mjs`. |
-| `npm run docs:screenshots:check` | Only checks that the manifest, images and chapters agree. |
+| `node scripts/user-manual/screenshots.mjs --workflow <name>` | Captures one workflow, for example after it failed. Repeat `--workflow` for more. |
+| `npm run docs:screenshots:check` | Only checks that the manifest, the images and the chapters agree. |
+| `node scripts/user-manual/seed.mjs --clean` | Only deletes the sample projections. |
+| `node scripts/user-manual/login.mjs --fresh` | Signs in again even when the saved session is valid. |
+| `npm run docs:pdf` | Builds the PDF. |
 
-Windows PowerShell drops the `--` in `npm run <script> -- --option`, so call `node` directly when a script needs options, as in the table.
+Windows PowerShell drops the `--` in `npm run <script> -- --option`, so call `node` directly when a script needs options.
 
-To add or change a screenshot:
+To add or change a screenshot, change its entry in `screenshots.json` and its step in the workflow script in `frontend/scripts/user-manual/workflows/`, then capture that workflow. Never edit an image by hand: the next capture overwrites it.
 
-1. Add or change its entry in `screenshots.json` (the schema is `screenshots.schema.json`). The entry names the workflow script that captures it and the chapter that shows it.
-2. Add or change the capture step in the workflow script in `frontend/scripts/user-manual/workflows/`.
-3. Capture that workflow and check the image.
+The screenshots do not change from run to run. The capture fixes the time zone, the window size, the user name ("Sample User"), and the times and statuses the projections show (`freeze.mjs`). It ignores the small differences Chromium draws at the edges of icons and fields (`publish.mjs`). Do not loosen those limits to hide a real change.
 
-Never edit, crop or replace an image by hand: the next capture overwrites it.
+## Credentials
 
-### When to capture
+- Type your credentials only in the browser window that `docs:login` opens. The scripts never read or type them. Do not give them to Claude.
+- The session is saved in `frontend/scripts/user-manual/.auth/`, which git ignores. The sign-in refuses to save a session that git does not ignore. Never commit it.
 
-Capture every workflow whenever you refresh the manual. The capture copies only the images that changed (see "Unchanged screens"), so when nothing a user sees has changed, every image stays as committed. Use `--workflow` to capture a workflow again after it failed, or while you work on its script.
+## Before you commit
 
-### Unchanged screens
+1. Look at every new or changed image. The only name allowed is "Sample User". Do not commit an image that shows a real name, an email address, a Business BCeID identifier or a projection that is not a sample.
+2. `npm run docs:screenshots:check` passes.
+3. If a chapter, an image or the index changed, build the PDF with `npm run docs:pdf`. Otherwise do not: every build changes the file, because it records the build date and commit.
+4. `git status` does not list `frontend/scripts/user-manual/.auth/` or `frontend/scripts/user-manual/.captures/`.
+5. If you run Prettier on scripts outside `frontend/`, pass `--config frontend/.prettierrc.yml`.
 
-Chromium can draw the edges of icons and field outlines slightly differently from one run to the next. The capture treats an image as unchanged, and does not copy it, when every pixel differs by at most 2 colour levels, apart from a few edge pixels (at most the area of 100 screen pixels) that differ by at most 32 levels. Any larger difference, such as different text, a value, a colour or a layout, counts as a change. The limits are in `frontend/scripts/user-manual/publish.mjs`. Do not raise them to hide a real change.
-
-### Fixed values
-
-The screenshots must not change from run to run. The capture fixes:
-
-- the browser time zone (`America/Vancouver`), the window size (1366 by 900) and the image scale (1.5);
-- the user name in the page header, shown as "Sample User";
-- the dates, times, run times and statuses that the projections show (see `frontend/scripts/user-manual/freeze.mjs`).
-
-### Privacy
-
-Before you commit new or changed images, look at each one. The only person's name allowed is "Sample User". Do not commit an image that shows a real name, an email address, a Business BCeID identifier, or a projection that is not a sample. Fix the workflow or add a mask to the manifest entry, and capture again.
-
-## Sample projections
-
-The screenshots show sample projections that the seeding creates in your account. Run this in `frontend/`:
-
-```
-npm run docs:seed
-```
-
-It deletes the sample projections, then creates them again through the application. The samples that run are started one after another and run at the same time; the seeding waits for them all at the end. It deletes only your projections whose title matches a sample title exactly. To keep the samples that are ready and create only the others, run `node scripts/user-manual/seed.mjs --missing`. After rebuilding `vdyp-backend` or `vdyp-batch`, run `npm run docs:seed` without it, so that the current code runs every sample. To only delete the samples, run `node scripts/user-manual/seed.mjs --clean`. The capture checks the samples first:
-
-- When it reports "The sample projections are not ready", run `node scripts/user-manual/seed.mjs --missing`, then capture again.
-- When it reports projections that are not samples, decide yourself whether to delete them: they are yours. The screenshots of the projection list must show only the samples.
-
-## Build the PDF
-
-Run this in `frontend/`:
-
-```
-npm run docs:pdf
-```
-
-It writes `vdyp-user-manual.pdf`, which is committed. The build fails, and writes no PDF, when the chapter list in `README.md` and the chapter files differ, a link or image is broken, a chapter has more than one level 1 heading, an image or the BC Sans font did not load, or the output shows a local path, your account name or a `file:` link. Fix the chapters, the index or the images; do not change the build to make a check pass.
-
-The PDF records the build date and commit, so every build changes the file. Build it only when a chapter, an image or the index changed.
-
-## Open items
-
-`open-items.md` lists questions, conflicts and possible defects found while writing the manual. It is not part of the manual or the PDF.
-
-- To resolve an item, set its Status to `Resolved YYYY-MM-DD: <how>`. Never delete a row or reuse an ID.
-- In the chapters, an HTML comment such as `<!-- open-item: OI-001 -->` marks the place an item affects. Readers do not see it. Remove the comment when the item is resolved, and update the text if the resolution changes it.
-- The skill records each decision in `.claude/skills/vdyp-user-manual/references/sources.md`, so that a later refresh follows it. Ask Claude to apply a decision you have made, or record it there yourself.
+When you edit a chapter by hand, follow the rules in the skill and its style guide (`references/style.md`). To resolve an open item, set its Status to `Resolved YYYY-MM-DD: <how>`, and remove its `<!-- open-item: OI-NNN -->` comment from the chapter. Never delete a row or reuse an ID.
 
 ## Settings
 
@@ -166,22 +96,15 @@ The PDF records the build date and commit, so every build changes the file. Buil
 | `USER_MANUAL_HEADED` | Set to `1` to watch the browser during the seeding and the capture. `docs:login` always shows its browser. |
 | `USER_MANUAL_BASE_URL` | The address of the local UI. The default is `http://localhost:5173/`. Only local addresses are accepted. |
 
-## Before you commit
-
-1. `npm run docs:screenshots:check` passes.
-2. You have looked at every new or changed image (see "Privacy").
-3. The PDF is built if a chapter, an image or the index changed.
-4. `git status` does not list `frontend/scripts/user-manual/.auth/` or `frontend/scripts/user-manual/.captures/`.
-5. If you run the Prettier formatter on scripts outside `frontend/`, pass `--config frontend/.prettierrc.yml`.
-
 ## Troubleshooting
 
-| Problem | Cause and fix |
+| Message or problem | Fix |
 | --- | --- |
-| "The saved sign-in session has expired or is missing" | Run `npm run docs:login` in `frontend/`. |
-| `ERR_CONNECTION_REFUSED` | The local stack is not running. Start it (see "Run the local stack"). |
-| "The sample projections are not ready" | Run `node scripts/user-manual/seed.mjs --missing`. |
-| An option such as `--workflow` or `--fresh` is ignored | Windows PowerShell dropped the `--`. Call `node scripts/user-manual/<script>.mjs` directly. |
+| "The local stack is not running" | Build and start the stack (step 1). |
+| "The UI container needs ..." | Build and start the stack (step 1). |
+| "The saved sign-in session has expired or is missing" | Run `npm run docs:login`. |
+| "The sample projections are not ready" | Run `npm run docs:seed`. |
+| "Deleting a projection failed with HTTP 500" | A service the backend needs, such as COMS, is not running. Build and start the stack (step 1). |
+| A workflow is listed under "Not captured" | If the error names a problem above, fix it and capture that workflow again. Otherwise the screen changed: update the workflow script or the manifest `target`. |
 | Chromium is not found | Run `npx playwright-core install chromium` in `frontend/`. |
-| The screenshots show old behaviour | The images are older than your changes. Rebuild them (see "Run the local stack"). |
-| A workflow is listed under "Not captured" | Its images were not updated. If the error names one of the problems above, fix it and capture that workflow again. Otherwise the screen changed: update the workflow script or the manifest `target`. |
+| An option such as `--workflow` is ignored | Windows PowerShell dropped the `--`. Call `node scripts/user-manual/<script>.mjs` directly. |

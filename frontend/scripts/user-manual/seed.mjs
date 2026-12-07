@@ -1,9 +1,8 @@
-// Seeds the sample projections for the user manual screenshots (VDYP-1511).
+// Seeds the sample projections for the user manual screenshots.
 //
 //   cd frontend
-//   npm run docs:seed                                delete the samples, then create them again
-//   node scripts/user-manual/seed.mjs --missing      create only the samples that are not ready
-//   node scripts/user-manual/seed.mjs --clean        only delete the samples
+//   npm run docs:seed                              delete the samples, then create them again
+//   node scripts/user-manual/seed.mjs --clean      only delete the samples
 //
 // Pass options to node directly: Windows PowerShell drops the `--` in
 // `npm run ... -- --option`.
@@ -13,10 +12,6 @@
 // exactly are deleted. Each sample is created through the user interface;
 // the projections run at the same time, and the seeding waits for them all at
 // the end. Set USER_MANUAL_HEADED=1 to watch the browser.
-//
-// --missing keeps each sample that exists once in its expected status, and
-// deletes and creates again only the others. After rebuilding vdyp-backend or
-// vdyp-batch, seed without it, so that the current code runs every sample.
 import { setTimeout as delay } from 'node:timers/promises'
 import { parseArgs } from 'node:util'
 
@@ -26,7 +21,7 @@ import { deleteProjection, listMyProjections, statusCodeOf } from './api.mjs'
 import { newSignedInContext } from './auth.mjs'
 import { TIMEOUT, isHeaded } from './config.mjs'
 import { stabilizeBrowser } from './freeze.mjs'
-import { checkSamples, isSampleReady } from './samples.mjs'
+import { checkSamples } from './samples.mjs'
 import { METHOD, SEED_PROJECTIONS, SEED_STATE } from './seed-data.mjs'
 import {
   attachInputFiles,
@@ -44,7 +39,6 @@ import {
 const { values: options } = parseArgs({
   options: {
     clean: { type: 'boolean', default: false },
-    missing: { type: 'boolean', default: false },
   },
 })
 
@@ -173,19 +167,6 @@ const verifySamples = async (page) => {
   console.log(`Verified ${SEED_PROJECTIONS.length} sample projection(s).`)
 }
 
-/** Returns the samples to create: all of them, or with --missing those not ready. */
-const selectSeeds = async (page) => {
-  if (!options.missing) return SEED_PROJECTIONS
-  const projections = await listMyProjections(page)
-  const seeds = SEED_PROJECTIONS.filter(
-    (seed) => !isSampleReady(projections, seed),
-  )
-  console.log(
-    `${SEED_PROJECTIONS.length - seeds.length} of ${SEED_PROJECTIONS.length} sample projection(s) are ready and kept.`,
-  )
-  return seeds
-}
-
 const browser = await chromium.launch({ headless: !isHeaded() })
 try {
   const { context, page } = await newSignedInContext(browser)
@@ -198,12 +179,11 @@ try {
     if (options.clean) {
       await deleteSamples(page, SEED_PROJECTIONS)
     } else {
-      const seeds = await selectSeeds(page)
-      await deleteSamples(page, seeds)
-      for (const seed of seeds) {
+      await deleteSamples(page, SEED_PROJECTIONS)
+      for (const seed of SEED_PROJECTIONS) {
         await createSample(page, seed)
       }
-      await waitForRuns(page, seeds)
+      await waitForRuns(page, SEED_PROJECTIONS)
       await openProjectionList(page)
       await verifySamples(page)
     }

@@ -14,7 +14,7 @@ const statusesOf = (projections, seed) =>
  * @param {object[]} projections the signed-in user's projections
  * @param {object} seed an entry of SEED_PROJECTIONS
  */
-export const isSampleReady = (projections, seed) => {
+const isSampleReady = (projections, seed) => {
   const statuses = statusesOf(projections, seed)
   return statuses.length === 1 && statuses[0] === seed.expectedStatus
 }
