@@ -1,11 +1,13 @@
 package ca.bc.gov.nrs.vdyp.ecore.projection;
 
+import static ca.bc.gov.nrs.vdyp.common.Utils.constMapFromEnumFunction;
 import static ca.bc.gov.nrs.vdyp.ecore.model.v1.ValidationMessageKind.*;
 import static ca.bc.gov.nrs.vdyp.ecore.projection.ValidatedParameters.DEFAULT;
 
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Map;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -21,6 +23,7 @@ import ca.bc.gov.nrs.vdyp.ecore.model.v1.UtilizationClassSet;
 import ca.bc.gov.nrs.vdyp.ecore.model.v1.ValidationMessage;
 import ca.bc.gov.nrs.vdyp.ecore.model.v1.ValidationMessageKind;
 import ca.bc.gov.nrs.vdyp.ecore.projection.model.Vdyp7Constants;
+import ca.bc.gov.nrs.vdyp.si32.site.SiteTool;
 import ca.bc.gov.nrs.vdyp.si32.vdyp.SP0Name;
 
 public class ProjectionRequestParametersValidator {
@@ -251,7 +254,7 @@ public class ProjectionRequestParametersValidator {
 		switch (vparams.getBiomassMode()) {
 		case CFS:
 			// CFS biomass mode uses fixed utilization levels and ignores user specified ones
-			vparams.setUtils(ValidatedParameters.CFS_BIOMASS_UTILS);
+			vparams.setUtils(CFS_BIOMASS_UTILS);
 			if (params.getUtils() != null && params.getUtils().isEmpty()) {
 				// TODO if we make ValidationMessage support warnings as well as errors, we might want to switch to
 				// that.
@@ -262,7 +265,7 @@ public class ProjectionRequestParametersValidator {
 			break;
 		case MoF:
 			// MoF biomass mode uses fixed utilization levels and ignores user specified ones
-			vparams.setUtils(ValidatedParameters.MOF_BIOMASS_UTILS);
+			vparams.setUtils(MOF_BIOMASS_UTILS);
 			if (params.getUtils() != null && params.getUtils().isEmpty()) {
 				// TODO if we make ValidationMessage support warnings as well as errors, we might want to switch to
 				// that.
@@ -469,4 +472,17 @@ public class ProjectionRequestParametersValidator {
 
 		return value;
 	}
+
+	static final Map<SP0Name, UtilizationClassSet> MOF_BIOMASS_UTILS = constMapFromEnumFunction(
+			SP0Name.class, spec -> UtilizationClassSet._4_0
+	);
+	static final Map<SP0Name, UtilizationClassSet> CFS_BIOMASS_UTILS = constMapFromEnumFunction(SP0Name.class, spec -> {
+		if (SiteTool.getIsPine(spec.name())) {
+			return UtilizationClassSet._12_5;
+		}
+		if (!SiteTool.getIsSoftwood(spec.name())) {
+			return UtilizationClassSet._12_5;
+		}
+		return UtilizationClassSet._17_5;
+	});
 }

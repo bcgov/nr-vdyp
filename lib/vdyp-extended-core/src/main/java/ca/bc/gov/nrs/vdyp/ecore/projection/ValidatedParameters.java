@@ -12,25 +12,21 @@
 
 package ca.bc.gov.nrs.vdyp.ecore.projection;
 
+import static ca.bc.gov.nrs.vdyp.common.Utils.constMapFromEnumFunction;
 import static ca.bc.gov.nrs.vdyp.ecore.model.v1.Parameters.ExecutionOption.*;
 
 import java.util.Collection;
 import java.util.Collections;
-import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Optional;
 import java.util.SortedSet;
 import java.util.TreeSet;
-import java.util.function.Function;
-import java.util.stream.Collectors;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import ca.bc.gov.nrs.vdyp.common.Utils;
 import ca.bc.gov.nrs.vdyp.ecore.model.v1.FilterParameters;
 import ca.bc.gov.nrs.vdyp.ecore.model.v1.Parameters.AgeYearRangeCombinationKind;
 import ca.bc.gov.nrs.vdyp.ecore.model.v1.Parameters.DebugOption;
@@ -39,7 +35,6 @@ import ca.bc.gov.nrs.vdyp.ecore.model.v1.Parameters.MetadataToOutputDirective;
 import ca.bc.gov.nrs.vdyp.ecore.model.v1.Parameters.OutputFormat;
 import ca.bc.gov.nrs.vdyp.ecore.model.v1.ProgressFrequency;
 import ca.bc.gov.nrs.vdyp.ecore.model.v1.UtilizationClassSet;
-import ca.bc.gov.nrs.vdyp.si32.site.SiteTool;
 import ca.bc.gov.nrs.vdyp.si32.vdyp.SP0Name;
 
 /**
@@ -48,6 +43,7 @@ import ca.bc.gov.nrs.vdyp.si32.vdyp.SP0Name;
  */
 public class ValidatedParameters {
 
+	@SuppressWarnings("unused")
 	private static final Logger logger = LoggerFactory.getLogger(ValidatedParameters.class);
 
 	public static final int MAX_AGE_END = 2000;
@@ -400,40 +396,7 @@ public class ValidatedParameters {
 		this.filters = filters == null ? null : filters.copy();
 	}
 
-	static <K extends Enum<K>, V> Map<K, V> constMapFromEnumFunction(Class<K> klazz, Function<K, V> function) {
-		var result = new EnumMap<K, V>(klazz);
-		for (var key : klazz.getEnumConstants()) {
-			result.put(key, function.apply(key));
-		}
-		return Collections.unmodifiableMap(result);
-	}
-
-	static final Map<SP0Name, UtilizationClassSet> MOF_BIOMASS_UTILS = constMapFromEnumFunction(
-			SP0Name.class, spec -> UtilizationClassSet._4_0
-	);
-	static final Map<SP0Name, UtilizationClassSet> CFS_BIOMASS_UTILS = constMapFromEnumFunction(SP0Name.class, spec -> {
-		if (SiteTool.getIsPine(spec.name())) {
-			return UtilizationClassSet._12_5;
-		}
-		if (!SiteTool.getIsSoftwood(spec.name())) {
-			return UtilizationClassSet._12_5;
-		}
-		return UtilizationClassSet._17_5;
-	});
-
 	public Map<SP0Name, UtilizationClassSet> getUtils() {
-		// If we are projecting Biomass, ignore the requested utilization levels
-		// For MoF Biomass projection, use 4+ cm
-		// For a CFS Biomass, use 12.5+ cm for Pine and Hardwood and 17.5+ cm for all others
-
-		// VDYP7 does this by rewriting the values in vdyp7console main but it was easier to replace them in the get
-		// accessor in VDYP8
-
-		if (this.containsOption(ExecutionOption.DO_INCLUDE_PROJECTED_MOF_BIOMASS)) {
-			return MOF_BIOMASS_UTILS;
-		} else if (this.containsOption(ExecutionOption.DO_INCLUDE_PROJECTED_CFS_BIOMASS)) {
-			return CFS_BIOMASS_UTILS;
-		}
 		return Collections.unmodifiableMap(utils);
 	}
 
