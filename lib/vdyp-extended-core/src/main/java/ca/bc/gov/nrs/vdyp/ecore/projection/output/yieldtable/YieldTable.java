@@ -194,32 +194,50 @@ public class YieldTable implements Closeable {
 
 		writer.setCFSCategories(context);
 
+		// VDYP7's lcl_GenerateCFSBiomassTable does not determine the projected dominant species age.
 		writeCategorizedYieldTable(
-				polygon, projectionResults, state, layerReportingInfo, doGenerateDetailedTableHeader
+				polygon, projectionResults, state, layerReportingInfo, doGenerateDetailedTableHeader, false
 		);
 	}
 
 	/**
 	 * Given the properly set categories generate a yield tale running only the relevant portions.
 	 *
-	 * @param polygon                       the polygon for which a yield table is to be generated
-	 * @param projectionResults             map of year to the result of projecting the polygon to that year
-	 * @param state                         the current state of the (completed) projection of <code>polygon</code>
-	 * @param layerReportingInfo            the layer of the polygon. May be null, indicating that the CFS Biomass yield
-	 *                                      * table summarizes information at the polygon level only.
-	 * @param doGenerateDetailedTableHeader if true, displays all the expected details in the table header. If false, *
-	 *                                      only the table number is generated.
+	 * @param polygon                                the polygon for which a yield table is to be generated
+	 * @param projectionResults                      map of year to the result of projecting the polygon to that year
+	 * @param state                                  the current state of the (completed) projection of
+	 *                                               <code>polygon</code>
+	 * @param layerReportingInfo                     the layer of the polygon. May be null, indicating that the CFS
+	 *                                               Biomass yield * table summarizes information at the polygon level
+	 *                                               only.
+	 * @param doGenerateDetailedTableHeader          if true, displays all the expected details in the table header. If
+	 *                                               false, * only the table number is generated.
+	 * @param doDetermineProjectedDominantSpeciesAge if true, the projected dominant species age is determined before
+	 *                                               the rows are generated (see
+	 *                                               {@link #determineProjectedDominantSpeciesAgeAtFirstYieldsYear}), as
+	 *                                               VDYP7 does for volume yield tables but not for CFS biomass tables.
 	 * @throws YieldTableGenerationException in the event of a write error or calculation error
 	 */
 	private void writeCategorizedYieldTable(
 			Polygon polygon, Map<Integer, VdypPolygon> projectionResults, PolygonProjectionState state,
-			LayerReportingInfo layerReportingInfo, boolean doGenerateDetailedTableHeader
+			LayerReportingInfo layerReportingInfo, boolean doGenerateDetailedTableHeader,
+			boolean doDetermineProjectedDominantSpeciesAge
 	) throws YieldTableGenerationException {
 		writer.recordPolygonProjectionState(state);
 
 		// In the event a polygon/layer has no species it is impossible to actually create records but we still
 		// potentially want logging
 		boolean hasSpeciesToDisplay = (layerReportingInfo == null || !layerReportingInfo.getOrderedSpecies().isEmpty());
+
+		// The row context of the table, which the row iterator takes over. Created here, before the first row is
+		// established, so that the projected dominant species age is determined from the same context.
+		YieldTableRowContext tableRowContext = null;
+		if (hasSpeciesToDisplay) {
+			tableRowContext = YieldTableRowContext.of(context, polygon, state, layerReportingInfo);
+			if (doDetermineProjectedDominantSpeciesAge) {
+				determineProjectedDominantSpeciesAgeAtFirstYieldsYear(tableRowContext, projectionResults);
+			}
+		}
 
 		if (context.getParams().containsOption(ExecutionOption.REPORT_INCLUDE_CULMINATION_VALUES)
 				&& hasSpeciesToDisplay) {
@@ -248,7 +266,7 @@ public class YieldTable implements Closeable {
 		);
 
 		if (hasSpeciesToDisplay) {
-			YieldTableRowIterator rowIterator = new YieldTableRowIterator(context, polygon, state, layerReportingInfo);
+			YieldTableRowIterator rowIterator = new YieldTableRowIterator(context, tableRowContext);
 			while (rowIterator.hasNext()) {
 
 				YieldTableRowContext rowContext = rowIterator.next();
@@ -277,9 +295,106 @@ public class YieldTable implements Closeable {
 		} else {
 			writer.setMOFCategories(context);
 		}
+
 		writeCategorizedYieldTable(
-				polygon, polygonProjectionResults, state, layerReportingInfo, doGenerateDetailedTableHeader
+				polygon, polygonProjectionResults, state, layerReportingInfo, doGenerateDetailedTableHeader, true
 		);
+	}
+
+	/**
+	 * <b>lcl_GenerateYieldTable</b> (yldtable.c lines 3261 - 3328) and <b>V7Ext_GetProjectedDomSpcsAgeAtYear</b>
+	 * (vdyp7intutils.c)
+	 * <p>
+	 * Before generating the rows of a yield table, VDYP7 determines the age of the projected dominant species at the
+	 * first year yields are valid, to compute a layer age offset. The offset itself was disabled on 2007/02/10 and is
+	 * always zero (see {@link YieldTableRowContext}), but VDYP7 still performs the lookup, and the lookup has a lasting
+	 * side effect: obtaining the yields of the projected dominant SP0 fills in the site information of an SP0 that had
+	 * none on input (see {@link #copyPredictedSIAndHeightIfNotInput}). Every row of the table, including the rows
+	 * before the first year with yields, then reports heights based on that site information. For example, the
+	 * secondary species height is reported for those rows.
+	 * <p>
+	 * The species of the layer are visited in decreasing percentage order until the projected dominant species is
+	 * found, exactly as VDYP7 does, so that only the SP0s VDYP7 visits are filled in.
+	 *
+	 * @param rowContext               a row context freshly created for the table, before any row is established. Its
+	 *                                 layer is used, or the primary layer for a polygon table. It is not changed.
+	 * @param polygonProjectionsByYear the projections, by year, of the layer's projection type
+	 * @return the age of the projected dominant species at the first year yields are valid, or null if it could not be
+	 *         determined. VDYP7 discards this value.
+	 */
+	Double determineProjectedDominantSpeciesAgeAtFirstYieldsYear(
+			YieldTableRowContext rowContext, Map<Integer, VdypPolygon> polygonProjectionsByYear
+	) {
+		var polygon = rowContext.getPolygon();
+		var state = rowContext.getPolygonProjectionState();
+		Layer layer = rowContext.isPolygonTable() ? polygon.getPrimaryLayer()
+				: rowContext.getLayerReportingInfo().getLayer();
+
+		// V7Ext_GetSiteSpeciesComponent(V7EXT_SpcsNdx_1) must succeed.
+		if (layer == null || layer.determineLeadingSp64(0) == null) {
+			return null;
+		}
+
+		// V7Ext_GetFirstYearYieldsValid: the year is that of the polygon's primary projection type
+		// (V7Int_DeterminePrimaryProjectionType).
+		ProjectionTypeCode primaryProjectionType = null;
+		for (var projectionType : ProjectionTypeCode.ACTUAL_PROJECTION_TYPES_LIST) {
+			if (polygon.getLayerByProjectionType(projectionType) != null) {
+				primaryProjectionType = projectionType;
+				break;
+			}
+		}
+
+		var layerProjectionType = layer.getAssignedProjectionType();
+		if (primaryProjectionType == null
+				|| !ProjectionTypeCode.ACTUAL_PROJECTION_TYPES_LIST.contains(layerProjectionType)
+				|| !state.polygonWasProjected()) {
+			return null;
+		}
+
+		Integer firstYearValidYields = state
+				.getFirstYearValidYields(ProjectionStageCode.Initial, primaryProjectionType);
+		if (firstYearValidYields == null || firstYearValidYields < Vdyp7Constants.MIN_CALENDAR_YEAR
+				|| firstYearValidYields > Vdyp7Constants.MAX_CALENDAR_YEAR) {
+			return null;
+		}
+
+		// The requested year must not precede the first year yields are valid for the layer itself.
+		Integer layerFirstYearValidYields = state
+				.getFirstYearValidYields(ProjectionStageCode.Initial, layerProjectionType);
+		if (layerFirstYearValidYields != null && layerFirstYearValidYields > firstYearValidYields) {
+			return null;
+		}
+
+		Double layerAgeAtYear = layer.determineLayerAgeAtYear(firstYearValidYields);
+		if (layerAgeAtYear == null || layerAgeAtYear < 0.0) {
+			return null;
+		}
+
+		int targetAge = layerAgeAtYear.intValue();
+
+		for (Species species : layer.getSp64sByPercent()) {
+			try {
+				var speciesGrowthInfo = getProjectedLayerSpeciesGrowthInfo(
+						rowContext, polygonProjectionsByYear, species, targetAge
+				);
+				if (speciesGrowthInfo.isDominantSiteSpecies()) {
+					logger.debug(
+							"{}: projected dominant species at first year yields are valid ({}) is {} with age {}",
+							layer, firstYearValidYields, species.getSpeciesCode(), speciesGrowthInfo.speciesTotalAge()
+					);
+					return speciesGrowthInfo.speciesTotalAge();
+				}
+			} catch (StandYieldCalculationException e) {
+				// VDYP7 continues with the next species when the growth information can't be obtained.
+				logger.debug(
+						"{}: unable to get growth information for species {} at age {}{}", layer,
+						species.getSpeciesCode(), targetAge, e.getMessage() != null ? "; reason: " + e.getMessage() : ""
+				);
+			}
+		}
+
+		return null;
 	}
 
 	private YieldTableWriter<? extends YieldTableRowBean> buildYieldTableWriter(OutputFormat outputFormat)
@@ -490,7 +605,7 @@ public class YieldTable implements Closeable {
 							var secondarySp64 = secondarySp0.getSpeciesByPercent().get(0);
 							var speciesGrowthDetails = getProjectedLayerSpeciesGrowthInfo(
 									rowContext, polygonProjectionsByYear, secondarySp64, targetAge
-							);
+							).growthDetails();
 							secondaryHeight = speciesGrowthDetails.dominantHeight();
 						}
 					}
@@ -1051,6 +1166,17 @@ public class YieldTable implements Closeable {
 	}
 
 	/**
+	 * The result of {@link #getProjectedLayerSpeciesGrowthInfo}.
+	 *
+	 * @param growthDetails         the growth details of the species
+	 * @param speciesTotalAge       the projected total age of the species (VDYP7: fSpeciesTotalAge)
+	 * @param isDominantSiteSpecies VDYP7: bDomSiteSpcs. True if the SP0 of the species was projected as dominant at the
+	 *                              requested age and the species is the first SP64 of that SP0.
+	 */
+	record SpeciesGrowthInfo(EntityGrowthDetails growthDetails, Double speciesTotalAge, boolean isDominantSiteSpecies) {
+	}
+
+	/**
 	 * <b>V7Ext_GetProjectedLayerSpeciesGrowthInfo</b>
 	 * <p>
 	 * Obtains the density, height, basal area and diameter information for a specific species at a specific layer at
@@ -1092,10 +1218,11 @@ public class YieldTable implements Closeable {
 	 * @param polygonProjectionsByYear the projections, by year, of this polygon
 	 * @param species                  the Species in question
 	 * @param targetAge                the age of the containing Layer
+	 * @return the growth information of the species
 	 *
 	 * @throws StandYieldCalculationException
 	 */
-	private EntityGrowthDetails getProjectedLayerSpeciesGrowthInfo(
+	private SpeciesGrowthInfo getProjectedLayerSpeciesGrowthInfo(
 			YieldTableRowContext rowContext, Map<Integer, VdypPolygon> polygonProjectionsByYear, Species species,
 			int targetAge
 	) throws StandYieldCalculationException {
@@ -1126,6 +1253,11 @@ public class YieldTable implements Closeable {
 		Double diameter = layer.getDoSuppressPerHAYields() ? null : layerYields.diameter();
 		Double treesPerHectare = layer.getDoSuppressPerHAYields() ? null : layerYields.treesPerHectare() * factor;
 		Double basalArea = layer.getDoSuppressPerHAYields() ? null : layerYields.basalArea125cm() * factor;
+
+		// 2004/11/30: an SP64 is dominant if its SP0 is projected as dominant for the requested year and it was the
+		// first SP64 of that SP0.
+		boolean isDominantSiteSpecies = layerYields.bYieldsPredicted() && layerYields.isDominantSp0()
+				&& !stand.getSpeciesByPercent().isEmpty() && stand.getSpeciesByPercent().get(0) == species;
 
 		if (species.getTotalAge() != null && species.getSiteIndex() != null && species.getYearsToBreastHeight() != null
 				&& (!species.getTotalAge().equals(stand.getSpeciesGroup().getTotalAge())
@@ -1253,7 +1385,10 @@ public class YieldTable implements Closeable {
 			diameter = computeDiameter(treesPerHectare, basalArea);
 		}
 
-		return new EntityGrowthDetails(siteIndex, dominantHeight, loreyHeight, diameter, treesPerHectare, basalArea);
+		return new SpeciesGrowthInfo(
+				new EntityGrowthDetails(siteIndex, dominantHeight, loreyHeight, diameter, treesPerHectare, basalArea),
+				speciesTotalAge, isDominantSiteSpecies
+		);
 	}
 
 	/**

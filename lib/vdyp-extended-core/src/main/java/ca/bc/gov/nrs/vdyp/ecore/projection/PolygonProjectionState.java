@@ -81,6 +81,18 @@ public class PolygonProjectionState {
 		return firstYearValidYieldByProjectionType.get(new ModelReturnCodeKey(stage, type));
 	}
 
+	/**
+	 * Record the first year for which yields could be predicted (VDYP7: <code>iFirstYearValidYields</code>) for the
+	 * given stage and projection type.
+	 *
+	 * @param stage the projection stage
+	 * @param type  the projection type
+	 * @param year  the first calendar year with valid yields
+	 */
+	public void setFirstYearValidYields(ProjectionStageCode stage, ProjectionTypeCode type, int year) {
+		firstYearValidYieldByProjectionType.put(new ModelReturnCodeKey(stage, type), year);
+	}
+
 	public void setFirstYearYieldsDisplayed(Layer layer, int year) {
 		if (firstYearYieldsDisplayedByLayer.containsKey(layer.getLayerId())) {
 			throw new IllegalStateException(
