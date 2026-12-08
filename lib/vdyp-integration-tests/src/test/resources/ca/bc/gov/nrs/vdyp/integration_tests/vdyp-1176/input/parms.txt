@@ -8,11 +8,11 @@
 -ofmt csvyieldtable
 #identifies output file format to be CSV format
 
--ip $(TestDir)\InputFiles\VDYP7_INPUT_POLY.csv
--il $(TestDir)\InputFiles\VDYP7_INPUT_LAYER.csv
+-ip $(InputFileDir)\VDYP7_INPUT_POLY.csv
+-il $(InputFileDir)\VDYP7_INPUT_LAYER.csv
 #identifies input polygon definition file and layer definition file's location
 
--o $(TestDir)\output\Output_YldTbl.csv
+-o $(OutputFileDir)\VDYP7YieldTable.csv
 -e $(TestDir)\output\Output_Error.txt
 -l $(TestDir)\output\Output_Log.txt
 #identifies output yield tables, logging file and error file's name and location
