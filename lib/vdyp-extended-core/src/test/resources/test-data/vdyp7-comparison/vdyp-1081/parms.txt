@@ -1,0 +1,34 @@
+# VDYP7Console parameters used to produce vdyp7-yield-table.csv from polygons.csv and layers.csv
+# (VDYP7 at C:\VDYP7Test). -forceCrntYear is omitted so the expected rows do not depend on the run date.
+-ofmt csvyieldtable
+-back No
+-forward Yes
+-includeprojmode Yes
+-secondarySpcsHt Yes
+-util AC=7.5
+-util AT=7.5
+-util B=7.5
+-util C=7.5
+-util D=7.5
+-util E=7.5
+-util F=7.5
+-util H=7.5
+-util L=7.5
+-util MB=7.5
+-util PA=7.5
+-util PL=7.5
+-util PW=7.5
+-util PY=7.5
+-util S=7.5
+-util Y=7.5
+-forceyear 2023
+-forcerefyear Yes
+-agestart 0
+-ageend 250
+-inc 10
+-includeagerows Yes
+-allowbatphsub Yes
+-yieldtableincpolyid Yes
+-projectedByLayer Yes
+-projectedBySpecies Yes
+-projectedVolumes Yes

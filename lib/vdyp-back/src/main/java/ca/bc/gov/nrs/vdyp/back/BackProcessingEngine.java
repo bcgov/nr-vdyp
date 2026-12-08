@@ -21,7 +21,6 @@ import ca.bc.gov.nrs.vdyp.application.ProcessingEngine;
 import ca.bc.gov.nrs.vdyp.back.processing_state.BackLayerProcessingState;
 import ca.bc.gov.nrs.vdyp.back.processing_state.BackProcessingState;
 import ca.bc.gov.nrs.vdyp.common.ComputationMethods;
-import ca.bc.gov.nrs.vdyp.common.ComputationMethods.YearsAtBreastHeightMode;
 import ca.bc.gov.nrs.vdyp.common.EstimationMethods;
 import ca.bc.gov.nrs.vdyp.common.Utils;
 import ca.bc.gov.nrs.vdyp.common_calculators.BaseAreaTreeDensityDiameter;
@@ -996,15 +995,17 @@ public class BackProcessingEngine extends ProcessingEngine<BackProcessingState, 
 		// BACKCV
 		calculateCompatibilityVariables(currentYear);
 
+		// L1COM3 AGEBHL1: BACKAPPL sets it to AGEBHP, which applyBackupFactors stores on the primary site
+		final float layerBreastHeightAge = primaryLayer.getYearsAtBreastHeight().orElse(0f);
+
 		// YUC1(2,0,2)
 		computers.computeUtilizationComponentsPrimary(
-				bec, primaryLayer, VolumeComputeMode.BY_UTIL_WITH_WHOLE_STEM_BY_SPEC, CompatibilityVariableMode.ALL
+				bec, primaryLayer, VolumeComputeMode.BY_UTIL_WITH_WHOLE_STEM_BY_SPEC, CompatibilityVariableMode.ALL,
+				layerBreastHeightAge
 		);
 
 		// YSMALL(2)
-		computers.estimateSmallComponents(
-				CompatibilityVariableMode.ALL, polygon, primaryLayer, YearsAtBreastHeightMode.STORED
-		);
+		computers.estimateSmallComponents(CompatibilityVariableMode.ALL, polygon, primaryLayer, layerBreastHeightAge);
 	}
 
 	protected void outputRecord(final VdypPolygon polygon, int currentYear) throws ProcessingException {

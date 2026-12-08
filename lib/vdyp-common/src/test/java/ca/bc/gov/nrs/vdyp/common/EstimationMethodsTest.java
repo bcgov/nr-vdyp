@@ -6,7 +6,10 @@ import static ca.bc.gov.nrs.vdyp.test.VdypMatchers.coe;
 import static ca.bc.gov.nrs.vdyp.test.VdypMatchers.present;
 import static ca.bc.gov.nrs.vdyp.test.VdypMatchers.utilization;
 import static org.hamcrest.MatcherAssert.assertThat;
-import static org.hamcrest.Matchers.*;
+import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.hasProperty;
+import static org.hamcrest.Matchers.is;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
@@ -1411,26 +1414,6 @@ class EstimationMethodsTest {
 		void testSimple(String speciesId, float yearsAtbreastHeight, float hlAll, Region region, float expected) {
 
 			float result = emp.estimateSmallComponentProbability(speciesId, yearsAtbreastHeight, hlAll, region);
-
-			assertThat(result, closeTo(expected));
-		}
-
-		@ParameterizedTest
-		@MethodSource({ "data" })
-		void testSpeciesObject(
-				String speciesId, float yearsAtbreastHeight, float hlAll, Region region, float expected
-		) {
-
-			var em = EasyMock.createControl();
-			VdypSpecies species = em.createMock(VdypSpecies.class);
-			VdypLayer layer = em.createMock(VdypLayer.class);
-			EasyMock.expect(species.getGenus()).andStubReturn(speciesId);
-			EasyMock.expect(species.getLoreyHeightByUtilization()).andStubReturn(Utils.heightVector(0f, hlAll));
-			EasyMock.expect(layer.getComputedYearsAtBreastHeight()).andStubReturn(Optional.of(yearsAtbreastHeight));
-			em.replay();
-
-			float result = emp.estimateSmallComponentProbability(layer, species, region);
-			em.verify();
 
 			assertThat(result, closeTo(expected));
 		}

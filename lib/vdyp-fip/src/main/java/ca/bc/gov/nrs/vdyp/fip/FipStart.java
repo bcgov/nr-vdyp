@@ -296,18 +296,19 @@ public class FipStart extends VdypStartApplication<FipPolygon, FipLayer, FipSpec
 			builder.primaryGenus(primarySpecies.get(0).getGenus());
 		});
 
-		var breastHeightAge = fipLayer.getSite()
+		// AGEBHL1, from the layer's age record (FIP_GETL, FIPCALC1) rather than the primary species' site
+		var layerBreastHeightAge = fipLayer.getSite()
 				.flatMap(x -> Utils.mapBoth(x.getAgeTotal(), x.getYearsToBreastHeight(), (at, ytbh) -> at - ytbh))
 				.orElse(0f);
 		// EMP040
 		var baseArea = estimationMethods.estimatePrimaryBaseAreaStrict(
-				fipLayer, bec, fipPolygon.getYieldFactor(), breastHeightAge, baseAreaOverstory
+				fipLayer, bec, fipPolygon.getYieldFactor(), layerBreastHeightAge, baseAreaOverstory
 		); // BA_TOT
 
 		result.getBaseAreaByUtilization().setAll(baseArea);
 
 		var quadMeanDiameter = estimationMethods
-				.estimatePrimaryQuadMeanDiameter(fipLayer, bec, breastHeightAge, baseAreaOverstory);
+				.estimatePrimaryQuadMeanDiameter(fipLayer, bec, layerBreastHeightAge, baseAreaOverstory);
 
 		result.getQuadraticMeanDiameterByUtilization().setAll(quadMeanDiameter);
 
@@ -345,11 +346,13 @@ public class FipStart extends VdypStartApplication<FipPolygon, FipLayer, FipSpec
 			findRootsForDiameterAndBaseArea(result, fipLayer, bec, iPass + 1);
 		}
 
-		estimateSmallComponents(fipPolygon, result);
+		// YSMALL(0, X)
+		this.computers
+				.estimateSmallComponents(CompatibilityVariableMode.NONE, fipPolygon, result, layerBreastHeightAge);
 
 		// YUC1
 		this.computers.computeUtilizationComponentsPrimary(
-				bec, result, VolumeComputeMode.BY_UTIL, CompatibilityVariableMode.NONE
+				bec, result, VolumeComputeMode.BY_UTIL, CompatibilityVariableMode.NONE, layerBreastHeightAge
 		);
 
 		return result;
