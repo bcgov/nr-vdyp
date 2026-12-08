@@ -314,6 +314,24 @@ public class Utils {
 	}
 
 	/**
+	 * Create a map by passing every value of an enum to a function then store them in an EnumMap and make the result
+	 * unmodifiable
+	 *
+	 * @param <K>      the enum and key to the map
+	 * @param <V>      the value
+	 * @param klazz    The enum type
+	 * @param function function mapping the key enum to a value
+	 * @return
+	 */
+	public static <K extends Enum<K>, V> Map<K, V> constMapFromEnumFunction(Class<K> klazz, Function<K, V> function) {
+		var result = new EnumMap<K, V>(klazz);
+		for (var key : klazz.getEnumConstants()) {
+			result.put(key, function.apply(key));
+		}
+		return Collections.unmodifiableMap(result);
+	}
+
+	/**
 	 * Create a map, allow it to be modified, then return it. Like {@link constMap} but doesn't make the result
 	 * unmodifiable.
 	 *

@@ -1,11 +1,13 @@
 package ca.bc.gov.nrs.vdyp.ecore.projection;
 
+import static ca.bc.gov.nrs.vdyp.common.Utils.constMapFromEnumFunction;
 import static ca.bc.gov.nrs.vdyp.ecore.model.v1.ValidationMessageKind.*;
 import static ca.bc.gov.nrs.vdyp.ecore.projection.ValidatedParameters.DEFAULT;
 
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Map;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -21,6 +23,7 @@ import ca.bc.gov.nrs.vdyp.ecore.model.v1.UtilizationClassSet;
 import ca.bc.gov.nrs.vdyp.ecore.model.v1.ValidationMessage;
 import ca.bc.gov.nrs.vdyp.ecore.model.v1.ValidationMessageKind;
 import ca.bc.gov.nrs.vdyp.ecore.projection.model.Vdyp7Constants;
+import ca.bc.gov.nrs.vdyp.si32.site.SiteTool;
 import ca.bc.gov.nrs.vdyp.si32.vdyp.SP0Name;
 
 public class ProjectionRequestParametersValidator {
@@ -243,29 +246,63 @@ public class ProjectionRequestParametersValidator {
 		}
 
 		// Parameters.JSON_PROPERTY_UTILS
-		vparams.setUtils(DEFAULT.getUtils());
-		if (params.getUtils() != null) {
-			for (var up : params.getUtils()) {
-				boolean isValidUtilizationParameter = true;
 
-				var sp0Name = SP0Name.forText(up.getSpeciesName());
-				if (sp0Name.equals(SP0Name.UNKNOWN)) {
-					recordValidationMessage(UNRECOGNIZED_SPECIES_GROUP_NAME, up.getSpeciesName());
-					isValidUtilizationParameter = false;
-				}
+		// Make a WARN level log entry when both user specified utilization levels and a biomass projection mode that
+		// overrides them are specified together. It's not invalid but might lead to user confusion. Users can eliminate
+		// the warning by not including user specified utilization levels when making biomass projections.
 
-				UtilizationClassSet uc = null;
-				try {
-					uc = UtilizationClassSet.fromValue(up.getUtilizationClass());
-				} catch (IllegalArgumentException e) {
-					recordValidationMessage(UNRECOGNIZED_UTILIZATION_CLASS_NAME, up.getUtilizationClass(), sp0Name);
-					isValidUtilizationParameter = false;
-				}
+		switch (vparams.getBiomassMode()) {
+		case CFS:
+			// CFS biomass mode uses fixed utilization levels and ignores user specified ones
+			vparams.setUtils(CFS_BIOMASS_UTILS);
+			if (params.getUtils() != null && params.getUtils().isEmpty()) {
+				// TODO if we make ValidationMessage support warnings as well as errors, we might want to switch to
+				// that.
+				logger.atWarn().setMessage(
+						"Utilization levels were provided while using CFS biomass projection.  Provided utilization will be ignored."
+				).log();
+			}
+			break;
+		case MoF:
+			// MoF biomass mode uses fixed utilization levels and ignores user specified ones
+			vparams.setUtils(MOF_BIOMASS_UTILS);
+			if (params.getUtils() != null && params.getUtils().isEmpty()) {
+				// TODO if we make ValidationMessage support warnings as well as errors, we might want to switch to
+				// that.
+				logger.atWarn().setMessage(
+						"Utilization levels were provided levels while using MoF biomass projection.  Provided utilization will be ignored."
+				).log();
+			}
+			break;
+		default:
+		case NONE:
+			// Fill in defaults and then validate and apply user specified utilization levels
+			vparams.setUtils(DEFAULT.getUtils());
+			if (params.getUtils() != null && !vparams.getBiomassMode().getDoProjectBiomass()) {
+				for (var up : params.getUtils()) {
+					boolean isValidUtilizationParameter = true;
 
-				if (isValidUtilizationParameter) {
-					vparams.addUtilsItem(sp0Name, uc);
+					var sp0Name = SP0Name.forText(up.getSpeciesName());
+					if (sp0Name.equals(SP0Name.UNKNOWN)) {
+						recordValidationMessage(UNRECOGNIZED_SPECIES_GROUP_NAME, up.getSpeciesName());
+						isValidUtilizationParameter = false;
+					}
+
+					UtilizationClassSet uc = null;
+					try {
+						uc = UtilizationClassSet.fromValue(up.getUtilizationClass());
+					} catch (IllegalArgumentException e) {
+						recordValidationMessage(UNRECOGNIZED_UTILIZATION_CLASS_NAME, up.getUtilizationClass(), sp0Name);
+						isValidUtilizationParameter = false;
+					}
+
+					if (isValidUtilizationParameter) {
+						vparams.addUtilsItem(sp0Name, uc);
+					}
 				}
 			}
+			break;
+
 		}
 
 		// Parameters.JSON_PROPERTY_BREAST_HEIGHT_AGE_SPECIES
@@ -435,4 +472,17 @@ public class ProjectionRequestParametersValidator {
 
 		return value;
 	}
+
+	static final Map<SP0Name, UtilizationClassSet> MOF_BIOMASS_UTILS = constMapFromEnumFunction(
+			SP0Name.class, spec -> UtilizationClassSet._4_0
+	);
+	static final Map<SP0Name, UtilizationClassSet> CFS_BIOMASS_UTILS = constMapFromEnumFunction(SP0Name.class, spec -> {
+		if (SiteTool.getIsPine(spec.name())) {
+			return UtilizationClassSet._12_5;
+		}
+		if (!SiteTool.getIsSoftwood(spec.name())) {
+			return UtilizationClassSet._12_5;
+		}
+		return UtilizationClassSet._17_5;
+	});
 }

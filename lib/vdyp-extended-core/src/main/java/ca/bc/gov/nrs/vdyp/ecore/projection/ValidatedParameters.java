@@ -12,6 +12,7 @@
 
 package ca.bc.gov.nrs.vdyp.ecore.projection;
 
+import static ca.bc.gov.nrs.vdyp.common.Utils.constMapFromEnumFunction;
 import static ca.bc.gov.nrs.vdyp.ecore.model.v1.Parameters.ExecutionOption.*;
 
 import java.util.Collection;
@@ -22,6 +23,9 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.SortedSet;
 import java.util.TreeSet;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import ca.bc.gov.nrs.vdyp.ecore.model.v1.FilterParameters;
 import ca.bc.gov.nrs.vdyp.ecore.model.v1.Parameters.AgeYearRangeCombinationKind;
@@ -38,6 +42,9 @@ import ca.bc.gov.nrs.vdyp.si32.vdyp.SP0Name;
  * type (if not String). All defaults have been applied.
  */
 public class ValidatedParameters {
+
+	@SuppressWarnings("unused")
+	private static final Logger logger = LoggerFactory.getLogger(ValidatedParameters.class);
 
 	public static final int MAX_AGE_END = 2000;
 
@@ -585,11 +592,47 @@ public class ValidatedParameters {
 		DEFAULT.metadataToOutput = MetadataToOutputDirective.VERSION;
 		DEFAULT.filters = new FilterParameters();
 
-		DEFAULT.utils = new HashMap<>();
-		for (var sp0Name : SP0Name.values()) {
-			DEFAULT.utils.put(sp0Name, UtilizationClassSet._12_5);
-		}
+		DEFAULT.utils = constMapFromEnumFunction(SP0Name.class, spec -> UtilizationClassSet._12_5);
 
 		DEFAULT.breastHeightAgeSpecies = new TreeSet<>();
+	}
+
+	/**
+	 * Biomass projection mode computed from options
+	 *
+	 * @return
+	 */
+	public BiomassProjectionMode getBiomassMode() {
+		if (this.containsOption(ExecutionOption.DO_INCLUDE_PROJECTED_MOF_BIOMASS)) {
+			return BiomassProjectionMode.MoF;
+		}
+		if (this.containsOption(ExecutionOption.DO_INCLUDE_PROJECTED_CFS_BIOMASS)) {
+			return BiomassProjectionMode.CFS;
+		}
+		return BiomassProjectionMode.NONE;
+	}
+
+	public static enum BiomassProjectionMode {
+		/**
+		 * No biomass projection
+		 */
+		NONE() {
+			@Override
+			boolean getDoProjectBiomass() {
+				return false;
+			}
+		},
+		/**
+		 * MoF biomass projection
+		 */
+		MoF,
+		/**
+		 * CFS biomass projection
+		 */
+		CFS;
+
+		boolean getDoProjectBiomass() {
+			return true;
+		}
 	}
 }
