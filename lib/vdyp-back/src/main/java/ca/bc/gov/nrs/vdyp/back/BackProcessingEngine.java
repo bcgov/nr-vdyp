@@ -276,7 +276,7 @@ public class BackProcessingEngine extends ProcessingEngine<BackProcessingState, 
 
 		if (assignLayerValuesToSoleSpecies(primaryLayer)) {
 
-			applyBackupFactorsSpeciesAreaAndDiameter(plps, bec, bank, primaryLayer, bap);
+			applyBackupFactorsSpeciesAreaAndDiameter(plps, bec, bank, primaryLayer, bap, regress);
 
 		}
 
@@ -284,7 +284,7 @@ public class BackProcessingEngine extends ProcessingEngine<BackProcessingState, 
 
 	protected void applyBackupFactorsSpeciesAreaAndDiameter(
 			final BackLayerProcessingState plps, final BecDefinition bec, final Bank bank, final VdypLayer primaryLayer,
-			float bap
+			float bap, float regress // IYRFIRST - IYRCUR
 	) throws FatalProcessingException {
 		for (int i : plps.getIndices()) {
 			var species = Utils.getSpeciesByIndexWithinLayer(primaryLayer, i);
@@ -318,11 +318,12 @@ public class BackProcessingEngine extends ProcessingEngine<BackProcessingState, 
 				// We do not have a good backup factor for this species. Therefore, do not apply one.
 				// But do put a cap on things that = actual at input year;
 
+				// SLOPE = (DQI_CNV(I) - DQIFINAL(I)) / (IYRFIRST - IYR_CNV)
+				// DQIupper = DQIFINAL(I) + 2.0 * SLOPE * (IYRFIRST - IYRCUR)
+				final float finalDiameter = getState().getFinalQuadraticMeanDiameter(i); // DQIFINAL(I)
 				final int yearDiff = getState().getCurrentStartingYear() - getState().getConvergenceYear().get();
-				float slope = (getState().getSpeciesConvergenceQuadraticMeanDiameter(i) //
-						- species.getQuadraticMeanDiameterByUtilization().getAll()) //
-						/ yearDiff;
-				float dqLimit = species.getQuadraticMeanDiameterByUtilization().getAll() + 2 * slope * yearDiff;
+				float slope = (getState().getSpeciesConvergenceQuadraticMeanDiameter(i) - finalDiameter) / yearDiff;
+				float dqLimit = finalDiameter + 2 * slope * regress;
 				species.getQuadraticMeanDiameterByUtilization()
 						.scalarInPlace(UtilizationClass.ALL, v -> min(v, dqLimit));
 			}
