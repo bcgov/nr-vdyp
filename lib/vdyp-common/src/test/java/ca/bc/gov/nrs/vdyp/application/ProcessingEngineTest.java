@@ -3108,6 +3108,8 @@ class ProcessingEngineTest {
 
 			var unit = new TestProcessingEngine(state);
 
+			state.getControlMap().getDebugSettings().setValue(ProcessingDebugSettings.FILL_IN_START_INDEX, 0);
+
 			// TODO Do this in a cleaner and more focused way.
 			unit.processPolygon(polygon, BaseExecutionStep.ESTIMATE_MISSING_YEARS_TO_BREAST_HEIGHT_VALUES);
 

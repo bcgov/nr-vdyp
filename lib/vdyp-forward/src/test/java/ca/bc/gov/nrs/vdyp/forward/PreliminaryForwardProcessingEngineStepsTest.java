@@ -18,6 +18,7 @@ import org.slf4j.LoggerFactory;
 import ca.bc.gov.nrs.vdyp.application.ProcessingEngine;
 import ca.bc.gov.nrs.vdyp.application.ProcessingEngine.BaseExecutionStep;
 import ca.bc.gov.nrs.vdyp.common.ControlKey;
+import ca.bc.gov.nrs.vdyp.common.Utils;
 import ca.bc.gov.nrs.vdyp.exceptions.ProcessingException;
 import ca.bc.gov.nrs.vdyp.forward.test.ForwardTestUtils;
 import ca.bc.gov.nrs.vdyp.io.parse.common.ResourceParseException;
@@ -309,6 +310,8 @@ class PreliminaryForwardProcessingEngineStepsTest extends AbstractForwardProcess
 		);
 
 		VdypPolygon polygon = ForwardTestUtils.readFirstPolygon(controlMap);
+		Utils.parsedControl(controlMap, ControlKey.DEBUG_SWITCHES, ProcessingDebugSettings.class).get()
+				.setValue(ProcessingDebugSettings.FILL_IN_START_INDEX, 0);
 
 		ProcessingEngine<ForwardProcessingState, ForwardLayerProcessingState> fpe = new ForwardProcessingEngine(
 				controlMap

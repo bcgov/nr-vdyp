@@ -437,12 +437,7 @@ public abstract class ProcessingEngine<S extends ProcessingState<L>, L extends L
 		final int nSpecies = lps.getNSpecies(); // Should correspond to NSPL1.
 		final SiteIndexEquation pspSiteCurve = getSiteIndexEquationByIndex(lps.getSiteCurveNumber(pspIndex));
 
-		for (int debugSlot = 11; debugSlot <= 20; debugSlot++) {
-			int choice = debugSettings.getValue(debugSlot);
-
-			if (choice == 0) {
-				break;
-			}
+		for (int choice : debugSettings.getFillInValues()) {
 
 			if (choice > 0 && choice < ESTIMATION_CHOICES.length) {
 				ESTIMATION_CHOICES[choice].apply(lps, bank, pspIndex, nSpecies, pspSiteCurve);

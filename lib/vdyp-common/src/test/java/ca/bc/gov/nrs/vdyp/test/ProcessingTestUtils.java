@@ -6,12 +6,14 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Consumer;
 
 import org.opentest4j.AssertionFailedError;
 
 import ca.bc.gov.nrs.vdyp.application.Pass;
 import ca.bc.gov.nrs.vdyp.application.Processor;
 import ca.bc.gov.nrs.vdyp.common_calculators.BaseAreaTreeDensityDiameter;
+import ca.bc.gov.nrs.vdyp.controlmap.ProcessingResolvedControlMap;
 import ca.bc.gov.nrs.vdyp.controlmap.ProcessingResolvedControlMapImpl;
 import ca.bc.gov.nrs.vdyp.exceptions.ProcessingException;
 import ca.bc.gov.nrs.vdyp.io.FileResolver;
@@ -225,8 +227,17 @@ public class ProcessingTestUtils {
 	public static void runForwardProcessor(
 			Processor<?> fp, FileResolver outputResolver, final String controlPath, EnumSet<Pass> vdypPassSet
 	) throws ProcessingException {
+		runForwardProcessor(fp, outputResolver, controlPath, vdypPassSet, cm -> {
+		});
+	}
+
+	public static void runForwardProcessor(
+			Processor<?> fp, FileResolver outputResolver, final String controlPath, EnumSet<Pass> vdypPassSet,
+			Consumer<ProcessingResolvedControlMap> mutateControlMap
+	) throws ProcessingException {
 		var rawControlMap = TestUtils.loadControlMap(new ForwardControlParser(), Path.of(controlPath));
 		var controlMap = new ProcessingResolvedControlMapImpl(rawControlMap);
+		mutateControlMap.accept(controlMap);
 		fp.process(vdypPassSet, controlMap, Optional.of(outputResolver), p -> true);
 	}
 

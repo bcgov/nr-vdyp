@@ -68,13 +68,18 @@ class ForwardProcessorEndToEndTest {
 	void test() throws IOException, ResourceParseException, ProcessingException, ValueParseException {
 
 		ProcessingDebugSettings debugSwitches = new ProcessingDebugSettings(new Integer[25]);
-		debugSwitches.setValue(11, 0);
+		debugSwitches.setValue(ProcessingDebugSettings.FILL_IN_START_INDEX, 0);
 
 		ForwardProcessor fp = new ForwardProcessor();
 
 		var vdyp8OutputResolver = new FileSystemFileResolver(vdyp8OutputPath);
 
-		ProcessingTestUtils.runForwardProcessor(fp, vdyp8OutputResolver, "VDYP.CTR", vdypPassSet);
+		ProcessingTestUtils.runForwardProcessor(fp, vdyp8OutputResolver, "VDYP.CTR", vdypPassSet, cm -> {
+			cm.getDebugSettings().setValue(
+					ProcessingDebugSettings.FILL_IN_START_INDEX,
+					debugSwitches.getValue(ProcessingDebugSettings.FILL_IN_START_INDEX)
+			);
+		});
 
 		var vdyp8InputResolver = new FileSystemFileResolver(vdyp8OutputPath);
 		var polygonParser = new VdypPolygonParser();
