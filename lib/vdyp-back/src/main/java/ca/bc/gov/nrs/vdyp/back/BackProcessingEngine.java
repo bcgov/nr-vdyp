@@ -142,7 +142,8 @@ public class BackProcessingEngine extends ProcessingEngine<BackProcessingState, 
 		for (int i = 0; i < primaryState.getNSpecies(); i++) {
 			final int specIndex = i + 1;
 
-			finalDiameters[specIndex] = primaryBank.quadMeanDiameters[specIndex][0];
+			// DQIfinal(J) = DQB(J, 0, IR): utilization class 0 in VDYP7 is ALL (7.5 cm and over)
+			finalDiameters[specIndex] = primaryBank.quadMeanDiameters[specIndex][ucIndexAll];
 
 			final var originalLimits = state.getEstimators()
 					.getLimitsForHeightAndDiameter(primaryBank.speciesNames[specIndex], polygonRegion);
