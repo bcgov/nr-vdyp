@@ -1453,7 +1453,7 @@ class EstimationMethodsTest {
 			EasyMock.replay(debug);
 
 			float result = emp.upperBoundsQuadMeanDiameter(Region.INTERIOR, "S", 168);
-			assertThat(result, closeTo(71.04f));
+			assertThat(result, closeTo(49.20f));
 		}
 
 		@Test

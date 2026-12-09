@@ -30,7 +30,6 @@ import ca.bc.gov.nrs.vdyp.exceptions.BreastHeightAgeLowException;
 import ca.bc.gov.nrs.vdyp.exceptions.FatalProcessingException;
 import ca.bc.gov.nrs.vdyp.exceptions.ProcessingException;
 import ca.bc.gov.nrs.vdyp.exceptions.StandProcessingException;
-import ca.bc.gov.nrs.vdyp.io.parse.coe.UpperBoundsParser;
 import ca.bc.gov.nrs.vdyp.io.parse.coe.UpperCoefficientParser;
 import ca.bc.gov.nrs.vdyp.math.FloatMath;
 import ca.bc.gov.nrs.vdyp.model.BaseVdypLayer;
@@ -1016,7 +1015,7 @@ public class EstimationMethods {
 
 		switch (controlMap.getDebugSettings().getUpperBoundsMode()) {
 		case MODE_1:
-			return controlMap.getUpperBounds().get(primarySpeciesGroupNumber).getCoe(UpperBoundsParser.BA_INDEX);
+			return controlMap.getUpperBounds().get(primarySpeciesGroupNumber).getCoe(coefficient);
 		case MODE_2:
 		default:
 			var upperBoundsCoefficients = controlMap.getUpperBoundsCoefficients();
