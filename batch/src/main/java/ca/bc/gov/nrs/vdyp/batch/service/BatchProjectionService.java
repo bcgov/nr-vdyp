@@ -27,7 +27,6 @@ import ca.bc.gov.nrs.vdyp.batch.util.BatchUtils;
 import ca.bc.gov.nrs.vdyp.ecore.model.v1.Parameters;
 import ca.bc.gov.nrs.vdyp.ecore.model.v1.Parameters.ExecutionOption;
 import ca.bc.gov.nrs.vdyp.ecore.model.v1.ProjectionRequestKind;
-import ca.bc.gov.nrs.vdyp.ecore.projection.PolygonProjectionRunner;
 import ca.bc.gov.nrs.vdyp.ecore.projection.ProjectionRunner;
 import ca.bc.gov.nrs.vdyp.ecore.projection.ValidatedParameters;
 import ca.bc.gov.nrs.vdyp.ecore.projection.output.yieldtable.YieldTable;
@@ -41,10 +40,6 @@ import ca.bc.gov.nrs.vdyp.ecore.utils.Utils;
 public class BatchProjectionService {
 
 	private static final Logger logger = LoggerFactory.getLogger(BatchProjectionService.class);
-
-	static {
-		PolygonProjectionRunner.initializeSiteIndexCurves();
-	}
 
 	/**
 	 * Performs VDYP projection for a chunk by streaming data directly from partition files. This method creates input

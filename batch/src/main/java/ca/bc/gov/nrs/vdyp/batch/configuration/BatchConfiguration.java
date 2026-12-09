@@ -28,6 +28,7 @@ import org.springframework.batch.core.step.builder.StepBuilder;
 import org.springframework.batch.core.step.tasklet.Tasklet;
 import org.springframework.batch.item.ItemStreamReader;
 import org.springframework.batch.repeat.RepeatStatus;
+import org.springframework.batch.support.transaction.ResourcelessTransactionManager;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -70,6 +71,14 @@ public class BatchConfiguration {
 	private final BatchProperties batchProperties;
 	private final BatchResultAggregationService resultAggregationService;
 	private final JobOwnershipService ownershipService;
+
+	/**
+	 * Transaction manager for tasklets that only touch files or remote services (COMS, the VDYP backend). These
+	 * tasklets do no database writes that must roll back together, so they run without an open database transaction: no
+	 * connection is held for the length of the tasklet and no transaction deadline applies. Spring Batch still saves
+	 * step state through the job repository's own short transactions.
+	 */
+	private final PlatformTransactionManager fileTaskletTransactionManager = new ResourcelessTransactionManager();
 
 	public BatchConfiguration(
 			JobRepository jobRepository, BatchMetricsCollector metricsCollector, BatchProperties batchProperties,
@@ -353,17 +362,29 @@ public class BatchConfiguration {
 
 	/**
 	 * Post-processing step that aggregates results from all partitions into a single consolidated ZIP file. This step
-	 * runs after all worker partitions have completed successfully.
+	 * runs after all worker partitions have completed successfully. It runs with no database transaction because the
+	 * tasklet only reads the ownership lease and works on files, and a very large job can take longer than any
+	 * reasonable transaction timeout.
 	 */
 	@Bean
-	public Step postProcessingStep(PlatformTransactionManager transactionManager) {
+	public Step postProcessingStep() {
 		return new StepBuilder(BatchConstants.Job.POST_PROCESSING_STEP_NAME, jobRepository)
-				.tasklet(resultAggregationTasklet(), transactionManager)
-				.transactionAttribute(taskletTransactionAttribute()).build();
+				.tasklet(resultAggregationTasklet(), fileTaskletTransactionManager)
+				.transactionAttribute(rollbackOnAnyExceptionAttribute()).build();
 	}
 
 	private DefaultTransactionAttribute taskletTransactionAttribute() {
-		DefaultTransactionAttribute transactionAttribute = new DefaultTransactionAttribute() {
+		DefaultTransactionAttribute transactionAttribute = rollbackOnAnyExceptionAttribute();
+		transactionAttribute.setTimeout(1800); // 30 minutes
+		return transactionAttribute;
+	}
+
+	/**
+	 * Rolls back on every exception, including checked BatchExceptions, so that TaskletStep rethrows the failure
+	 * instead of committing and repeating the tasklet.
+	 */
+	private DefaultTransactionAttribute rollbackOnAnyExceptionAttribute() {
+		return new DefaultTransactionAttribute() {
 			private static final long serialVersionUID = 1L;
 
 			@Override
@@ -371,8 +392,6 @@ public class BatchConfiguration {
 				return true;
 			}
 		};
-		transactionAttribute.setTimeout(1800); // 30 minutes
-		return transactionAttribute;
 	}
 
 	/**
@@ -457,10 +476,15 @@ public class BatchConfiguration {
 		};
 	}
 
+	/**
+	 * Uploads the consolidated result ZIP to COMS and marks the projection complete through the VDYP backend. It runs
+	 * with no database transaction because the tasklet only reads the ownership lease and calls remote services.
+	 */
 	@Bean
-	public Step persistResultFileStep(ResultPersistenceTasklet tasklet, PlatformTransactionManager transactionManager) {
+	public Step persistResultFileStep(ResultPersistenceTasklet tasklet) {
 		return new StepBuilder(BatchConstants.Job.PERSIST_RESULT_FILE_STEP_NAME, jobRepository)
-				.tasklet(tasklet, transactionManager).transactionAttribute(taskletTransactionAttribute()).build();
+				.tasklet(tasklet, fileTaskletTransactionManager).transactionAttribute(rollbackOnAnyExceptionAttribute())
+				.build();
 	}
 
 }

@@ -27,8 +27,25 @@ class YieldTableRowIterator implements Iterator<YieldTableRowContext> {
 			ProjectionContext context, Polygon polygon, PolygonProjectionState state,
 			LayerReportingInfo layerReportingInfo, Integer ageIncrementOverride
 	) {
+		this(context, YieldTableRowContext.of(context, polygon, state, layerReportingInfo), ageIncrementOverride);
+	}
+
+	/**
+	 * Iterate the rows of a table using an existing row context, which must not yet have been used to iterate rows. The
+	 * iterator takes ownership of <code>rowContext</code> and updates it as rows advance.
+	 *
+	 * @param context    the projection context
+	 * @param rowContext a row context freshly created for the table
+	 */
+	public YieldTableRowIterator(ProjectionContext context, YieldTableRowContext rowContext) {
+		this(context, rowContext, null);
+	}
+
+	private YieldTableRowIterator(
+			ProjectionContext context, YieldTableRowContext rowContext, Integer ageIncrementOverride
+	) {
 		this.context = context;
-		this.rowContext = YieldTableRowContext.of(context, polygon, state, layerReportingInfo);
+		this.rowContext = rowContext;
 		if (ageIncrementOverride != null) {
 			ageIncrement = ageIncrementOverride;
 		} else {

@@ -19,8 +19,15 @@ public class ProjectionResultsBuilder {
 
 		var resultsByYear = new HashMap<Integer, VdypPolygon>();
 
-		resultsByYear.putAll(
-				readComponentResults(polygon, projectionType, ProjectionStageCode.Forward, forwardReader, state)
+		var forwardResultsByYear = readComponentResults(
+				polygon, projectionType, ProjectionStageCode.Forward, forwardReader, state
+		);
+		resultsByYear.putAll(forwardResultsByYear);
+
+		// FORWARD starts from the polygon produced by the initial processing (FIPSTART/VRISTART), so the first year it
+		// reports is the first year yields are valid (VDYP7: iFirstYearValidYields, set by initial processing).
+		forwardResultsByYear.keySet().stream().min(Integer::compare).ifPresent(
+				firstYear -> state.setFirstYearValidYields(ProjectionStageCode.Initial, projectionType, firstYear)
 		);
 
 		var backResultsByYear = readComponentResults(

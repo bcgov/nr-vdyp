@@ -389,7 +389,10 @@ public class VriStart extends VdypStartApplication<VriPolygon, VriLayer, VriSpec
 
 			}));
 			if (result.isPresent()) {
-				postProcessPolygon(polygon, inputTph.get(), result.get());
+				postProcessPolygon(
+						polygon, inputTph.get(), result.get(),
+						layerBreastHeightAge(preProcessedPolygon.requirePrimaryLayer())
+				);
 			}
 			return result;
 		} catch (RuntimeProcessingException e) {
@@ -398,15 +401,34 @@ public class VriStart extends VdypStartApplication<VriPolygon, VriLayer, VriSpec
 	}
 
 	/**
+	 * The layer breast height age (L1COM3 AGEBHL1) as VRICALC1 sets it: the total age less the years to breast height
+	 * of the site VRI_CHK chose for the layer (the calculation site), which is the primary species' site only when that
+	 * site has the values the polygon mode needs. In YOUNG mode the total age has already been increased (VRI_YNG).
+	 *
+	 * @param layer the primary layer, after any mode-specific pre-processing
+	 * @return the breast height age, or 0 if the calculation site has no total age or years to breast height
+	 */
+	static float layerBreastHeightAge(VriLayer layer) {
+		var calculationSite = layer.getCalculationSite();
+		return Utils.mapBoth(
+				calculationSite.flatMap(VriSite::getAgeTotal), calculationSite.flatMap(VriSite::getYearsToBreastHeight),
+				(ageTotal, yearsToBreastHeight) -> ageTotal - yearsToBreastHeight
+		).orElse(0f);
+	}
+
+	/**
 	 * Additional steps after primary processing is done. Validates result and fills in some utilization component
 	 * values
 	 *
-	 * @param sourcePoly
-	 * @param inputTph
-	 * @param resultPoly
+	 * @param sourcePoly           the polygon as read
+	 * @param inputTph             the veteran layer's input trees per hectare
+	 * @param resultPoly           the polygon produced by primary processing
+	 * @param layerBreastHeightAge the layer breast height age (L1COM3 AGEBHL1), see
+	 *                             {@link #layerBreastHeightAge(VriLayer)}
 	 * @throws ProcessingException
 	 */
-	void postProcessPolygon(VriPolygon sourcePoly, Float inputTph, VdypPolygon resultPoly) throws ProcessingException {
+	void postProcessPolygon(VriPolygon sourcePoly, Float inputTph, VdypPolygon resultPoly, float layerBreastHeightAge)
+			throws ProcessingException {
 
 		var resultPrimaryLayer = resultPoly.requirePrimaryLayer();
 		var resultVeteranLayer = resultPoly.getLayers().get(LayerType.VETERAN);
@@ -427,11 +449,13 @@ public class VriStart extends VdypStartApplication<VriPolygon, VriLayer, VriSpec
 			);
 		}
 
-		computers.estimateSmallComponents(CompatibilityVariableMode.NONE, sourcePoly, resultPrimaryLayer);
+		computers.estimateSmallComponents(
+				CompatibilityVariableMode.NONE, sourcePoly, resultPrimaryLayer, layerBreastHeightAge
+		);
 
 		computers.computeUtilizationComponentsPrimary(
 				bec, resultPrimaryLayer, VolumeComputeMode.BY_UTIL_WITH_WHOLE_STEM_BY_SPEC,
-				CompatibilityVariableMode.NONE
+				CompatibilityVariableMode.NONE, layerBreastHeightAge
 		);
 
 		if (resultVeteranLayer != null) {

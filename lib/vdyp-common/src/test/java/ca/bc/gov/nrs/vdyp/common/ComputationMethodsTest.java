@@ -50,6 +50,7 @@ import ca.bc.gov.nrs.vdyp.exceptions.ProcessingException;
 import ca.bc.gov.nrs.vdyp.model.CompatibilityVariableMode;
 import ca.bc.gov.nrs.vdyp.model.CompatibilityVariables;
 import ca.bc.gov.nrs.vdyp.model.DebugSettings;
+import ca.bc.gov.nrs.vdyp.model.DebugSettings.UpperBoundsMode;
 import ca.bc.gov.nrs.vdyp.model.LayerType;
 import ca.bc.gov.nrs.vdyp.model.MatrixMap2Impl;
 import ca.bc.gov.nrs.vdyp.model.NonFipDebugSettings;
@@ -62,7 +63,6 @@ import ca.bc.gov.nrs.vdyp.model.VdypSpecies;
 import ca.bc.gov.nrs.vdyp.model.VdypUtilizationHolder;
 import ca.bc.gov.nrs.vdyp.model.VolumeComputeMode;
 import ca.bc.gov.nrs.vdyp.model.VolumeVariable;
-import ca.bc.gov.nrs.vdyp.model.DebugSettings.UpperBoundsMode;
 import ca.bc.gov.nrs.vdyp.test.ProcessingTestUtils;
 import ca.bc.gov.nrs.vdyp.test.TestUtils;
 
@@ -324,7 +324,8 @@ public class ComputationMethodsTest {
 				spec.setWholeStemVolumeByUtilization(Utils.utilizationVector(0f, 57.2099f, 0, 0, 0, 0));
 			}
 
-			cmp.computeUtilizationComponentsPrimary(bec, vdypLayer, volumeComputeMode, compatibilityVariableMode);
+			// Primary site D: total age 55, years to breast height 1, stored breast height age 54
+			cmp.computeUtilizationComponentsPrimary(bec, vdypLayer, volumeComputeMode, compatibilityVariableMode, 54f);
 
 			assertThat(
 					vdypLayer,
@@ -913,7 +914,8 @@ public class ComputationMethodsTest {
 
 			}
 
-			cmp.computeUtilizationComponentsPrimary(bec, vdypLayer, volumeComputeMode, compatibilityVariableMode);
+			// Primary site D: total age 55, years to breast height 1, stored breast height age 54
+			cmp.computeUtilizationComponentsPrimary(bec, vdypLayer, volumeComputeMode, compatibilityVariableMode, 54f);
 
 			assertThat(
 					vdypLayer, hasUtilization(
@@ -2325,7 +2327,8 @@ public class ComputationMethodsTest {
 
 			dummyCV(layer);
 
-			computers.estimateSmallComponents(CompatibilityVariableMode.NONE, fPoly, layer);
+			// Primary site H: total age 55, years to breast height 1
+			computers.estimateSmallComponents(CompatibilityVariableMode.NONE, fPoly, layer, 54f);
 
 			var spec1 = layer.getSpecies().get("B");
 			var spec2 = layer.getSpecies().get("C");
@@ -2465,7 +2468,8 @@ public class ComputationMethodsTest {
 
 			dummyCV(layer);
 
-			computers.estimateSmallComponents(CompatibilityVariableMode.ALL_BUT_VOLUME, fPoly, layer);
+			// Primary site H: total age 55, years to breast height 1
+			computers.estimateSmallComponents(CompatibilityVariableMode.ALL_BUT_VOLUME, fPoly, layer, 54f);
 
 			var spec1 = layer.getSpecies().get("B");
 			var spec2 = layer.getSpecies().get("C");
@@ -2625,7 +2629,8 @@ public class ComputationMethodsTest {
 
 			dummyCV(layer);
 
-			computers.estimateSmallComponents(CompatibilityVariableMode.ALL, fPoly, layer);
+			// Primary site H: total age 55, years to breast height 1
+			computers.estimateSmallComponents(CompatibilityVariableMode.ALL, fPoly, layer, 54f);
 
 			var spec1 = layer.getSpecies().get("B");
 			var spec2 = layer.getSpecies().get("C");

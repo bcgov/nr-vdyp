@@ -49,7 +49,6 @@ import ca.bc.gov.nrs.vdyp.model.Region;
 import ca.bc.gov.nrs.vdyp.model.UtilizationClass;
 import ca.bc.gov.nrs.vdyp.model.UtilizationVector;
 import ca.bc.gov.nrs.vdyp.model.UtilizationVector.BinaryOperatorWithClass;
-import ca.bc.gov.nrs.vdyp.model.VdypLayer;
 import ca.bc.gov.nrs.vdyp.model.VdypSpecies;
 import ca.bc.gov.nrs.vdyp.model.VdypUtilizationHolder;
 
@@ -1431,7 +1430,7 @@ public class EstimationMethods {
 	 * Calculate the small component probability of a species
 	 *
 	 * @param speciesId           Species identifier (SP0)
-	 * @param yearsAtBreastHeight Years at breast height for primary species
+	 * @param yearsAtBreastHeight the layer breast height age (L1COM3 AGEBHL1)
 	 * @param loreyHeight         current Lorey height of the stand
 	 * @param region              the stand's region
 	 * @return the small component probability of the species.
@@ -1460,25 +1459,6 @@ public class EstimationMethods {
 				a3 * loreyHeight;
 
 		return exp(logit) / (1.0f + exp(logit));
-	}
-
-	/**
-	 * EMP080
-	 * <p>
-	 * Calculate the small component probability of a species
-	 *
-	 * @param layer   the layer containing the species
-	 * @param species Species identifier (SP0)
-	 * @param region  the stand's region
-	 * @return the small component probability of the species.
-	 */
-	public float estimateSmallComponentProbability(VdypLayer layer, VdypSpecies species, Region region) {
-		return estimateSmallComponentProbability(
-				species.getGenus(), //
-				layer.getComputedYearsAtBreastHeight().orElse(0f), //
-				species.getLoreyHeightByUtilization().getAll(), //
-				region
-		);
 	}
 
 	public Coefficients estimateBaseAreaYieldCoefficients(

@@ -4,7 +4,6 @@ import java.text.MessageFormat;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 
 import org.apache.commons.lang3.StringUtils;
@@ -26,7 +25,7 @@ public class VdypMethods {
 
 	private static final int SI_MAX_CURVES = 123;
 
-	public static SpeciesTable speciesTable = new SpeciesTable();
+	public static final SpeciesTable speciesTable = new SpeciesTable();
 
 	/**
 	 * Returns the total number of defined species. One is subtracted one off of the size of the speciesTable because
@@ -248,8 +247,8 @@ public class VdypMethods {
 	 * <p>
 	 * November 21, 1997 - Added a Coastal/Interior Differentiation for Hemlock.
 	 * <p>
-	 * The curves assigned to specific species may be reassigned through calls to 'VDYP_SetCurrentSICurve'. If no such
-	 * curve assignment has been made, the default curve from SINDEX will be returned.
+	 * The default curve from SINDEX is returned, after the VDYP7 site curve remapping has been applied (see
+	 * {@link SiteCurveSelector}). VDYP_SetCurrentSICurve is deliberately not ported, so the curves cannot be changed.
 	 *
 	 * @param sp64Name the species short ("code") name such as "ABAL"
 	 * @param region   the region under consideration
@@ -257,29 +256,7 @@ public class VdypMethods {
 	 *         was not recognized.
 	 */
 	public static SiteIndexEquation getCurrentSICurve(String sp64Name, SpeciesRegion region) {
-
-		SiteIndexEquation siCurve = SiteIndexEquation.SI_NO_EQUATION;
-
-		if (sp64Name != null && region != null) {
-			var entry = speciesTable.getByCode(sp64Name);
-			siCurve = entry.details().currentSICurve()[region.ordinal()];
-
-			// If the curve for this species is not set, look it up from SINDEX.
-
-			if (siCurve == SiteIndexEquation.SI_NO_EQUATION) {
-				SiteIndexSpecies sindexSpcs;
-				try {
-					sindexSpcs = Sindxdll.SpecRemap(sp64Name, region == SpeciesRegion.COAST ? 'A' : 'D');
-
-					siCurve = Sindxdll.DefCurve(sindexSpcs);
-				} catch (CommonCalculatorException e) {
-					siCurve = SiteIndexEquation.SI_NO_EQUATION;
-				}
-				entry.details().currentSICurve()[region.ordinal()] = siCurve;
-			}
-		}
-
-		return siCurve;
+		return SiteCurveSelector.getInstance().getCurrentCurve(sp64Name, region);
 	}
 
 	/**
@@ -310,46 +287,6 @@ public class VdypMethods {
 		}
 
 		return siCurve;
-	}
-
-	/**
-	 * Sets the Site Index curve to use for a particular species.
-	 *
-	 * @param sp64CodeName the species short ("code") name such as "ABAL"
-	 * @param region       the region under consideration
-	 * @param siCurve      the site index curve to use for the specified species. -1.0f resets the curve to the default.
-	 *
-	 * @return the previous value.
-	 */
-	public static SiteIndexEquation
-			setCurrentSICurve(String sp64CodeName, SpeciesRegion region, SiteIndexEquation siCurve) {
-
-		SiteIndexEquation oldCurve = getCurrentSICurve(sp64CodeName, region);
-		var speciesEntry = speciesTable.getByCode(sp64CodeName);
-		if (region != null && speciesEntry.details() != SpeciesTable.DefaultEntry) {
-			speciesEntry.details().currentSICurve()[region.ordinal()] = siCurve;
-		}
-
-		return oldCurve;
-	}
-
-	/**
-	 * Forces all site curves into the cache and applies remapping.
-	 *
-	 */
-	// Adapts VDYP7 V7Ext_InitializeExtended
-	public static void remapCurrentSICurves(Map<SiteIndexEquation, SiteIndexEquation> remapping) {
-		// TODO See VDYP-732
-
-		for (String key : VdypMethods.getSpeciesNames()) {
-			for (var region : SpeciesRegion.values()) {
-				var curve = VdypMethods.getCurrentSICurve(key, region);
-				var newCurve = remapping.get(curve);
-				if (newCurve != null) {
-					VdypMethods.setCurrentSICurve(key, region, newCurve);
-				}
-			}
-		}
 	}
 
 	/**
@@ -519,15 +456,5 @@ public class VdypMethods {
 	 */
 	public static Set<String> getSpeciesNames() {
 		return speciesTable.getKeys();
-	}
-
-	/**
-	 * Clear the species table including all manually set site curves.
-	 */
-	public static void clear() {
-		// FIXME it would be far better if we used instanced singletons instead of static methods with state but that's
-		// a significant change to the SINDEX library and all the dependant code.
-		// See VDYP-732
-		speciesTable = new SpeciesTable();
 	}
 }

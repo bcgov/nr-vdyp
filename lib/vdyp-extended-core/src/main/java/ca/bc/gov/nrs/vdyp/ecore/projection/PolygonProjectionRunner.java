@@ -7,8 +7,6 @@ import java.nio.file.Path;
 import java.text.MessageFormat;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
-import java.util.EnumMap;
-import java.util.Map;
 import java.util.Optional;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
@@ -54,9 +52,7 @@ import ca.bc.gov.nrs.vdyp.exceptions.TotalAgeLowException;
 import ca.bc.gov.nrs.vdyp.exceptions.UnsupportedModeException;
 import ca.bc.gov.nrs.vdyp.io.write.ControlFileWriter;
 import ca.bc.gov.nrs.vdyp.model.CommonConstants;
-import ca.bc.gov.nrs.vdyp.si32.vdyp.VdypMethods;
 import ca.bc.gov.nrs.vdyp.sindex.Reference;
-import ca.bc.gov.nrs.vdyp.sindex.enumerations.SiteIndexEquation;
 
 /**
  * This class is the internal representation of a Polygon to be projected.
@@ -106,24 +102,6 @@ public class PolygonProjectionRunner {
 			of(Polygon polygon, ProjectionContext context, ComponentRunner componentRunner) {
 
 		return new PolygonProjectionRunner(polygon, context, componentRunner);
-	}
-
-	static final Map<SiteIndexEquation, SiteIndexEquation> CURVES_TO_REMAP = new EnumMap<>(SiteIndexEquation.class);
-
-	static {
-		CURVES_TO_REMAP.put(SiteIndexEquation.SI_ACB_HUANG, SiteIndexEquation.SI_SW_GOUDIE_NATAC);
-		CURVES_TO_REMAP.put(SiteIndexEquation.SI_SW_GOUDIE_PLAAC, SiteIndexEquation.SI_SW_GOUDIE_NATAC);
-	}
-
-	/**
-	 * Forces all site curves into the cache and applies remapping.
-	 *
-	 * This remaps the curves used for Spruce from plantation to age corrected natural. If the SINDEX library is updated
-	 * this remapping may need to change as well.
-	 */
-	// Adapts VDYP7 V7Ext_InitializeExtended
-	public static void initializeSiteIndexCurves() {
-		VdypMethods.remapCurrentSICurves(CURVES_TO_REMAP);
 	}
 
 	/**

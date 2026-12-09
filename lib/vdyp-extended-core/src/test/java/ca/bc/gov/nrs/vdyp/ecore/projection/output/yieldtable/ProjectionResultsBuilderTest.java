@@ -3,6 +3,7 @@ package ca.bc.gov.nrs.vdyp.ecore.projection.output.yieldtable;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.aMapWithSize;
 import static org.hamcrest.Matchers.anEmptyMap;
+import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.sameInstance;
 
 import java.util.Map;
@@ -46,6 +47,33 @@ class ProjectionResultsBuilderTest {
 		assertThat(results.get(1995), sameInstance(back1995));
 		assertThat(results.get(2011), sameInstance(forward2011));
 		assertThat(results.get(2021), sameInstance(forward2021));
+	}
+
+	@Test
+	void testFirstYearValidYieldsIsFirstForwardYear() throws Exception {
+
+		var state = new PolygonProjectionState();
+		state.setProcessingResults(ProjectionStageCode.Forward, ProjectionTypeCode.PRIMARY, Optional.empty());
+		state.setProcessingResults(ProjectionStageCode.Back, ProjectionTypeCode.PRIMARY, Optional.empty());
+
+		ProjectionResultsBuilder.read(
+				polygon, state, ProjectionTypeCode.PRIMARY, p -> Map.of(2021, result(), 2011, result()),
+				p -> Map.of(1995, result(), 2011, result())
+		);
+
+		// BACK results precede the first year yields are valid and so do not count
+		assertThat(state.getFirstYearValidYields(ProjectionStageCode.Initial, ProjectionTypeCode.PRIMARY), is(2011));
+		assertThat(state.getFirstYearValidYields(ProjectionStageCode.Initial, ProjectionTypeCode.VETERAN), is(-9999));
+	}
+
+	@Test
+	void testFirstYearValidYieldsNotSetWithoutForwardResults() throws Exception {
+
+		var state = new PolygonProjectionState();
+
+		ProjectionResultsBuilder.read(polygon, state, ProjectionTypeCode.PRIMARY, p -> Map.of(), p -> Map.of());
+
+		assertThat(state.getFirstYearValidYields(ProjectionStageCode.Initial, ProjectionTypeCode.PRIMARY), is(-9999));
 	}
 
 	@Test

@@ -4,7 +4,6 @@ import java.text.MessageFormat;
 
 import ca.bc.gov.nrs.vdyp.si32.cfs.CfsTreeSpecies;
 import ca.bc.gov.nrs.vdyp.si32.enumerations.SpeciesRegion;
-import ca.bc.gov.nrs.vdyp.sindex.enumerations.SiteIndexEquation;
 
 /**
  * Records all of the information regarding a particular CFS species.
@@ -60,14 +59,7 @@ public record SpeciesDetails(
 		 * Contains the default Crown Closure for a species in each of the {@link SpeciesRegion} regions of the
 		 * province, given by SpeciesRegion.ordinal().
 		 */
-		float[] defaultCrownClosure,
-
-		/**
-		 * For each {@link SpeciesRegion}, identifies the SINDEX curve number currently assigned to the species. In
-		 * certain applications, the standard curve number for a species may be modified to other experimental or
-		 * alternative curves rather than the standard curve.
-		 */
-		SiteIndexEquation[] currentSICurve
+		float[] defaultCrownClosure
 ) {
 	@Override
 	public String toString() {
