@@ -1048,7 +1048,10 @@ public class EstimationMethods {
 		);
 		Optional<Float> maxBreastHeightAge = ((NonFipDebugSettings) controlMap.getDebugSettings())
 				.getMaxBreastHeightAge();
-		float upperBoundQuadMeanDiameter = upperBoundsBaseArea(becZone.getRegion(), primarySpeciesId, baseAreaGroup);
+		// UPPERGEN(1, BATOP98, DQTOP98): EMP107 caps the yield at DQTOP98
+		float upperBoundQuadMeanDiameter = upperBoundsQuadMeanDiameter(
+				becZone.getRegion(), primarySpeciesId, baseAreaGroup
+		);
 		return estimateQuadMeanDiameterYield(
 				coe, maxBreastHeightAge, dominantHeight, breastHeightAge, veteranBaseArea, upperBoundQuadMeanDiameter
 		);

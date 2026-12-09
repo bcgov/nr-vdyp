@@ -832,6 +832,24 @@ class EstimationMethodsTest {
 		}
 
 		@Test
+		void testCappedAtQuadMeanDiameterUpperBound() throws Exception {
+
+			// EMP107: DQ = MIN(DQ, DQTOP98). Group 167 has BA bound 64.58 and DQ bound 50.70.
+			var bec = Utils.getBec("ICH", controlMap);
+			var spec = VdypSpecies.build(sb -> {
+				sb.polygonIdentifier("Test", 2026);
+				sb.layerType(LayerType.PRIMARY);
+				sb.speciesGroup("S");
+				sb.controlMap(controlMap);
+				sb.percentGenus(100f);
+			});
+
+			float result = emp.estimateQuadMeanDiameterYield(60f, 300f, Optional.empty(), List.of(spec), "S", bec, 167);
+
+			assertThat(result, closeTo(50.70f));
+		}
+
+		@Test
 		void testLowDominantHeight() throws Exception {
 
 			var bec = Utils.getBec("ICH", controlMap);
