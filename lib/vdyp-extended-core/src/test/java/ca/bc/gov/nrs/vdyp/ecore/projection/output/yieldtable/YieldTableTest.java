@@ -57,6 +57,7 @@ import ca.bc.gov.nrs.vdyp.ecore.projection.model.Polygon;
 import ca.bc.gov.nrs.vdyp.ecore.projection.model.PolygonMessage;
 import ca.bc.gov.nrs.vdyp.ecore.projection.model.Species;
 import ca.bc.gov.nrs.vdyp.ecore.projection.model.Stand;
+import ca.bc.gov.nrs.vdyp.ecore.projection.model.Vdyp7Constants;
 import ca.bc.gov.nrs.vdyp.ecore.projection.model.enumerations.ProjectionTypeCode;
 import ca.bc.gov.nrs.vdyp.ecore.projection.model.enumerations.ReturnCode;
 import ca.bc.gov.nrs.vdyp.ecore.utils.FileHelper;
@@ -1975,15 +1976,18 @@ class YieldTableTest {
 	}
 
 	@Test
-	void testGetUnprojectedStandYieldsReturnsZeroesWhenStandAgeUnavailable() throws AbstractProjectionRequestException {
+	void testGetUnprojectedStandYieldsReturnsEmptyHeightWhenStandAgeUnavailable()
+			throws AbstractProjectionRequestException {
 
+		// vdyp7intpolystats.c lines 4438 - 4444: without a species age the height can not be computed and is -9, so
+		// the yield table reports it as blank (e.g. a secondary species supplied with a height of 0 and no age).
 		try (var yieldTable = testHelper.buildUnitYieldTable(TEST_PROJECTION_ID)) {
 			var stand = buildStandWithProjectionSiteData(2020, null, SiteIndexEquation.SI_PLI_NIGHGI97, 42.0, 10.0);
 
 			var layerYields = yieldTable.getUnprojectedStandYields(stand.getLayer(), stand, 2020);
 
 			assertThat(layerYields.speciesAge(), is(0.0));
-			assertThat(layerYields.dominantHeight(), is(0.0));
+			assertThat(layerYields.dominantHeight(), is(Vdyp7Constants.EMPTY_DECIMAL));
 		}
 	}
 

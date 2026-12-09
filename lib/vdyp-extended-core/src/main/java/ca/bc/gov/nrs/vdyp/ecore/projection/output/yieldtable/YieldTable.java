@@ -1794,7 +1794,12 @@ public class YieldTable implements Closeable {
 				}
 			}
 
-			dominantHeight = clampInvalidDominantHeight(dominantHeight);
+			if (standAge == null) {
+				// vdyp7intpolystats.c lines 4438 - 4444: the height can not be computed without a species age.
+				dominantHeight = Vdyp7Constants.EMPTY_DECIMAL;
+			} else {
+				dominantHeight = clampInvalidDominantHeight(dominantHeight);
+			}
 		}
 
 		double unprojectedBasalArea = Vdyp7Constants.EMPTY_DECIMAL;
