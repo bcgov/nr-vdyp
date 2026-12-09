@@ -1470,14 +1470,15 @@ public abstract class ProcessingEngine<S extends ProcessingState<L>, L extends L
 		// SITEADD
 		if (plps.getParent().getControlMap().getDebugSettings().getValue(11) == 0) {
 			estimateMissingSiteIndices(plps);
+			if (lastStepInclusive.lt(BaseExecutionStep.ESTIMATE_MISSING_YEARS_TO_BREAST_HEIGHT_VALUES))
+				return;
+
+			estimateMissingYearsToBreastHeightValues(plps);
 		} else {
 			estimateMissingSiteIndicesAndAgesExtended(plps, plps.getParent().controlMap.getDebugSettings());
+			if (lastStepInclusive.lt(BaseExecutionStep.ESTIMATE_MISSING_YEARS_TO_BREAST_HEIGHT_VALUES))
+				return;
 		}
-
-		if (lastStepInclusive.lt(BaseExecutionStep.ESTIMATE_MISSING_YEARS_TO_BREAST_HEIGHT_VALUES))
-			return;
-
-		estimateMissingYearsToBreastHeightValues(plps);
 
 		if (lastStepInclusive.lt(BaseExecutionStep.CALCULATE_DOMINANT_HEIGHT_AGE_SITE_INDEX))
 			return;
