@@ -224,6 +224,15 @@ public class ProcessingTestUtils {
 		}
 	}
 
+	/**
+	 * Load the specified control map and run the given processor with it.
+	 *
+	 * @param fp             Processor to run
+	 * @param outputResolver Resolver for the output path
+	 * @param controlPath    Name of a control map. Should be a resource on the classpath for TestUtils.
+	 * @param vdypPassSet    Pass set to configure the run.
+	 * @throws ProcessingException
+	 */
 	public static void runForwardProcessor(
 			Processor<?> fp, FileResolver outputResolver, final String controlPath, EnumSet<Pass> vdypPassSet
 	) throws ProcessingException {
@@ -231,6 +240,16 @@ public class ProcessingTestUtils {
 		});
 	}
 
+	/**
+	 * Load the specified control map and modify it the run the given processor with it.
+	 *
+	 * @param fp               Processor to run
+	 * @param outputResolver   Resolver for the output path
+	 * @param controlPath      Name of a control map. Should be a resource on the classpath for TestUtils.
+	 * @param vdypPassSet      Pass set to configure the run.
+	 * @param mutateControlMap Mutate the control map before running the processor.
+	 * @throws ProcessingException
+	 */
 	public static void runForwardProcessor(
 			Processor<?> fp, FileResolver outputResolver, final String controlPath, EnumSet<Pass> vdypPassSet,
 			Consumer<ProcessingResolvedControlMap> mutateControlMap
