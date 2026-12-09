@@ -12,7 +12,7 @@ Debug Folder:   ''
 Debug Mode:     'Inactive'
 Log Cfg File:   'C:\Program Files\VDYP7\VDYP_CFG\VDYP7LoggingConfig.txt'
 Start Age:     0
-End Age:       250
+End Age:       251
 Start Year:    N/A
 End Year:      N/A
 Increment:     10

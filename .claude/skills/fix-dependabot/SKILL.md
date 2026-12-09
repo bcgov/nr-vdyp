@@ -30,7 +30,8 @@ For an ecosystem with no reference file (for example Gradle, pip, Go modules, Nu
 
 Before fetching anything, find the rules this project already has. Read, where they exist:
 
-- `CLAUDE.md` and `AGENTS.md` files at the root and in the folders that hold the affected manifests,
+- the [root agent instructions](../../../AGENTS.md) and any applicable module `AGENTS.md` files for the affected
+  manifests,
 - `CONTRIBUTING.md` and the README files near the manifests,
 - the CI workflow files (`.github/workflows/`, `.gitlab-ci.yml`, `Jenkinsfile`, `azure-pipelines.yml`),
 - package manager configuration such as `.npmrc`, `.nvmrc`, `.tool-versions`, `.mvn/` and `gradle.properties`.

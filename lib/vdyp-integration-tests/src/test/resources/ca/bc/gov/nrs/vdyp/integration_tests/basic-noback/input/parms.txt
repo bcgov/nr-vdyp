@@ -48,7 +48,7 @@
 #-yearstart 2010
 #-yearend 2100
 -agestart 0
--ageend 250
+-ageend 251
 #specifies the starting and the ending age or the starting and ending year range for the resulting yield table
 
 -inc 10

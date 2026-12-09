@@ -3,7 +3,7 @@
     <template v-slot:activator="{ props }">
       <v-btn v-bind="props" class="d-flex align-center header-user-button">
         <v-icon class="header-user-icon">{{ userIcon }}</v-icon>
-        <span class="header-user-name">
+        <span class="header-user-name" data-testid="header-user-name">
           {{ displayName }}
         </span>
       </v-btn>

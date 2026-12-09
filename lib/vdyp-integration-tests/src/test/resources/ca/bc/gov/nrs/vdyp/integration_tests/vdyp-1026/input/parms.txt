@@ -14,7 +14,7 @@
 -il $(InputFileDir)\VDYP7_INPUT_LAYER.csv
 #-o $(TestDir)\Output\Output-Before.csv
 #-o $(TestDir)\Output\Console-YldTbl-092G010-6-After.csv
--o $(OutputFileDir)\Output_YldTbl.csv
+-o $(OutputFileDir)\VDYP7YieldTable.csv
 #-e $(TestDir)\Output\Error-092G010-6-After.log
 -e $(OutputFileDir)\Output_Error.txt
 #-d $(TestDir)\Logs\debug.log
