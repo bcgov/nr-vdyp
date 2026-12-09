@@ -771,8 +771,23 @@ public class PolygonProjectionRunner {
 			// If the year range includes measurement year use Forward to get the results Forward VDYP7 had a bunch of
 			// logic in storing and loading results, but by and large this will result in simply always using Forward
 			// results for Reference Year which involves no actual grow work anyway
+			// vdyp7vdypmodel.for lines 226 - 233: years at or before 1500 are treated as 1500, and the range is
+			// ordered. The original years are kept for messages, as VDYP7 reports those.
+			int backStartYear = Math.max(startYear, Vdyp7Constants.MIN_PROJECTION_YEAR);
+			int backEndYear = Math.max(endYear, Vdyp7Constants.MIN_PROJECTION_YEAR);
+			if (backStartYear > backEndYear) {
+				backStartYear = backEndYear;
+			}
+
 			int yearsToGrowForward = Math.max(endYear - measurementYear, -1);
-			int yearsToGrowBack = Math.max(measurementYear - startYear, 0);
+			int yearsToGrowBack = Math.max(measurementYear - backStartYear, 0);
+
+			// vdyp7vdypmodel.for lines 270 - 274: back growth is limited to maximumYearsToBackGrow
+			boolean truncateBackwardProjection = false;
+			if (yearsToGrowBack > Vdyp7Constants.MAX_YEARS_TO_BACK_GROW) {
+				yearsToGrowBack = Vdyp7Constants.MAX_YEARS_TO_BACK_GROW;
+				truncateBackwardProjection = true;
+			}
 
 			if (yearsToGrowBack == 0 && yearsToGrowForward <= 0) {
 				// vdyp7vdypmodel.for lines 278 - 282
@@ -838,6 +853,18 @@ public class PolygonProjectionRunner {
 					componentRunner.runBack(polygon, projectionType, state);
 
 					handleProjection(ProjectionStageCode.Back, projectionType, layer, startYear, endYear);
+
+					// vdyp7loaddataresults.for lines 359 - 362 and vdyp7intperform.c lines 7935 - 7944
+					if (truncateBackwardProjection
+							&& state.getProcessingResults(ProjectionStageCode.Back, projectionType).isEmpty()) {
+						polygon.addMessage(
+								builder -> builder.layer(layer).details(
+										ReturnCode.SUCCESS, MessageSeverityCode.WARNING,
+										PolygonMessageKind.CANNOT_PROJECT_BACK_BEYOND_MAX,
+										Vdyp7Constants.MAX_YEARS_TO_BACK_GROW
+								)
+						);
+					}
 
 					logger.debug(
 							"{}: performed Back; result: {}", layer,
