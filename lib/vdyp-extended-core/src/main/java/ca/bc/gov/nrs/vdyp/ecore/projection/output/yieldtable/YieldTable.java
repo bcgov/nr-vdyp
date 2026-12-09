@@ -1654,6 +1654,14 @@ public class YieldTable implements Closeable {
 			sp0 = stand.getSpeciesGroup();
 		}
 
+		// vdyp7intpolystats.c lines 3920 - 3956: VDYP7 reuses the yields it last obtained for the layer unless they
+		// hold no data (Rule 1), were obtained for a different SP0 or for the whole layer (Rule 2), or were obtained
+		// for a different calendar year (Rule 3). VDYP8 obtains the yields again in every case, but records whether
+		// VDYP7 would have reused them, because some adjustments are only made when the yields are reused.
+		var requestedYield = new Layer.LastRequestedYield(stand == null ? null : sp0.getSpeciesCode(), calendarYear);
+		boolean isReusingYields = requestedYield.equals(layer.getLastRequestedYield());
+		layer.setLastRequestedYield(null);
+
 		// vdyp7core_requestyeardata
 		var projectedPolygon = polygonProjectionsByYear.get(calendarYear);
 		if (projectedPolygon != null && layerType != null) {
@@ -1674,6 +1682,7 @@ public class YieldTable implements Closeable {
 				} else {
 					layerYields = getYields(rowContext, calendarYear, projectedSp0);
 				}
+				layer.setLastRequestedYield(requestedYield);
 			} else if (stand == null || stand == layer.determineLeadingSp0(0)) {
 				PolygonMessageKind kind = PolygonMessageKind.NO_PROJECTED_DATA;
 				final String specText = stand != null ? "species " + sp0.getSpeciesCode() : "the layer";
@@ -1700,7 +1709,7 @@ public class YieldTable implements Closeable {
 			layer.setAgeRequestedWithoutYields(false);
 		}
 
-		if (projectedHeightMissingButSupplied(stand, layerYields)) {
+		if (isReusingYields && projectedHeightMissingButSupplied(stand, layerYields)) {
 			doReprojectHeight = true;
 		}
 
@@ -1809,8 +1818,10 @@ public class YieldTable implements Closeable {
 	 * 2006/03/17: Catch the problem of the projected species not having a projected height even though the
 	 * corresponding input species does. In that case the height must be reprojected.
 	 * <p>
-	 * In VDYP7 this check is only made when the yields of a previous request are reused. VDYP8 does not cache yields
-	 * between requests, so the check is made on every request.
+	 * VDYP7 makes this check only when the yields of the previous request for the layer are reused, so the caller must
+	 * apply the result only in that case (see {@link Layer#getLastRequestedYield()}). Freshly obtained yields are not
+	 * checked. For example, VDYP7 Back writes no site information for non-primary species, so in back grown years the
+	 * secondary species height obtained for the yield table is missing and VDYP7 reports it as blank.
 	 *
 	 * @param stand       the SP0 for which yields were obtained. If null, the check does not apply.
 	 * @param layerYields the yields obtained for the stand

@@ -155,7 +155,30 @@ public class Layer implements Comparable<Layer> {
 	private boolean ageRequestedWithoutYields = false;
 	private int firstAgeWithYields = 0;
 
+	/**
+	 * Identifies the yields most recently obtained for this layer, VDYP7 <code>layerInfo->lastRequestedYield</code>.
+	 *
+	 * @param sp0Code      the SP0 the yields were obtained for, or <code>null</code> for the whole layer
+	 * @param calendarYear the calendar year the yields were obtained for
+	 */
+	public record LastRequestedYield(String sp0Code, int calendarYear) {
+	}
+
+	/**
+	 * The yields most recently obtained for this layer from projected data, or <code>null</code> if the most recent
+	 * request found no projected data (VDYP7 <code>lastRequestedYield.bContainsData</code> is FALSE).
+	 */
+	private LastRequestedYield lastRequestedYield;
+
 	private Layer() {
+	}
+
+	public LastRequestedYield getLastRequestedYield() {
+		return lastRequestedYield;
+	}
+
+	public void setLastRequestedYield(LastRequestedYield lastRequestedYield) {
+		this.lastRequestedYield = lastRequestedYield;
 	}
 
 	public boolean isAgeRequestedWithoutYields() {
