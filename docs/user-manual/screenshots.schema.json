@@ -1,0 +1,69 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "screenshots.schema.json",
+	"title": "VDYP user manual screenshot manifest",
+	"description": "Every screenshot in the user manual. npm run docs:screenshots (in frontend/) captures each entry to images/<name>.png.",
+	"type": "object",
+	"required": ["screenshots"],
+	"additionalProperties": false,
+	"properties": {
+		"$schema": { "type": "string" },
+		"screenshots": {
+			"type": "array",
+			"items": { "$ref": "#/$defs/screenshot" }
+		}
+	},
+	"$defs": {
+		"slug": {
+			"type": "string",
+			"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+		},
+		"screenshot": {
+			"type": "object",
+			"required": ["name", "workflow", "chapter", "description", "target"],
+			"additionalProperties": false,
+			"properties": {
+				"name": {
+					"$ref": "#/$defs/slug",
+					"description": "Unique name. The image is images/<name>.png."
+				},
+				"workflow": {
+					"$ref": "#/$defs/slug",
+					"description": "The script in frontend/scripts/user-manual/workflows/<workflow>.mjs that captures it."
+				},
+				"chapter": {
+					"type": "string",
+					"pattern": "^[0-9]{2}-[a-z0-9]+(-[a-z0-9]+)*\\.md$",
+					"description": "The chapter file in docs/user-manual/ that shows it, such as 03-managing-projections.md."
+				},
+				"description": {
+					"type": "string",
+					"minLength": 1,
+					"description": "What the screenshot shows. Used as the image alternative text."
+				},
+				"target": {
+					"description": "What to capture: the browser viewport, or the first visible element matching a Playwright selector.",
+					"oneOf": [
+						{
+							"type": "object",
+							"required": ["area"],
+							"additionalProperties": false,
+							"properties": { "area": { "const": "viewport" } }
+						},
+						{
+							"type": "object",
+							"required": ["selector"],
+							"additionalProperties": false,
+							"properties": { "selector": { "type": "string", "minLength": 1 } }
+						}
+					]
+				},
+				"masks": {
+					"type": "array",
+					"description": "Playwright selectors of elements to black out, in addition to the header user name, which is always replaced.",
+					"items": { "type": "string", "minLength": 1 }
+				}
+			}
+		}
+	}
+}

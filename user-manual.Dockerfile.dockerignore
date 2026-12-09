@@ -1,0 +1,8 @@
+# Build context exclusions for user-manual.Dockerfile only. Keeps local build
+# output, dependencies and editor files out of the copied sources.
+**/target
+**/node_modules
+**/.idea
+**/.vscode
+**/*.iml
+.git

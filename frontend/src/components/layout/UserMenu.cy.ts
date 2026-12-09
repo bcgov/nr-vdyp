@@ -70,6 +70,8 @@ describe('UserMenu', () => {
 
     cy.get('.header-user-button').should('be.visible')
     cy.get('.header-user-name').should('contain', 'John Doe')
+    // The user manual capture replaces the name through this test ID.
+    cy.get('[data-testid="header-user-name"]').should('contain', 'John Doe')
     cy.get('.header-user-icon').should('have.class', 'mdi-account-circle')
 
     cy.get('.header-user-button').click()
