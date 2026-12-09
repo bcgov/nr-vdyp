@@ -918,7 +918,9 @@ public class BackProcessingEngine extends ProcessingEngine<BackProcessingState, 
 		state.setSpeciesQuadMeanDiameterBackupFactor(speciesBackupFactorsDiameter);
 		var speciesBackupFactorsMinimumDiameter = mapTo1IndexedArray(
 				primaryLayer.getOrderedSpecies(), (species, index) -> {
-					final float actualDiameter = species.getQuadraticMeanDiameterByUtilization().getAll();
+					// BFMINDQI(I) = MIN(DQI_CNV(I), DQ_ACT), where DQ_ACT = DQB(I, 0, IR) is the input diameter, not
+					// the diameter estimated by ROOTV01
+					final float actualDiameter = bank.quadMeanDiameters[index][UC_ALL_INDEX];
 
 					return min(state.getSpeciesConvergenceQuadraticMeanDiameter(index), actualDiameter);
 				}
