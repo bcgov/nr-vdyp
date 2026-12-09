@@ -64,6 +64,9 @@ public class BackProcessingEngine extends ProcessingEngine<BackProcessingState, 
 
 	public BackProcessingEngine(BackProcessingState processingState, Optional<VdypOutputWriter> outputWriter) {
 		super(processingState, outputWriter);
+		// VOUTLS1 (JPROGRAM 7): BACK regresses the site values of the primary species only, and writes -9 for the
+		// site values of the other species.
+		outputWriter.ifPresent(writer -> writer.setWriteSiteForPrimarySpeciesOnly(true));
 	}
 
 	public BackProcessingEngine(Map<String, Object> controlMap, Optional<VdypOutputWriter> outputWriter) {
