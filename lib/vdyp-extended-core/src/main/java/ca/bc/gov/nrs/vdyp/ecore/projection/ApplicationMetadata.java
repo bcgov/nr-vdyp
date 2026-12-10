@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicReference;
 
 import ca.bc.gov.nrs.vdyp.application.BinaryMetadataItem;
 import ca.bc.gov.nrs.vdyp.application.MetadataLevel;
@@ -34,7 +35,11 @@ public final class ApplicationMetadata {
 	private static final Set<MetadataLevel> VERSION_AND_ABOVE = EnumSet
 			.of(MetadataLevel.VERSION, MetadataLevel.MIN_IDENT, MetadataLevel.MAIN, MetadataLevel.ALL);
 
-	private static volatile List<Component> defaultComponents;
+	/**
+	 * The components, read on first use. If two threads read them at the same time, the first list stored is kept and
+	 * returned to both. If reading fails, nothing is stored and the next call tries again.
+	 */
+	private static final AtomicReference<List<Component>> defaultComponents = new AtomicReference<>();
 
 	private ApplicationMetadata() {
 	}
@@ -58,7 +63,7 @@ public final class ApplicationMetadata {
 	 * @throws IllegalStateException if a module's metadata resource cannot be read
 	 */
 	public static List<Component> defaultComponents() {
-		List<Component> result = defaultComponents;
+		List<Component> result = defaultComponents.get();
 		if (result == null) {
 			result = List.of(
 					component("vdyp-extended-core", VERSION_AND_ABOVE), //
@@ -70,7 +75,9 @@ public final class ApplicationMetadata {
 					component("vdyp-si32", VERSION_AND_ABOVE), //
 					component("vdyp-sindex", VERSION_AND_ABOVE)
 			);
-			defaultComponents = result;
+			if (!defaultComponents.compareAndSet(null, result)) {
+				result = defaultComponents.get();
+			}
 		}
 		return result;
 	}

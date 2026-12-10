@@ -5,9 +5,14 @@ import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.empty;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.is;
+import static org.hamcrest.Matchers.sameInstance;
 
+import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 
 import org.junit.jupiter.api.Test;
 
@@ -71,6 +76,25 @@ class ApplicationMetadataTest {
 				.lines(ApplicationMetadata.LEVEL_TO_LOG, 0, ApplicationMetadata.defaultComponents());
 
 		assertThat(lines, hasSize(MODULES.size() * 2));
+	}
+
+	@Test
+	void testDefaultComponentsAreReadOnce() throws Exception {
+		var first = ApplicationMetadata.defaultComponents();
+
+		// Concurrent callers all get the list that was stored first.
+		ExecutorService executor = Executors.newFixedThreadPool(8);
+		try {
+			List<Future<List<ApplicationMetadata.Component>>> futures = new ArrayList<>();
+			for (int i = 0; i < 16; i++) {
+				futures.add(executor.submit(ApplicationMetadata::defaultComponents));
+			}
+			for (var f : futures) {
+				assertThat(f.get(), sameInstance(first));
+			}
+		} finally {
+			executor.shutdownNow();
+		}
 	}
 
 	@Test
