@@ -83,14 +83,14 @@ public class VdypComponent {
 		// A module's META-INF/vdyp/<artifactId>/component.properties holds VERSION (the POM version, for example
 		// 1.3.0 or 1.3.0-SNAPSHOT) and VERSION_DATE (the build timestamp); older resources hold the parts separately.
 		String[] versionParts = splitVersion(getProperty("VERSION"));
-		VERSION_MAJOR = versionParts != null ? versionParts[0] : getProperty("VERSION_MAJOR");
-		VERSION_MINOR = versionParts != null ? versionParts[1] : getProperty("VERSION_MINOR");
-		VERSION_INC = versionParts != null ? versionParts[2] : getProperty("VERSION_INC");
+		VERSION_MAJOR = versionParts.length == 3 ? versionParts[0] : getProperty("VERSION_MAJOR");
+		VERSION_MINOR = versionParts.length == 3 ? versionParts[1] : getProperty("VERSION_MINOR");
+		VERSION_INC = versionParts.length == 3 ? versionParts[2] : getProperty("VERSION_INC");
 		VERSION_BUILD = getProperty("VERSION_BUILD");
 		String[] dateParts = splitDate(getProperty("VERSION_DATE"));
-		VERSION_YEAR = dateParts != null ? dateParts[0] : getProperty("VERSION_YEAR");
-		VERSION_MONTH = dateParts != null ? dateParts[1] : getProperty("VERSION_MONTH");
-		VERSION_DAY = dateParts != null ? dateParts[2] : getProperty("VERSION_DAY");
+		VERSION_YEAR = dateParts.length == 3 ? dateParts[0] : getProperty("VERSION_YEAR");
+		VERSION_MONTH = dateParts.length == 3 ? dateParts[1] : getProperty("VERSION_MONTH");
+		VERSION_DAY = dateParts.length == 3 ? dateParts[2] : getProperty("VERSION_DAY");
 		COPYRIGHT_START = getProperty("COPYRIGHT_START");
 		COPYRIGHT_END = properties.getProperty("COPYRIGHT_END", VERSION_YEAR);
 		VERSION_CONTROL_SYSTEM = getProperty("VERSION_CONTROL_SYSTEM");
@@ -190,22 +190,24 @@ public class VdypComponent {
 		return properties.getProperty(propertyName);
 	}
 
-	private static final Pattern VERSION_PATTERN = Pattern.compile("(\\d+)(?:\\.(\\d+))?(?:\\.(\\d+))?.*");
-	private static final Pattern DATE_PATTERN = Pattern.compile("(\\d{4})-(\\d{2})-(\\d{2}).*");
+	// Matched with lookingAt(), so any text after the match (a -SNAPSHOT qualifier, a time) is ignored without a
+	// trailing ".*". The possessive quantifiers (++ and ?+) never give characters back, so matching cannot backtrack.
+	private static final Pattern VERSION_PATTERN = Pattern.compile("(\\d++)(?:\\.(\\d++))?+(?:\\.(\\d++))?+");
+	private static final Pattern DATE_PATTERN = Pattern.compile("(\\d{4})-(\\d{2})-(\\d{2})");
 
 	/**
 	 * Split a Maven version into major, minor and incremental numbers. Missing parts are 0 and a qualifier such as
 	 * -SNAPSHOT is ignored.
 	 *
-	 * @return the three parts, or null if the version is absent or does not start with a number
+	 * @return the three parts, or an empty array if the version is absent or does not start with a number
 	 */
 	static String[] splitVersion(String version) {
 		if (version == null) {
-			return null;
+			return new String[0];
 		}
 		Matcher m = VERSION_PATTERN.matcher(version.trim());
-		if (!m.matches()) {
-			return null;
+		if (!m.lookingAt()) {
+			return new String[0];
 		}
 		return new String[] { m.group(1), m.group(2) != null ? m.group(2) : "0",
 				m.group(3) != null ? m.group(3) : "0" };
@@ -215,15 +217,15 @@ public class VdypComponent {
 	 * Split a date or timestamp starting with yyyy-MM-dd into year, month (without a leading zero, as in the older
 	 * VERSION_MONTH property) and day.
 	 *
-	 * @return the three parts, or null if the value is absent or does not start with a date
+	 * @return the three parts, or an empty array if the value is absent or does not start with a date
 	 */
 	static String[] splitDate(String date) {
 		if (date == null) {
-			return null;
+			return new String[0];
 		}
 		Matcher m = DATE_PATTERN.matcher(date.trim());
-		if (!m.matches()) {
-			return null;
+		if (!m.lookingAt()) {
+			return new String[0];
 		}
 		return new String[] { m.group(1), Integer.toString(Integer.parseInt(m.group(2))), m.group(3) };
 	}
@@ -287,6 +289,14 @@ public class VdypComponent {
 
 	private String getAVERSION() {
 		return RESOURCE_SHORT_VERSION + " " + RESOURCE_VERSION_DATE;
+	}
+
+	/**
+	 * @return the module version as major.minor.incremental, for example 1.3.0 (any qualifier such as -SNAPSHOT is not
+	 *         included)
+	 */
+	public String getVersionNumber() {
+		return VERSION_MAJOR + "." + VERSION_MINOR + "." + VERSION_INC;
 	}
 
 	private String getRESOURCE_COMMENTS() {
