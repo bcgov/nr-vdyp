@@ -15,6 +15,10 @@ public class VdypBackApplication extends VdypProcessingApplication {
 		initLogging(VdypBackApplication.class);
 	}
 
+	public VdypBackApplication() {
+		super("vdyp-back");
+	}
+
 	static final Logger logger = LoggerFactory.getLogger(VdypBackApplication.class);
 
 	public static final String DEFAULT_VDYP_CONTROL_FILE_NAME = "vdypback.ctr";

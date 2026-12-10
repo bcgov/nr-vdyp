@@ -144,9 +144,6 @@
 	</dependencies>
 
 	<build>
-		<filters>
-			<filter>src/main/resources/application.properties</filter>
-		</filters>
 		<testResources>
 			<testResource>
 				<directory>src/test/resources</directory>

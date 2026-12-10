@@ -5,6 +5,9 @@
         "pattern": "\\Qapplication.properties\\E"
       },
       {
+        "pattern": "META-INF/vdyp/.*\\.properties"
+      },
+      {
         "pattern": "\\Qapplication-*.properties\\E"
       },
       {

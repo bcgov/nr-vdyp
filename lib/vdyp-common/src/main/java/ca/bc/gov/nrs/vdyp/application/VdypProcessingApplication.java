@@ -61,6 +61,13 @@ public abstract class VdypProcessingApplication extends VdypApplication<Processi
 		super();
 	}
 
+	/**
+	 * @param moduleName the module that contains the application; see {@link VdypApplication#VdypApplication(String)}
+	 */
+	protected VdypProcessingApplication(String moduleName) {
+		super(moduleName);
+	}
+
 	@Override
 	protected void process() throws ProcessingException {
 		Processor<?> processor = getProcessor();

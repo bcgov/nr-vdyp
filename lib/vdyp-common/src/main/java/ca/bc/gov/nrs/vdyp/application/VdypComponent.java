@@ -8,6 +8,8 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.ZoneOffset;
 import java.util.Properties;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 public class VdypComponent {
 	private static final String COPYRIGHT_HOLDER = "Government of British Columbia";
@@ -41,25 +43,56 @@ public class VdypComponent {
 	private final String ENV_OS;
 	private final String ENV_ARCH;
 
+	/** The module that defines this class; its metadata is used when no module is named. */
+	public static final String COMMON_MODULE_NAME = "vdyp-common";
+
+	/**
+	 * The metadata of the vdyp-common module.
+	 */
 	public VdypComponent() {
-		this(Thread.currentThread().getContextClassLoader());
+		this(moduleResourceName(COMMON_MODULE_NAME));
 	}
 
-	VdypComponent(ClassLoader loader) {
-		properties = loadProperties(loader);
+	/**
+	 * Create a component from a resource that only one module provides, normally {@link #moduleResourceName(String)}.
+	 *
+	 * @param resourceName the class path resource holding the component properties
+	 */
+	public VdypComponent(String resourceName) {
+		this(defaultClassLoader(), resourceName);
+	}
+
+	/**
+	 * The lib parent POM writes every module's metadata, from the template lib/metadata/component.properties, to a path
+	 * that is unique to the module, so the metadata of a specific module can be read when every module is on the same
+	 * class path.
+	 *
+	 * @param moduleName the module (artifact) name, for example vdyp-forward
+	 * @return the class path resource that holds the module's metadata
+	 */
+	public static String moduleResourceName(String moduleName) {
+		return "META-INF/vdyp/" + moduleName + "/component.properties";
+	}
+
+	VdypComponent(ClassLoader loader, String resourceName) {
+		properties = loadProperties(loader, resourceName);
 
 		COMPANY_NAME = getProperty("COMPANY_NAME");
 		BINARY_PRODUCT = getProperty("BINARY_PRODUCT");
 		BINARY_EXTENSION = getProperty("BINARY_EXTENSION");
-		VERSION_MAJOR = getProperty("VERSION_MAJOR");
-		VERSION_MINOR = getProperty("VERSION_MINOR");
-		VERSION_INC = getProperty("VERSION_INC");
+		// A module's META-INF/vdyp/<artifactId>/component.properties holds VERSION (the POM version, for example
+		// 1.3.0 or 1.3.0-SNAPSHOT) and VERSION_DATE (the build timestamp); older resources hold the parts separately.
+		String[] versionParts = splitVersion(getProperty("VERSION"));
+		VERSION_MAJOR = versionParts != null ? versionParts[0] : getProperty("VERSION_MAJOR");
+		VERSION_MINOR = versionParts != null ? versionParts[1] : getProperty("VERSION_MINOR");
+		VERSION_INC = versionParts != null ? versionParts[2] : getProperty("VERSION_INC");
 		VERSION_BUILD = getProperty("VERSION_BUILD");
-		VERSION_YEAR = getProperty("VERSION_YEAR");
-		VERSION_MONTH = getProperty("VERSION_MONTH");
-		VERSION_DAY = getProperty("VERSION_DAY");
+		String[] dateParts = splitDate(getProperty("VERSION_DATE"));
+		VERSION_YEAR = dateParts != null ? dateParts[0] : getProperty("VERSION_YEAR");
+		VERSION_MONTH = dateParts != null ? dateParts[1] : getProperty("VERSION_MONTH");
+		VERSION_DAY = dateParts != null ? dateParts[2] : getProperty("VERSION_DAY");
 		COPYRIGHT_START = getProperty("COPYRIGHT_START");
-		COPYRIGHT_END = getProperty("COPYRIGHT_END");
+		COPYRIGHT_END = properties.getProperty("COPYRIGHT_END", VERSION_YEAR);
 		VERSION_CONTROL_SYSTEM = getProperty("VERSION_CONTROL_SYSTEM");
 		VERSION_CONTROL_VERSION = getProperty("VERSION_CONTROL_VERSION");
 		BRANCH_NAME = getProperty("BRANCH_NAME");
@@ -132,17 +165,22 @@ public class VdypComponent {
 
 	}
 
-	private Properties loadProperties(ClassLoader loader) {
+	private static ClassLoader defaultClassLoader() {
+		ClassLoader loader = Thread.currentThread().getContextClassLoader();
+		return loader != null ? loader : VdypComponent.class.getClassLoader();
+	}
+
+	private Properties loadProperties(ClassLoader loader, String resourceName) {
 		Properties result = new Properties();
 
-		try (InputStream stream = loader.getResourceAsStream("application.properties")) {
+		try (InputStream stream = loader.getResourceAsStream(resourceName)) {
 			if (stream == null) {
-				throw new IllegalStateException("Could not find application.properties on classpath");
+				throw new IllegalStateException("Could not find " + resourceName + " on classpath");
 			}
 
 			result.load(stream);
 		} catch (IOException e) {
-			throw new IllegalStateException("Could not load application properties", e);
+			throw new IllegalStateException("Could not load " + resourceName, e);
 		}
 
 		return result;
@@ -150,6 +188,44 @@ public class VdypComponent {
 
 	private String getProperty(String propertyName) {
 		return properties.getProperty(propertyName);
+	}
+
+	private static final Pattern VERSION_PATTERN = Pattern.compile("(\\d+)(?:\\.(\\d+))?(?:\\.(\\d+))?.*");
+	private static final Pattern DATE_PATTERN = Pattern.compile("(\\d{4})-(\\d{2})-(\\d{2}).*");
+
+	/**
+	 * Split a Maven version into major, minor and incremental numbers. Missing parts are 0 and a qualifier such as
+	 * -SNAPSHOT is ignored.
+	 *
+	 * @return the three parts, or null if the version is absent or does not start with a number
+	 */
+	static String[] splitVersion(String version) {
+		if (version == null) {
+			return null;
+		}
+		Matcher m = VERSION_PATTERN.matcher(version.trim());
+		if (!m.matches()) {
+			return null;
+		}
+		return new String[] { m.group(1), m.group(2) != null ? m.group(2) : "0",
+				m.group(3) != null ? m.group(3) : "0" };
+	}
+
+	/**
+	 * Split a date or timestamp starting with yyyy-MM-dd into year, month (without a leading zero, as in the older
+	 * VERSION_MONTH property) and day.
+	 *
+	 * @return the three parts, or null if the value is absent or does not start with a date
+	 */
+	static String[] splitDate(String date) {
+		if (date == null) {
+			return null;
+		}
+		Matcher m = DATE_PATTERN.matcher(date.trim());
+		if (!m.matches()) {
+			return null;
+		}
+		return new String[] { m.group(1), Integer.toString(Integer.parseInt(m.group(2))), m.group(3) };
 	}
 
 	public final String RESOURCE_COMMENTS;
