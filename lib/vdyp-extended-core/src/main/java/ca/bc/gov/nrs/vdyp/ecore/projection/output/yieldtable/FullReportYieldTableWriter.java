@@ -15,6 +15,7 @@ import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import ca.bc.gov.nrs.vdyp.application.VdypComponent;
 import ca.bc.gov.nrs.vdyp.ecore.api.v1.exceptions.YieldTableGenerationException;
 import ca.bc.gov.nrs.vdyp.ecore.model.v1.MessageSeverityCode;
 import ca.bc.gov.nrs.vdyp.ecore.model.v1.Parameters.ExecutionOption;
@@ -603,12 +604,24 @@ class FullReportYieldTableWriter extends YieldTableWriter<TextYieldTableRowValue
 		return null;
 	}
 
+	/** Module versions shown in the table properties, read once from each module's build metadata. */
+	static final class ModuleVersions {
+		static final String EXTENDED_CORE = new VdypComponent(VdypComponent.moduleResourceName("vdyp-extended-core"))
+				.getVersionNumber();
+		static final String SI32 = new VdypComponent(VdypComponent.moduleResourceName("vdyp-si32")).getVersionNumber();
+
+		private ModuleVersions() {
+		}
+	}
+
 	private void writeTableProperties() throws YieldTableGenerationException {
 		doWrite("\n");
 		List<String> entries = new ArrayList<>();
-		entries.add("VDYP UI Version Number... 8.0");
-		entries.add("VDYP SRVR Version Number. 8.0");
-		entries.add("VDYP SI Version Number... 8.0");
+		// The versions are the POM versions of the modules that replace the VDYP7 binaries: vdyp-extended-core for the
+		// console and interface (UI and SRVR) and vdyp-si32 for the site index tools (SI).
+		entries.add("VDYP UI Version Number... " + ModuleVersions.EXTENDED_CORE);
+		entries.add("VDYP SRVR Version Number. " + ModuleVersions.EXTENDED_CORE);
+		entries.add("VDYP SI Version Number... " + ModuleVersions.SI32);
 		entries.add(String.format("SINDEX Version Number.... %3.2f", Sindxdll.VersionNumber() / 100f));
 
 		if (lastPolygonForTrailer == null) {
