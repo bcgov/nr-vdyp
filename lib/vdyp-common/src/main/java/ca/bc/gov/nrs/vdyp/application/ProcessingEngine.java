@@ -437,12 +437,7 @@ public abstract class ProcessingEngine<S extends ProcessingState<L>, L extends L
 		final int nSpecies = lps.getNSpecies(); // Should correspond to NSPL1.
 		final SiteIndexEquation pspSiteCurve = getSiteIndexEquationByIndex(lps.getSiteCurveNumber(pspIndex));
 
-		for (int debugSlot = 11; debugSlot <= 20; debugSlot++) {
-			int choice = debugSettings.getValue(debugSlot);
-
-			if (choice == 0) {
-				break;
-			}
+		for (int choice : debugSettings.getFillInValues()) {
 
 			if (choice > 0 && choice < ESTIMATION_CHOICES.length) {
 				ESTIMATION_CHOICES[choice].apply(lps, bank, pspIndex, nSpecies, pspSiteCurve);
@@ -1470,14 +1465,15 @@ public abstract class ProcessingEngine<S extends ProcessingState<L>, L extends L
 		// SITEADD
 		if (plps.getParent().getControlMap().getDebugSettings().getValue(11) == 0) {
 			estimateMissingSiteIndices(plps);
+			if (lastStepInclusive.lt(BaseExecutionStep.ESTIMATE_MISSING_YEARS_TO_BREAST_HEIGHT_VALUES))
+				return;
+
+			estimateMissingYearsToBreastHeightValues(plps);
 		} else {
 			estimateMissingSiteIndicesAndAgesExtended(plps, plps.getParent().controlMap.getDebugSettings());
+			if (lastStepInclusive.lt(BaseExecutionStep.ESTIMATE_MISSING_YEARS_TO_BREAST_HEIGHT_VALUES))
+				return;
 		}
-
-		if (lastStepInclusive.lt(BaseExecutionStep.ESTIMATE_MISSING_YEARS_TO_BREAST_HEIGHT_VALUES))
-			return;
-
-		estimateMissingYearsToBreastHeightValues(plps);
 
 		if (lastStepInclusive.lt(BaseExecutionStep.CALCULATE_DOMINANT_HEIGHT_AGE_SITE_INDEX))
 			return;

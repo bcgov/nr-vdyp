@@ -107,6 +107,8 @@ public class ProcessingDebugSettings extends BaseDebugSettings implements NonFip
 	public static final int DQ_GROWTH_MODEL = 6;
 	public static final int LOREY_HEIGHT_CHANGE_STRATEGY = 8;
 	public static final int DO_LIMIT_BA_WHEN_DQ_LIMITED = 9;
+	public static final int FILL_IN_START_INDEX = 11;
+	public static final int FILL_IN_END_INDEX = 20;
 
 	public static final float MAX_BREAST_HEIGHT_AGE_MULTIPLIER = 100f;
 
@@ -137,7 +139,7 @@ public class ProcessingDebugSettings extends BaseDebugSettings implements NonFip
 		var result = new ArrayList<Integer>();
 
 		int settingValue;
-		int index = 11;
+		int index = FILL_IN_START_INDEX;
 		while (index <= MAX_FILL_INDEX_SETTINGS_INDEX && (settingValue = getValue(index++)) != 0) {
 			result.add(settingValue);
 		}
