@@ -593,15 +593,13 @@ public class YieldTable implements Closeable {
 				if (context.getParams()
 						.containsOption(ExecutionOption.DO_INCLUDE_SECONDARY_SPECIES_DOMINANT_HEIGHT_IN_YIELD_TABLE)
 						&& !rowContext.isPolygonTable()) {
-					var layerSp0sByPercent = layer.getSp0sByPercent();
-					if (layerSp0sByPercent.size() > 1) {
-						// prefer the layer determined leading SP0
+					// VDYP-14 (yldtable.c): VDYP7 reports a secondary height only when the layer has at least two
+					// site species (V7Ext_GetNumSiteSpecies >= 2). PA and PL, and C and Y, combine into one site
+					// species, so a layer of only those pairs has no secondary height.
+					var layerSiteSpecies = layer.getSiteSpecies();
+					if (layerSiteSpecies != null && layerSiteSpecies.size() >= 2) {
 						var secondarySp0 = layer.determineLeadingSp0(1);
-						if (secondarySp0 == null) {
-							// if unavailable get the second highest percent sp0
-							secondarySp0 = layerSp0sByPercent.get(1);
-						}
-						if (!secondarySp0.getSpeciesByPercent().isEmpty()) {
+						if (secondarySp0 != null && !secondarySp0.getSpeciesByPercent().isEmpty()) {
 							var secondarySp64 = secondarySp0.getSpeciesByPercent().get(0);
 							var speciesGrowthDetails = getProjectedLayerSpeciesGrowthInfo(
 									rowContext, polygonProjectionsByYear, secondarySp64, targetAge
