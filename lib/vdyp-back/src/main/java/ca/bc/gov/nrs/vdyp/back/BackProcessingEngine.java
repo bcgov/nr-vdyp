@@ -945,6 +945,42 @@ public class BackProcessingEngine extends ProcessingEngine<BackProcessingState, 
 		return sumBasalAreaLoreyHeight / primaryLayer.getBaseAreaByUtilization().get(uc);
 	}
 
+	/**
+	 * VHDOM1 lines 182 - 186: store the primary species site index, dominant height and ages that VHDOM1 derived into
+	 * the primary species site values when the input did not supply them. BACKCAGE, BACK_CNV and BACKFACT read these
+	 * values (L1COM6), and this engine reads them from the primary site. Without this, a primary species with no site
+	 * data of its own (for example CW leading a C and Y site species with H) has no site index or age, and the polygon
+	 * is never regressed.
+	 */
+	void storePrimarySiteValues() {
+		final var lps = getState().getPrimaryLayerProcessingState();
+		final var bank = lps.getBank();
+		final int primarySpeciesIndex = lps.getPrimarySpeciesIndex();
+
+		getState().getCurrentPolygon().requirePrimaryLayer().getPrimarySite().ifPresent(site -> {
+			if (isNotSet(site.getSiteIndex())) {
+				site.setSiteIndex(bank.siteIndices[primarySpeciesIndex]);
+			}
+			if (isNotSet(site.getHeight())) {
+				site.setHeight(bank.dominantHeights[primarySpeciesIndex]);
+			}
+			if (isNotSet(site.getYearsAtBreastHeight())) {
+				site.setYearsAtBreastHeight(bank.yearsAtBreastHeight[primarySpeciesIndex]);
+			}
+			if (isNotSet(site.getAgeTotal())) {
+				site.setAgeTotal(bank.ageTotals[primarySpeciesIndex]);
+			}
+			if (isNotSet(site.getYearsToBreastHeight())) {
+				site.setYearsToBreastHeight(bank.yearsToBreastHeight[primarySpeciesIndex]);
+			}
+		});
+	}
+
+	/** VHDOM1 treats a value of 0 or less as not set. */
+	private static boolean isNotSet(Optional<Float> value) {
+		return value.isEmpty() || value.get().isNaN() || value.get() <= 0.0f;
+	}
+
 	@Override
 	protected void executeAlgorithm(ExecutionStep lastStepInclusive, int stoppingYearInclusive)
 			throws ProcessingException {
@@ -955,6 +991,8 @@ public class BackProcessingEngine extends ProcessingEngine<BackProcessingState, 
 			return;
 
 		final VdypPolygon polygon = getState().getCurrentPolygon();
+
+		storePrimarySiteValues();
 
 		// BACKPREP
 		prepare(getState());

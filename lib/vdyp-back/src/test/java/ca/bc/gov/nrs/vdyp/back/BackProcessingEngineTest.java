@@ -25,6 +25,7 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.LinkedList;
 import java.util.List;
@@ -70,6 +71,7 @@ import ca.bc.gov.nrs.vdyp.model.UtilizationClass;
 import ca.bc.gov.nrs.vdyp.model.UtilizationClassVariable;
 import ca.bc.gov.nrs.vdyp.model.VdypLayer;
 import ca.bc.gov.nrs.vdyp.model.VdypPolygon;
+import ca.bc.gov.nrs.vdyp.model.VdypSite;
 import ca.bc.gov.nrs.vdyp.model.VolumeVariable;
 import ca.bc.gov.nrs.vdyp.model.projection.ControlVariable;
 import ca.bc.gov.nrs.vdyp.processing_state.Bank;
@@ -900,6 +902,100 @@ class BackProcessingEngineTest {
 			em.replay();
 			engine.calculateCompatibilityVariables(currentYear);
 			em.verify();
+		}
+	}
+
+	@Nested
+	class StorePrimarySiteValues {
+
+		@BeforeEach
+		void setup() {
+			setupMockState();
+		}
+
+		/**
+		 * A primary C species with no site data of its own (from 44 Mapsheet group A polygon 2426191): VHDOM1 takes the
+		 * site index and ages from H, and BACKCAGE must use them.
+		 */
+		VdypPolygon polygon(boolean primaryHasSiteIndex) {
+			return VdypPolygon.build(pb -> {
+				pb.controlMap(rawControlMap);
+				pb.polygonIdentifier("092G046      1022UNK 1996");
+				pb.biogeoclimaticZone("CWH");
+				pb.forestInventoryZone("");
+				pb.percentAvailable(100f);
+				pb.addLayer(lb -> {
+					lb.layerType(LayerType.PRIMARY);
+					lb.addSpecies(sb -> {
+						sb.speciesIndex(4);
+						sb.percentGenus(40);
+						sb.addSite(ib -> {
+							ib.siteCurveNumber(122);
+							if (primaryHasSiteIndex) {
+								ib.siteIndex(12.0f);
+							}
+						});
+					});
+					lb.addSpecies(sb -> {
+						sb.speciesIndex(8);
+						sb.percentGenus(60);
+						sb.addSite(ib -> {
+							ib.siteCurveNumber(99);
+							ib.siteIndex(10.68f);
+							ib.height(26.02f);
+							ib.ageTotal(250f);
+							ib.yearsAtBreastHeight(242.6f);
+							ib.yearsToBreastHeight(7.9f);
+						});
+					});
+					lb.primaryGenus("C");
+					lb.empiricalRelationshipParameterIndex(31);
+				});
+			});
+		}
+
+		VdypSite storeValues(VdypPolygon polygon) {
+			BackLayerProcessingState layerState = em.createMock(BackLayerProcessingState.class);
+			var primaryLayer = polygon.getLayers().get(LayerType.PRIMARY);
+			var bank = new Bank(primaryLayer, polygon.getBiogeoclimaticZone(), x -> true);
+			int primaryIndex = Arrays.asList(bank.speciesNames).indexOf("C");
+
+			// The values VHDOM1 stored in the bank for the primary species
+			bank.siteIndices[primaryIndex] = 10.68f;
+			bank.dominantHeights[primaryIndex] = 25.5f;
+			bank.ageTotals[primaryIndex] = 250f;
+			bank.yearsAtBreastHeight[primaryIndex] = 242.6f;
+			bank.yearsToBreastHeight[primaryIndex] = 7.9f;
+
+			expect(state.getPrimaryLayerProcessingState()).andStubReturn(layerState);
+			expect(state.getCurrentPolygon()).andStubReturn(polygon);
+			expect(layerState.getBank()).andStubReturn(bank);
+			expect(layerState.getPrimarySpeciesIndex()).andStubReturn(primaryIndex);
+
+			em.replay();
+			engine.storePrimarySiteValues();
+			em.verify();
+
+			return primaryLayer.getPrimarySite().orElseThrow();
+		}
+
+		@Test
+		void testFillsMissingValues() {
+			var site = storeValues(polygon(false));
+
+			assertThat(site.getSiteIndex(), present(is(10.68f)));
+			assertThat(site.getHeight(), present(is(25.5f)));
+			assertThat(site.getAgeTotal(), present(is(250f)));
+			assertThat(site.getYearsAtBreastHeight(), present(is(242.6f)));
+			assertThat(site.getYearsToBreastHeight(), present(is(7.9f)));
+		}
+
+		@Test
+		void testKeepsSuppliedValues() {
+			var site = storeValues(polygon(true));
+
+			assertThat(site.getSiteIndex(), present(is(12.0f)));
+			assertThat(site.getAgeTotal(), present(is(250f)));
 		}
 	}
 
