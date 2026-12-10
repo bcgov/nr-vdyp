@@ -26,13 +26,13 @@ public enum BinaryMetadataItem {
 	VERSION_INCR_NUM("binMeta_VERSION_INCR_NUM", "Version (Incr)", c -> c.RESOURCE_VERSION_INCR_NUM,                        false, false, false, false, true),
 	VERSION_INCR_STR("binMeta_VERSION_INCR_STR", "Version (Incr)", BinaryMetadataItem::incrementString,                     false, false, false, false, true),
 	VERSION_BUILD_NUM("binMeta_VERSION_BUILD_NUM", "Version (Build)", c -> c.RESOURCE_VERSION_BUILD_NUM,                    false, false, false, false, true),
-	VERSION_DATE_YYYY_MM_DD("binMeta_VERSION_DATE_YYYY_MM_DD", "Version (Date)", c -> c.RESOURCE_VERSION_DATE_YYYY_MM_DD,   false, false, false, false, true),
-	VERSION_DATE_YYYY_MON_DD("binMeta_VERSION_DATE_YYYY_MON_DD", "Version (Date)", c -> c.RESOURCE_VERSION_DATE_YYYY_MON_DD, false, false, false, true, true),
-	VERSION_DATE_YYYY_MONTH_DD("binMeta_VERSION_DATE_YYYY_MONTH_DD", "Version (Date)", c -> c.RESOURCE_VERSION_DATE_YYYY_MONTH_DD, false, false, false, false, true),
+	VERSION_DATE_YYYY_MM_DD("binMeta_VERSION_DATE_YYYY_MM_DD", Labels.VERSION_DATE, c -> c.RESOURCE_VERSION_DATE_YYYY_MM_DD,   false, false, false, false, true),
+	VERSION_DATE_YYYY_MON_DD("binMeta_VERSION_DATE_YYYY_MON_DD", Labels.VERSION_DATE, c -> c.RESOURCE_VERSION_DATE_YYYY_MON_DD, false, false, false, true, true),
+	VERSION_DATE_YYYY_MONTH_DD("binMeta_VERSION_DATE_YYYY_MONTH_DD", Labels.VERSION_DATE, c -> c.RESOURCE_VERSION_DATE_YYYY_MONTH_DD, false, false, false, false, true),
 	VERSION_DATE_YYYY("binMeta_VERSION_DATE_YYYY", "Version (Year)", c -> c.RESOURCE_VERSION_YYYY,                          false, false, false, false, true),
-	VERSION_DATE_MM("binMeta_VERSION_DATE_MM", "Version (Month)", c -> c.RESOURCE_VERSION_MM,                               false, false, false, false, true),
-	VERSION_DATE_MON("binMeta_VERSION_DATE_MON", "Version (Month)", c -> c.RESOURCE_VERSION_MON,                            false, false, false, false, true),
-	VERSION_DATE_MONTH("binMeta_VERSION_DATE_MONTH", "Version (Month)", c -> c.RESOURCE_VERSION_MONTH,                      false, false, false, false, true),
+	VERSION_DATE_MM("binMeta_VERSION_DATE_MM", Labels.VERSION_MONTH, c -> c.RESOURCE_VERSION_MM,                               false, false, false, false, true),
+	VERSION_DATE_MON("binMeta_VERSION_DATE_MON", Labels.VERSION_MONTH, c -> c.RESOURCE_VERSION_MON,                            false, false, false, false, true),
+	VERSION_DATE_MONTH("binMeta_VERSION_DATE_MONTH", Labels.VERSION_MONTH, c -> c.RESOURCE_VERSION_MONTH,                      false, false, false, false, true),
 	VERSION_DATE_DD("binMeta_VERSION_DATE_DD", "Version (Day)", c -> c.RESOURCE_VERSION_DD,                                 false, false, false, false, true),
 	COPYRIGHT_FULL("binMeta_COPYRIGHT_FULL", "Copyright", c -> c.RESOURCE_COPYRIGHT_FULL,                                   false, false, false, true,  true),
 	COPYRIGHT_YEARS("binMeta_COPYRIGHT_YEARS", "Copyright (Years)", c -> c.RESOURCE_COPYRIGHT_START_YEAR + " - " + c.RESOURCE_COPYRIGHT_END_YEAR, false, false, false, false, true),
@@ -63,6 +63,18 @@ public enum BinaryMetadataItem {
 	private final String humanReadableLabel;
 	private final Function<VdypComponent, String> valueGetter;
 	private final Set<MetadataLevel> loggedAt;
+
+	/**
+	 * Human readable labels that several items share. They are in a nested class because the enum constants above
+	 * cannot refer to a static field of the enum declared after them.
+	 */
+	private static final class Labels {
+		static final String VERSION_DATE = "Version (Date)";
+		static final String VERSION_MONTH = "Version (Month)";
+
+		private Labels() {
+		}
+	}
 
 	BinaryMetadataItem(
 			String enumLabel, String humanReadableLabel, Function<VdypComponent, String> valueGetter, boolean none,
