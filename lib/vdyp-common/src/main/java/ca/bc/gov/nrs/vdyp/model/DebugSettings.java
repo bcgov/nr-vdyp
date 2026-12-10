@@ -149,7 +149,9 @@ public interface DebugSettings {
 		public static UpperBoundsMode fromIndex(int value) {
 			switch (value) {
 			case 0:
-				return logDefault(logger, "upper bounds mode", value, UpperBoundsMode.MODE_2);
+				// UPPERGEN: without an override (NDEBUG(4) = 0) the caller's source is used, and every VDYP7 caller
+				// (EMP106, EMP107, EMP111A, EMP117A) asks for source 1, BATOP and DQTOP by basal area group.
+				return logDefault(logger, "upper bounds mode", value, UpperBoundsMode.MODE_1);
 			case 1:
 				return UpperBoundsMode.MODE_1;
 			case 2:

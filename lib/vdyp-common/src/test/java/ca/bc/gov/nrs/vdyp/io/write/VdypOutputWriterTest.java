@@ -1,6 +1,7 @@
 package ca.bc.gov.nrs.vdyp.io.write;
 
-import static org.hamcrest.Matchers.*;
+import static org.hamcrest.Matchers.emptyString;
+import static org.hamcrest.Matchers.is;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
@@ -225,6 +226,65 @@ class VdypOutputWriterTest {
 		);
 		polyStream.assertContent(emptyString());
 		utilStream.assertContent(emptyString());
+	}
+
+	@Test
+	void testWriteSpeciesSiteForPrimarySpeciesOnly() throws IOException {
+		try (var unit = new VdypOutputWriter(controlMap, fileResolver);) {
+			unit.setWriteSiteForPrimarySpeciesOnly(true);
+
+			var layer = VdypLayer.build(lb -> {
+				lb.polygonIdentifier("082E004    615       1988");
+				lb.layerType(LayerType.PRIMARY);
+
+				lb.primaryGenus("PL");
+				lb.controlMap(controlMap);
+
+				lb.addSpecies(sb -> {
+					sb.speciesGroup("PL");
+					sb.percentGenus(60);
+					sb.volumeGroup(0);
+					sb.decayGroup(0);
+					sb.breakageGroup(0);
+					sb.addSp64Distribution("PL", 100);
+
+					sb.addSite(ib -> {
+						ib.height(15f);
+						ib.siteIndex(14.7f);
+						ib.ageTotal(60f);
+						ib.yearsToBreastHeight(8.5f);
+						ib.yearsAtBreastHeightAuto();
+						ib.siteCurveNumber(0);
+					});
+				});
+				lb.addSpecies(sb -> {
+					sb.speciesGroup("H");
+					sb.percentGenus(40);
+					sb.volumeGroup(0);
+					sb.decayGroup(0);
+					sb.breakageGroup(0);
+					sb.addSp64Distribution("HW", 100);
+
+					sb.addSite(ib -> {
+						ib.height(11.43f);
+						ib.siteIndex(24f);
+						ib.ageTotal(27f);
+						ib.yearsToBreastHeight(6f);
+						ib.yearsAtBreastHeightAuto();
+						ib.siteCurveNumber(99);
+					});
+				});
+			});
+
+			unit.writeSpecies(layer, layer.getSpecies().get("PL"), layer.getPolygonIdentifier());
+			unit.writeSpecies(layer, layer.getSpecies().get("H"), layer.getPolygonIdentifier());
+		}
+		specStream.assertContent(
+				is(
+						"082E004    615       1988 P 12 PL PL 100.0     0.0     0.0     0.0 14.70 15.00  60.0  51.5   8.5 1  0\n"
+								+ "082E004    615       1988 P  8 H  HW 100.0     0.0     0.0     0.0 -9.00 -9.00  -9.0  -9.0  -9.0 0 99\n"
+				)
+		);
 	}
 
 	@Test

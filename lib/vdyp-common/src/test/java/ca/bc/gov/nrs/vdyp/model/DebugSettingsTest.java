@@ -2,7 +2,7 @@ package ca.bc.gov.nrs.vdyp.model;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.util.List;
 
@@ -14,6 +14,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 import ca.bc.gov.nrs.vdyp.application.test.TestDebugSettings;
 import ca.bc.gov.nrs.vdyp.model.DebugSettings.Math77MessagesLevel;
 import ca.bc.gov.nrs.vdyp.model.DebugSettings.SpeciesGroupPreference;
+import ca.bc.gov.nrs.vdyp.model.DebugSettings.UpperBoundsMode;
 import ca.bc.gov.nrs.vdyp.test.TestUtils;
 
 class DebugSettingsTest {
@@ -125,6 +126,21 @@ class DebugSettingsTest {
 	void testGetMath77Messages(int index, Math77MessagesLevel expected) {
 		DebugSettings ds = TestUtils.debugSettingsSingle(TestDebugSettings.class, 5, index);
 		assertThat(ds.getMath77MessagesLevel(), is(expected));
+	}
+
+	static List<Arguments> upperBoundsModes() {
+		// UPPERGEN: 0 selects the caller's source, which is always 1 in VDYP7
+		return List.of(
+				Arguments.of(0, UpperBoundsMode.MODE_1), Arguments.of(1, UpperBoundsMode.MODE_1),
+				Arguments.of(2, UpperBoundsMode.MODE_2)
+		);
+	}
+
+	@ParameterizedTest
+	@MethodSource("upperBoundsModes")
+	void testGetUpperBoundsMode(int index, UpperBoundsMode expected) {
+		DebugSettings ds = TestUtils.debugSettingsSingle(TestDebugSettings.class, 4, index);
+		assertThat(ds.getUpperBoundsMode(), is(expected));
 	}
 
 	@Test

@@ -57,6 +57,7 @@ import ca.bc.gov.nrs.vdyp.ecore.projection.model.Polygon;
 import ca.bc.gov.nrs.vdyp.ecore.projection.model.PolygonMessage;
 import ca.bc.gov.nrs.vdyp.ecore.projection.model.Species;
 import ca.bc.gov.nrs.vdyp.ecore.projection.model.Stand;
+import ca.bc.gov.nrs.vdyp.ecore.projection.model.Vdyp7Constants;
 import ca.bc.gov.nrs.vdyp.ecore.projection.model.enumerations.ProjectionTypeCode;
 import ca.bc.gov.nrs.vdyp.ecore.projection.model.enumerations.ReturnCode;
 import ca.bc.gov.nrs.vdyp.ecore.utils.FileHelper;
@@ -1975,15 +1976,18 @@ class YieldTableTest {
 	}
 
 	@Test
-	void testGetUnprojectedStandYieldsReturnsZeroesWhenStandAgeUnavailable() throws AbstractProjectionRequestException {
+	void testGetUnprojectedStandYieldsReturnsEmptyHeightWhenStandAgeUnavailable()
+			throws AbstractProjectionRequestException {
 
+		// vdyp7intpolystats.c lines 4438 - 4444: without a species age the height can not be computed and is -9, so
+		// the yield table reports it as blank (e.g. a secondary species supplied with a height of 0 and no age).
 		try (var yieldTable = testHelper.buildUnitYieldTable(TEST_PROJECTION_ID)) {
 			var stand = buildStandWithProjectionSiteData(2020, null, SiteIndexEquation.SI_PLI_NIGHGI97, 42.0, 10.0);
 
 			var layerYields = yieldTable.getUnprojectedStandYields(stand.getLayer(), stand, 2020);
 
 			assertThat(layerYields.speciesAge(), is(0.0));
-			assertThat(layerYields.dominantHeight(), is(0.0));
+			assertThat(layerYields.dominantHeight(), is(Vdyp7Constants.EMPTY_DECIMAL));
 		}
 	}
 
@@ -2322,16 +2326,48 @@ class YieldTableTest {
 	}
 
 	@Test
-	void testObtainStandYieldReprojectsPrimaryHeightWhenProjectedHeightMissing() throws Exception {
+	void testObtainStandYieldDoesNotReprojectMissingPrimaryHeightOnFirstRequest() throws Exception {
+
+		// VDYP7 only reprojects a missing height when it reuses the yields of the previous request, e.g. VDYP7 Back
+		// writes no site information for non-primary species, so their height stays missing in back grown years.
+		var stand = buildReprojectionStand(42.0, REPROJECT_CURVE, REPROJECT_SITE_INDEX, REPROJECT_YTBH, 30.0);
+
+		var results = obtainReprojectionStandYields(
+				ProjectionTypeCode.PRIMARY, stand, buildProjectedPolygon(null), new int[] { 42 }
+		);
+
+		assertTrue(results.get(0).bYieldsPredicted());
+		assertThat(results.get(0).dominantHeight(), is(-9.0));
+		assertThat(stand.getLayer().getLastRequestedYield(), is(new Layer.LastRequestedYield("PL", 2020)));
+	}
+
+	@Test
+	void testObtainStandYieldReprojectsMissingPrimaryHeightWhenYieldsAreReused() throws Exception {
 
 		var stand = buildReprojectionStand(42.0, REPROJECT_CURVE, REPROJECT_SITE_INDEX, REPROJECT_YTBH, 30.0);
 
-		var result = obtainReprojectionStandYield(
-				ProjectionTypeCode.PRIMARY, stand, true, true, 42, buildProjectedPolygon(null)
+		var results = obtainReprojectionStandYields(
+				ProjectionTypeCode.PRIMARY, stand, buildProjectedPolygon(null), new int[] { 42, 42 }
 		);
 
-		assertTrue(result.bYieldsPredicted());
-		assertThat(result.dominantHeight(), closeTo(REPROJECT_HEIGHT_AT_42, 0.00001));
+		assertThat(results.get(0).dominantHeight(), is(-9.0));
+		assertTrue(results.get(1).bYieldsPredicted());
+		assertThat(results.get(1).dominantHeight(), closeTo(REPROJECT_HEIGHT_AT_42, 0.00001));
+	}
+
+	@Test
+	void testObtainStandYieldDoesNotReuseYieldsOfAnotherYear() throws Exception {
+
+		var stand = buildReprojectionStand(42.0, REPROJECT_CURVE, REPROJECT_SITE_INDEX, REPROJECT_YTBH, 30.0);
+
+		// Age 41 is calendar year 2019, which has no projected polygon, so no yields are held after the first request
+		// and the second request (2020) obtains fresh yields.
+		var results = obtainReprojectionStandYields(
+				ProjectionTypeCode.PRIMARY, stand, buildProjectedPolygon(null), new int[] { 41, 42 }
+		);
+
+		assertFalse(results.get(0).bYieldsPredicted());
+		assertThat(results.get(1).dominantHeight(), is(-9.0));
 	}
 
 	@Test
@@ -2489,6 +2525,26 @@ class YieldTableTest {
 			ProjectionTypeCode projectionType, Stand stand, boolean layerWasProjected, boolean includeProjectedPolygon,
 			int ageToRequest, VdypPolygon projectedPolygon
 	) throws AbstractProjectionRequestException {
+		return obtainReprojectionStandYields(
+				projectionType, stand, layerWasProjected, includeProjectedPolygon, projectedPolygon,
+				new int[] { ageToRequest }
+		).get(0);
+	}
+
+	private List<LayerYields> obtainReprojectionStandYields(
+			ProjectionTypeCode projectionType, Stand stand, VdypPolygon projectedPolygon, int[] agesToRequest
+	) throws AbstractProjectionRequestException {
+		return obtainReprojectionStandYields(projectionType, stand, true, true, projectedPolygon, agesToRequest);
+	}
+
+	/**
+	 * Requests the yields of <code>stand</code> at each of <code>agesToRequest</code> in turn, with the same row
+	 * context and yield table, as successive requests of one yield table row would.
+	 */
+	private List<LayerYields> obtainReprojectionStandYields(
+			ProjectionTypeCode projectionType, Stand stand, boolean layerWasProjected, boolean includeProjectedPolygon,
+			VdypPolygon projectedPolygon, int[] agesToRequest
+	) throws AbstractProjectionRequestException {
 
 		var parameters = testHelper.addSelectedOptions(new Parameters().ageStart(0).ageEnd(100));
 		var context = new ProjectionContext(ProjectionRequestKind.HCSV, TEST_PROJECTION_ID, parameters, false);
@@ -2507,7 +2563,11 @@ class YieldTableTest {
 		Map<Integer, VdypPolygon> projections = includeProjectedPolygon ? Map.of(2020, projectedPolygon) : Map.of();
 
 		try (var yieldTable = YieldTable.of(context)) {
-			return yieldTable.obtainStandYield(rowContext, projections, layer, stand, ageToRequest);
+			var results = new ArrayList<LayerYields>();
+			for (int ageToRequest : agesToRequest) {
+				results.add(yieldTable.obtainStandYield(rowContext, projections, layer, stand, ageToRequest));
+			}
+			return results;
 		}
 	}
 
