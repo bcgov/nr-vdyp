@@ -261,107 +261,25 @@ VDYP8Run <- function(polyFile,
     httr2::req_headers(`X-API-KEY` = apiKey) |>
     httr2::req_error(is_error = function(resp) FALSE)
 
-  # The backend accepts a limited number of polygons in one request, so the
-  # polygons are sent in chunks of at most chunkSize polygons, one chunk after
-  # another. A chunk holds the layer rows of its polygons.
-  numberOfPolygons <- nrow(polyFile)
-  chunkStarts <- seq(1, numberOfPolygons, by = chunkSize)
-  numberOfChunks <- length(chunkStarts)
-  yieldTables <- list()
-  tableNumOffset <- 0L
-  errorReport <- character()
-  logReport <- character()
-  vdyp7log <- NULL
-  processNumberOfFeature <- 0
-  completedPolygons <- 0
-
-  for(chunkIndex in seq_len(numberOfChunks)){
-    chunkRows <- chunkStarts[chunkIndex]:min(chunkStarts[chunkIndex] + chunkSize - 1, numberOfPolygons)
-    chunkPoly <- polyFile[chunkRows]
-    chunkLayerRows <- which(layerIds %in% polyIds[chunkRows])
-    chunkLayer <- layerFile[chunkLayerRows]
-    # An empty input is never sent.
-    if(nrow(chunkPoly) == 0 || nrow(chunkLayer) == 0){
-      next
-    }
-
-    chunkPath <- file.path(temppath, paste0("chunk", chunkIndex))
-    dir.create(chunkPath)
-    polyFileLocation <- file.path(chunkPath, "polyfile.csv")
-    layerFileLocation <- file.path(chunkPath, "layerfile.csv")
-    write.table(chunkPoly,
-                file = polyFileLocation,
-                row.names = FALSE, sep = ",", na = "")
-    write.table(chunkLayer,
-                file = layerFileLocation,
-                row.names = FALSE, sep = ",", na = "")
-
-    chunkRequest <- baseRequest |>
-      httr2::req_body_multipart(
-        # JSON part
-        `Projection Parameters` = curl::form_data(
-          json,
-          type = "application/json"
-        ),
-        # Two CSV files
-        `HCSV-Polygon` = curl::form_file(polyFileLocation, type = "text/csv"),
-        `HCSV-Layers`  = curl::form_file(layerFileLocation,  type = "text/csv")
-      )
-    outcome <- performChunkRequest(chunkRequest, requestTimeout)
-    if(!inherits(outcome, "httr2_response")){
-      stop(sprintf(paste0("VDYP8 request for chunk %d of %d (FEATURE_ID %s to %s) failed after %d attempt(s): %s. ",
-                          "%d of %d polygons completed before the failure."),
-                   chunkIndex, numberOfChunks,
-                   as.character(chunkPoly$FEATURE_ID[1]),
-                   as.character(chunkPoly$FEATURE_ID[nrow(chunkPoly)]),
-                   outcome$attempts, outcome$problem,
-                   completedPolygons, numberOfPolygons),
-           call. = FALSE)
-    }
-
-    # Write the raw ZIP body to the chunk folder and unzip it there
-    zip_path <- file.path(chunkPath, "vdyp8results.zip")
-    writeBin(httr2::resp_body_raw(outcome), zip_path)
-    unzip(zip_path, exdir = chunkPath)
-
-    # A chunk in which no polygon succeeded returns no yield table.
-    yield_path <- file.path(chunkPath, paste0("YieldTable.", yieldtableformat))
-    if(file.exists(yield_path)){
-      yieldTable <- read.table(yield_path,
-                               sep = ",", header = TRUE,
-                               stringsAsFactors = FALSE)
-
-      #TODO this is problematic... We may have to implement a different output type to support it. IF we were to implement the Biomass AND Volume instead that may be perferable
-      if(projBiomass | logFile){
-        yieldTable_all <- extractBYTable(rawYieldTable = yieldTable,
-                                         volIncluded = projVolume,
-                                         biomIncluded = projBiomass)
-        yieldTable <- yieldTable_all$yieldTable
-      }
-      # Each response numbers its tables from 1; continue the numbering in chunk order.
-      if("TABLE_NUM" %in% names(yieldTable) && nrow(yieldTable) > 0){
-        yieldTable$TABLE_NUM <- yieldTable$TABLE_NUM + tableNumOffset
-        tableNumOffset <- max(yieldTable$TABLE_NUM)
-      }
-      yieldTables[[length(yieldTables) + 1]] <- yieldTable
-    }
-
-    chunkErrorReport <- readLines(file.path(chunkPath, "ErrorLog.txt"),
-                                  warn = FALSE)
-    chunkLogReport <- readLines(file.path(chunkPath, "ProgressLog.txt"),
-                                warn = FALSE)
-    errorReport <- c(errorReport, chunkErrorReport)
-    logReport <- c(logReport, chunkLogReport)
-    if (logFile){
-      vdyp7log <- c(vdyp7log, readLines(file.path(chunkPath, "DebugLog.txt"),
-                                        warn = FALSE))
-    }
-    chunkProcessed <- chunkLogReport[grep("Polygons Processed:", chunkLogReport)]
-    chunkProcessed <- as.numeric(unlist(strsplit(chunkProcessed, ":"))[2])
-    processNumberOfFeature <- processNumberOfFeature + chunkProcessed
-    completedPolygons <- completedPolygons + nrow(chunkPoly)
-  }
-  yieldTable <- data.table::rbindlist(yieldTables, use.names = TRUE, fill = TRUE)
+  projection <- projectInChunks(polyFile = polyFile,
+                                polyIds = polyIds,
+                                layerFile = layerFile,
+                                layerIds = layerIds,
+                                chunkSize = chunkSize,
+                                baseRequest = baseRequest,
+                                json = json,
+                                requestTimeout = requestTimeout,
+                                temppath = temppath,
+                                yieldtableformat = yieldtableformat,
+                                projVolume = projVolume,
+                                projBiomass = projBiomass,
+                                logFile = logFile)
+  yieldTable <- projection$yieldTable
+  errorReport <- projection$errorReport
+  logReport <- projection$logReport
+  vdyp7log <- projection$vdyp7log
+  processNumberOfFeature <- projection$processNumberOfFeature
+  numberOfChunks <- projection$numberOfChunks
 
   processNumberOfFeature_line <- paste0(processNumberOfFeature,
                                         " (", round(100*processNumberOfFeature/totalNumberOfFeature, 1), "%)")
@@ -475,6 +393,146 @@ VDYP8Run <- function(polyFile,
                                 "polyFile" = polyFile,
                                 "layerFile" = layerFile,
                                 "tempDir" = temppath)))
+}
+
+# Projects the sorted polygons in chunks of at most chunkSize polygons, one
+# chunk after another, because the backend accepts a limited number of polygons
+# in one request. A chunk holds the layer rows of its polygons; a chunk with no
+# polygon or layer rows is skipped, so an empty input is never sent. Stops at
+# the first chunk that fails. Returns the results of all chunks combined.
+projectInChunks <- function(polyFile, polyIds, layerFile, layerIds, chunkSize,
+                            baseRequest, json, requestTimeout, temppath,
+                            yieldtableformat, projVolume, projBiomass, logFile){
+  numberOfPolygons <- nrow(polyFile)
+  chunkStarts <- seq(1, numberOfPolygons, by = chunkSize)
+  numberOfChunks <- length(chunkStarts)
+  yieldTables <- list()
+  tableNumOffset <- 0L
+  errorReport <- character()
+  logReport <- character()
+  vdyp7log <- NULL
+  processNumberOfFeature <- 0
+  completedPolygons <- 0
+
+  for(chunkIndex in seq_len(numberOfChunks)){
+    chunkRows <- chunkStarts[chunkIndex]:min(chunkStarts[chunkIndex] + chunkSize - 1, numberOfPolygons)
+    chunkPoly <- polyFile[chunkRows]
+    chunkLayer <- layerFile[which(layerIds %in% polyIds[chunkRows])]
+    if(nrow(chunkPoly) == 0 || nrow(chunkLayer) == 0){
+      next
+    }
+
+    chunkPath <- file.path(temppath, paste0("chunk", chunkIndex))
+    outcome <- sendChunk(chunkPoly, chunkLayer, chunkPath, baseRequest, json, requestTimeout)
+    if(!inherits(outcome, "httr2_response")){
+      stop(sprintf(paste0("VDYP8 request for chunk %d of %d (FEATURE_ID %s to %s) failed after %d attempt(s): %s. ",
+                          "%d of %d polygons completed before the failure."),
+                   chunkIndex, numberOfChunks,
+                   as.character(chunkPoly$FEATURE_ID[1]),
+                   as.character(chunkPoly$FEATURE_ID[nrow(chunkPoly)]),
+                   outcome$attempts, outcome$problem,
+                   completedPolygons, numberOfPolygons),
+           call. = FALSE)
+    }
+
+    chunkResults <- readChunkResults(outcome, chunkPath, yieldtableformat,
+                                     projVolume, projBiomass, logFile)
+    yieldTable <- chunkResults$yieldTable
+    if(!is.null(yieldTable)){
+      # Each response numbers its tables from 1; continue the numbering in chunk order.
+      if("TABLE_NUM" %in% names(yieldTable) && nrow(yieldTable) > 0){
+        yieldTable$TABLE_NUM <- yieldTable$TABLE_NUM + tableNumOffset
+        tableNumOffset <- max(yieldTable$TABLE_NUM)
+      }
+      yieldTables[[length(yieldTables) + 1]] <- yieldTable
+    }
+    errorReport <- c(errorReport, chunkResults$errorReport)
+    logReport <- c(logReport, chunkResults$logReport)
+    vdyp7log <- c(vdyp7log, chunkResults$vdyp7log)
+    processNumberOfFeature <- processNumberOfFeature + chunkResults$processNumberOfFeature
+    completedPolygons <- completedPolygons + nrow(chunkPoly)
+  }
+
+  list(yieldTable = data.table::rbindlist(yieldTables, use.names = TRUE, fill = TRUE),
+       errorReport = errorReport,
+       logReport = logReport,
+       vdyp7log = vdyp7log,
+       processNumberOfFeature = processNumberOfFeature,
+       numberOfChunks = numberOfChunks)
+}
+
+# Writes the polygon and layer rows of one chunk to chunkPath and sends them,
+# with the projection parameters, to VDYP8. Returns the outcome of
+# performChunkRequest.
+sendChunk <- function(chunkPoly, chunkLayer, chunkPath, baseRequest, json, requestTimeout){
+  dir.create(chunkPath)
+  polyFileLocation <- file.path(chunkPath, "polyfile.csv")
+  layerFileLocation <- file.path(chunkPath, "layerfile.csv")
+  write.table(chunkPoly,
+              file = polyFileLocation,
+              row.names = FALSE, sep = ",", na = "")
+  write.table(chunkLayer,
+              file = layerFileLocation,
+              row.names = FALSE, sep = ",", na = "")
+
+  chunkRequest <- baseRequest |>
+    httr2::req_body_multipart(
+      # JSON part
+      `Projection Parameters` = curl::form_data(
+        json,
+        type = "application/json"
+      ),
+      # Two CSV files
+      `HCSV-Polygon` = curl::form_file(polyFileLocation, type = "text/csv"),
+      `HCSV-Layers`  = curl::form_file(layerFileLocation,  type = "text/csv")
+    )
+  performChunkRequest(chunkRequest, requestTimeout)
+}
+
+# Unzips the response of one chunk into chunkPath and reads its yield table,
+# error log, progress log and, when logFile is TRUE, debug log. yieldTable is
+# NULL when the response holds no yield table, which happens when none of the
+# chunk's polygons succeeded.
+readChunkResults <- function(resp, chunkPath, yieldtableformat,
+                             projVolume, projBiomass, logFile){
+  zip_path <- file.path(chunkPath, "vdyp8results.zip")
+  writeBin(httr2::resp_body_raw(resp), zip_path)
+  unzip(zip_path, exdir = chunkPath)
+
+  yieldTable <- NULL
+  yield_path <- file.path(chunkPath, paste0("YieldTable.", yieldtableformat))
+  if(file.exists(yield_path)){
+    yieldTable <- read.table(yield_path,
+                             sep = ",", header = TRUE,
+                             stringsAsFactors = FALSE)
+
+    #TODO this is problematic... We may have to implement a different output type to support it. IF we were to implement the Biomass AND Volume instead that may be perferable
+    if(projBiomass | logFile){
+      yieldTable_all <- extractBYTable(rawYieldTable = yieldTable,
+                                       volIncluded = projVolume,
+                                       biomIncluded = projBiomass)
+      yieldTable <- yieldTable_all$yieldTable
+    }
+  }
+
+  errorReport <- readLines(file.path(chunkPath, "ErrorLog.txt"),
+                           warn = FALSE)
+  logReport <- readLines(file.path(chunkPath, "ProgressLog.txt"),
+                         warn = FALSE)
+  if (logFile){
+    vdyp7log <- readLines(file.path(chunkPath, "DebugLog.txt"),
+                          warn = FALSE)
+  } else {
+    vdyp7log <- NULL
+  }
+  processNumberOfFeature <- logReport[grep("Polygons Processed:", logReport)]
+  processNumberOfFeature <- as.numeric(unlist(strsplit(processNumberOfFeature, ":"))[2])
+
+  list(yieldTable = yieldTable,
+       errorReport = errorReport,
+       logReport = logReport,
+       vdyp7log = vdyp7log,
+       processNumberOfFeature = processNumberOfFeature)
 }
 
 # Returns FEATURE_ID as numbers. Stops, naming the values, when any of them is
