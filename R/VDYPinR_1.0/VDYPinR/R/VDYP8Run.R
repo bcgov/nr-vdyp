@@ -43,6 +43,8 @@
 #' @param projBiomass logical, whether allow the output include biomass. Default is \code{FALSE}.
 #' @param logFile logical, whether output meta data. Default is \code{FALSE}.
 #' @param saveIntermediate logical, whether output the intermediate files from VDYP projection Default is \code{FALSE}.
+#' @param chunkSize integer, The most polygons sent to VDYP8 in one request. Default is \code{300}.
+#' @param requestTimeout numeric, The timeout in seconds for each request. Default is \code{120}.
 #'
 #' @return a list that contains
 #'         1) simulated stand yield table (equivalent to \code{-o} in VDYP7 console);
@@ -107,7 +109,13 @@ VDYP8Run <- function(polyFile,
                      projVolume = TRUE,
                      projBiomass = FALSE,
                      logFile = FALSE,
-                     saveIntermediate = FALSE){
+                     saveIntermediate = FALSE,
+                     chunkSize = 300,
+                     requestTimeout = 120){
+  # VDYP-1515 stub: chunked requests are not implemented yet.
+  if(!missing(chunkSize) || !missing(requestTimeout)){
+    stop("Not implemented")
+  }
   if(projByLayer == FALSE){
     stop("projByLayer must be TRUE, otherwise no yield table will be produced.")
   }
@@ -402,4 +410,10 @@ VDYP8Run <- function(polyFile,
                                 "polyFile" = polyFile,
                                 "layerFile" = layerFile,
                                 "tempDir" = temppath)))
+}
+
+# Waits between attempts of a chunk request (VDYP-1515). Tests replace it with
+# testthat::local_mocked_bindings().
+backoffWait <- function(seconds){
+  stop("Not implemented")
 }
