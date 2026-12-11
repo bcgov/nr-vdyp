@@ -111,8 +111,6 @@ public class ProjectionContext {
 
 		this.validatedParams = ProjectionRequestParametersValidator.validate(params, this.getRequestKind());
 
-		applyVDYP7Limits();
-
 		buildProjectionExecutionStructure();
 	}
 
@@ -166,13 +164,6 @@ public class ProjectionContext {
 					e.getMessage() != null ? ": " + e.getMessage() : ""
 			);
 		}
-	}
-
-	/**
-	 * This method replicates the logic in VDYP7CORE_RunVDYPModel
-	 */
-	private void applyVDYP7Limits() {
-		// TODO
 	}
 
 	private void buildProjectionExecutionStructure() throws PolygonExecutionException {
