@@ -12,7 +12,9 @@ COPY --chown=quarkus:quarkus ./buildtools ./buildtools
 COPY ./pom.xml ./pom.xml
 RUN chmod +x buildtools/mvnw && chmod +x ${CONTEXT}/mvnw && ./buildtools/mvnw clean install -N --batch-mode
 RUN cd buildtools && ./mvnw clean install --batch-mode -DskipTests && cd ..
-RUN cd lib && ./mvnw clean install --batch-mode -DskipTests && cd ..
+# CI run number, written into each lib module's metadata (VERSION_BUILD). Declared here so the layers above stay cached.
+ARG BUILD_NUMBER=0
+RUN cd lib && ./mvnw clean install --batch-mode -DskipTests -Dvdyp.build.number=${BUILD_NUMBER} && cd ..
 RUN cd ${CONTEXT} && ./mvnw clean package --batch-mode -DskipTests -Pnative
 
 # "A base image to run Quarkus native application using UBI Micro"

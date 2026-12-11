@@ -53,7 +53,7 @@ class ApplicationMetadataTest {
 				lines,
 				contains(
 						"   vdyp-common Metadata:",
-						"      " + " ".repeat(16) + "Version (Short): " + vdypComponent.RESOURCE_SHORT_VERSION
+						"      " + " ".repeat(9) + "Version (Dot Notation): " + vdypComponent.RESOURCE_VERSION_DOT
 				)
 		);
 	}
@@ -68,7 +68,7 @@ class ApplicationMetadataTest {
 		var lines = ApplicationMetadata.lines(MetadataLevel.VERSION, 2, List.of(component));
 
 		assertThat(lines.get(0), is("     vdyp-common Metadata:"));
-		assertThat(lines.get(1).indexOf("Version (Short)"), is(2 + 6 + 16));
+		assertThat(lines.get(1).indexOf("Version (Dot Notation)"), is(2 + 6 + 9));
 	}
 
 	@Test

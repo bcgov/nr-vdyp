@@ -25,8 +25,8 @@ class BinaryMetadataItemTest {
 	}
 
 	@Test
-	void testVersionLogsShortVersionOnly() {
-		assertThat(loggedAt(MetadataLevel.VERSION), contains(BinaryMetadataItem.VERSION_SHORT));
+	void testVersionLogsDotNotationVersionOnly() {
+		assertThat(loggedAt(MetadataLevel.VERSION), contains(BinaryMetadataItem.VERSION_DOT_NOTATION));
 	}
 
 	@Test

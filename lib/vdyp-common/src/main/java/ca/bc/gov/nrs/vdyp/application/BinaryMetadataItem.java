@@ -8,7 +8,8 @@ import java.util.function.Function;
 /**
  * The items of compile time metadata a component can report. Equivalent of the VDYP7 enumeration
  * 'IntEnumBinaryMetaData' in binary_metadata.h, with the levels at which each item is logged from 'metadataToLog' in
- * console_metadata.c. The labels are this implementation's own; they are not the VDYP7 labels.
+ * console_metadata.c. The labels are this implementation's own; they are not the VDYP7 labels. One level differs from
+ * VDYP7: the VERSION level logs the dot notation version (for example 1.3.0.0) instead of the short version.
  * <p>
  * The order of the constants matches the VDYP7 enumeration, which is the order in which the items are logged.
  */
@@ -17,10 +18,10 @@ public enum BinaryMetadataItem {
 	//                                                                                                                NONE   VERSION MIN_ID MAIN  ALL
 	BINARY_NAME("Binary Name", c -> c.RESOURCE_BINARY_NAME,                                                             true,  false, true,  true,  true),
 	BINARY_TYPE("Binary Type", c -> c.RESOURCE_BINARY_TYPE,                                                             false, false, true,  true,  true),
-	VERSION_DOT_NOTATION("Version (Dot Notation)", c -> c.RESOURCE_VERSION_DOT,                                         false, false, true,  true,  true),
+	VERSION_DOT_NOTATION("Version (Dot Notation)", c -> c.RESOURCE_VERSION_DOT,                                         false, true,  true,  true,  true),
 	VERSION_CSV_NOTATION("Version (CSV Notation)", c -> c.RESOURCE_VERSION_CSV,                                         false, false, false, false, true),
 	VERSION_FULL("Version (Full)", c -> c.RESOURCE_FULL_VERSION,                                                        false, false, true,  true,  true),
-	VERSION_SHORT("Version (Short)", c -> c.RESOURCE_SHORT_VERSION,                                                     false, true,  false, false, true),
+	VERSION_SHORT("Version (Short)", c -> c.RESOURCE_SHORT_VERSION,                                                     false, false, false, false, true),
 	VERSION_MAJOR_NUM("Version (Major)", c -> c.RESOURCE_VERSION_MAJOR_NUM,                                             false, false, false, false, true),
 	VERSION_MINOR_NUM("Version (Minor)", c -> c.RESOURCE_VERSION_MINOR_NUM,                                             false, false, false, false, true),
 	VERSION_INCR_NUM("Version (Incr)", c -> c.RESOURCE_VERSION_INCR_NUM,                                                false, false, false, false, true),

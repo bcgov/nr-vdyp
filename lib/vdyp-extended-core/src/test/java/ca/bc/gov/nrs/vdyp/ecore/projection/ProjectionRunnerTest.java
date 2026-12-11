@@ -344,8 +344,8 @@ public class ProjectionRunnerTest {
 					assertThat(
 							debugContents,
 							containsString(
-									"Version (Short): " + ApplicationMetadata.defaultComponents().get(0)
-											.component().RESOURCE_SHORT_VERSION
+									"Version (Dot Notation): " + ApplicationMetadata.defaultComponents().get(0)
+											.component().RESOURCE_VERSION_DOT
 							)
 					);
 				}
