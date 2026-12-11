@@ -463,6 +463,56 @@ public class PolygonProjectionRunnerTest {
 		}
 	}
 
+	/**
+	 * VDYP7CORE_RunVDYPModel limits Forward to 400 years beyond the measurement year and reports the truncation as a
+	 * warning when Forward otherwise succeeds.
+	 */
+	@Test
+	void testForwardTruncationMessage() throws Exception {
+		layer = new Layer.Builder().layerId("1").polygon(polygon).doSuppressPerHAYields(false).crownClosure((short) 20)
+				.vdyp7LayerCode(ProjectionTypeCode.PRIMARY).estimatedSiteIndexSpecies("PL").estimatedSiteIndex(20.0)
+				.build();
+		polygon.getLayers().put("1", layer);
+		addStand("PL", 100.0, 80.0, 25.0);
+		// Stand age 80 in 2024; age 600 is 520 years after the measurement year.
+		params.ageStart(80).ageEnd(600);
+		var context = new ProjectionContext(ProjectionRequestKind.HCSV, "TEST", params, false);
+		layer.setAssignedProjectionType(ProjectionTypeCode.PRIMARY);
+		polygon.doCompleteDefinition(context);
+		ComponentRunner runner = EasyMock.createMock(ComponentRunner.class);
+		var realRunner = new RealComponentRunner();
+		runner.runFipStart(same(polygon), same(ProjectionTypeCode.PRIMARY), EasyMock.anyObject());
+		EasyMock.expectLastCall().andAnswer(() -> {
+			realRunner.runFipStart(polygon, ProjectionTypeCode.PRIMARY, EasyMock.getCurrentArgument(2));
+			return null;
+		});
+		runner.runAdjust(same(polygon), same(ProjectionTypeCode.PRIMARY), EasyMock.anyObject());
+		EasyMock.expectLastCall().andAnswer(() -> {
+			realRunner.runAdjust(polygon, ProjectionTypeCode.PRIMARY, EasyMock.getCurrentArgument(2));
+			return null;
+		});
+		runner.runForward(same(polygon), same(ProjectionTypeCode.PRIMARY), EasyMock.anyObject());
+		EasyMock.expectLastCall().andAnswer(() -> {
+			PolygonProjectionState state = EasyMock.getCurrentArgument(2);
+			state.setProcessingResults(ProjectionStageCode.Forward, ProjectionTypeCode.PRIMARY, Optional.empty());
+			return null;
+		});
+		runner.generateYieldTables(same(context), same(polygon), EasyMock.anyObject());
+		EasyMock.replay(runner);
+		PolygonProjectionRunner.of(polygon, context, runner).project();
+		EasyMock.verify(runner);
+		var messages = polygon.getMessages().stream()
+				.filter(m -> m.getKind() == PolygonMessageKind.CANNOT_PROJECT_BEYOND_MAX).toList();
+		assertThat(messages.size(), is(1));
+		var message = messages.get(0);
+		assertThat(message.getLayer(), sameInstance(layer));
+		assertThat(message.getSeverity(), is(MessageSeverityCode.WARNING));
+		assertThat(
+				message.getReportMessageText(),
+				is("WARN: Unable to Project Stand forward beyond \"400\" years from stand reference age.")
+		);
+	}
+
 	@ParameterizedTest
 	@CsvSource({ "6.1, 1.3, true", "6.0, 1.3, false", "6.1, 1.31, false" })
 	void testSecondarySpeciesSuppressionMessage(double leadingHeight, double secondaryHeight, boolean suppressed)

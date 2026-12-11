@@ -1,5 +1,7 @@
 package ca.bc.gov.nrs.vdyp.ecore.projection.model;
 
+import ca.bc.gov.nrs.vdyp.model.CommonConstants;
+
 public class Vdyp7Constants {
 
 	public static final String FIP_START_CONTROL_FILE_NAME = "FIPSTART.CTR";
@@ -35,6 +37,12 @@ public class Vdyp7Constants {
 
 	public static final double MIN_SPECIES_AGE = 0.0;
 	public static final double MAX_SPECIES_AGE = 2000.0;
+
+	/**
+	 * vdyp7loaddataresults_types.fi: maximumYearsToGrow. Forward enforces the same limit itself, through
+	 * CommonConstants.MAX_YEARS_BEYOND_REFERENCE_AGE.
+	 */
+	public static final int MAX_YEARS_TO_GROW = CommonConstants.MAX_YEARS_BEYOND_REFERENCE_AGE;
 
 	public static final int MAX_NUM_LAYERS_PER_POLYGON = 9;
 	public static final int MAX_NUM_SPECIES_PER_LAYER = 6;

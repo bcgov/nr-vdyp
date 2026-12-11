@@ -763,10 +763,17 @@ public class PolygonProjectionRunner {
 
 			var standAge = leadingSp0.getSpeciesGroup().getTotalAge();
 
-			int startYear = adjustMeasurementYearAsNecessary(
+			// The requested years are kept for messages, as VDYP7 reports those.
+			int requestedStartYear = adjustMeasurementYearAsNecessary(
 					measurementYear, state.getStartAge(projectionType), standAge
 			);
-			int endYear = adjustMeasurementYearAsNecessary(measurementYear, state.getEndAge(projectionType), standAge);
+			int requestedEndYear = adjustMeasurementYearAsNecessary(
+					measurementYear, state.getEndAge(projectionType), standAge
+			);
+
+			var limitedYears = limitProjectionYears(requestedStartYear, requestedEndYear);
+			int startYear = limitedYears.startYear();
+			int endYear = limitedYears.endYear();
 
 			// If the year range includes measurement year use Forward to get the results Forward VDYP7 had a bunch of
 			// logic in storing and loading results, but by and large this will result in simply always using Forward
@@ -778,6 +785,14 @@ public class PolygonProjectionRunner {
 				// vdyp7vdypmodel.for lines 278 - 282
 				doAllowForward = true;
 				yearsToGrowForward = 1;
+			}
+
+			// vdyp7vdypmodel.for lines 276 - 280: forward growth is limited to maximumYearsToGrow. VDYP7 applies this
+			// before the check above, which cannot change the outcome as that check needs no forward growth.
+			boolean truncateForwardProjection = false;
+			if (yearsToGrowForward > Vdyp7Constants.MAX_YEARS_TO_GROW) {
+				yearsToGrowForward = Vdyp7Constants.MAX_YEARS_TO_GROW;
+				truncateForwardProjection = true;
 			}
 
 			int projectionStartYear = measurementYear - yearsToGrowBack;
@@ -801,19 +816,33 @@ public class PolygonProjectionRunner {
 
 					componentRunner.runForward(polygon, projectionType, state);
 
-					handleProjection(ProjectionStageCode.Forward, projectionType, layer, startYear, endYear, ex -> {
-						if (ex instanceof ProjectMaxBeyondReferenceException) {
-							polygon.addMessage(
-									builder -> builder.layer(layer).details(
-											ReturnCode.SUCCESS, MessageSeverityCode.WARNING,
-											PolygonMessageKind.CANNOT_PROJECT_BEYOND_MAX,
-											CommonConstants.MAX_YEARS_BEYOND_REFERENCE_AGE
-									)
-							);
-							return true;
-						}
-						return false;
-					});
+					handleProjection(
+							ProjectionStageCode.Forward, projectionType, layer, requestedStartYear, requestedEndYear,
+							ex -> {
+								if (ex instanceof ProjectMaxBeyondReferenceException) {
+									polygon.addMessage(
+											builder -> builder.layer(layer).details(
+													ReturnCode.SUCCESS, MessageSeverityCode.WARNING,
+													PolygonMessageKind.CANNOT_PROJECT_BEYOND_MAX,
+													CommonConstants.MAX_YEARS_BEYOND_REFERENCE_AGE
+											)
+									);
+									return true;
+								}
+								return false;
+							}
+					);
+
+					// vdyp7vdypmodel.for lines 420 - 422; reported by vdyp7intperform.c
+					if (truncateForwardProjection
+							&& state.getProcessingResults(ProjectionStageCode.Forward, projectionType).isEmpty()) {
+						polygon.addMessage(
+								builder -> builder.layer(layer).details(
+										ReturnCode.SUCCESS, MessageSeverityCode.WARNING,
+										PolygonMessageKind.CANNOT_PROJECT_BEYOND_MAX, Vdyp7Constants.MAX_YEARS_TO_GROW
+								)
+						);
+					}
 
 					logger.debug(
 							"{}: performed Forward; result: {}", layer,
@@ -837,7 +866,9 @@ public class PolygonProjectionRunner {
 
 					componentRunner.runBack(polygon, projectionType, state);
 
-					handleProjection(ProjectionStageCode.Back, projectionType, layer, startYear, endYear);
+					handleProjection(
+							ProjectionStageCode.Back, projectionType, layer, requestedStartYear, requestedEndYear
+					);
 
 					logger.debug(
 							"{}: performed Back; result: {}", layer,
@@ -1022,6 +1053,49 @@ public class PolygonProjectionRunner {
 		logger.debug("{}: ending age of yield table has been determined to be {}", polygon, calculatedAge);
 
 		return calculatedAge;
+	}
+
+	/**
+	 * A range of projection years after the VDYP7 limits on calendar years are applied.
+	 *
+	 * @param startYear the first year, no earlier than {@link Vdyp7Constants#MIN_PROJECTION_YEAR}
+	 * @param endYear   the last year, no earlier than <code>startYear</code>
+	 */
+	record ProjectionYears(int startYear, int endYear) {
+	}
+
+	/**
+	 * Apply the calendar year limits of VDYP7CORE_RunVDYPModel (vdyp7vdypmodel.for lines 227 - 233): years at or before
+	 * 1500 are treated as 1500, and a start year later than the end year is swapped with it.
+	 * <p>
+	 * The rest of VDYP7CORE_RunVDYPModel is ported in {@link #performProjection()}, with these differences:
+	 * <ul>
+	 * <li>When the requested range ends on the measurement year, VDYP7 does not run Forward and takes that year from
+	 * Back. Here Forward runs for 0 years, because Forward results take precedence for that year (see
+	 * <code>ProjectionResultsBuilder</code>).</li>
+	 * <li>VDYP7 stores the stand age at the start of the results array (<code>startAge</code>, after limiting a
+	 * negative stand age to 1). Nothing in VDYP8 reads that value, so it is not computed.</li>
+	 * </ul>
+	 *
+	 * @param startYear the first requested year
+	 * @param endYear   the last requested year
+	 * @return the limited range
+	 */
+	static ProjectionYears limitProjectionYears(int startYear, int endYear) {
+
+		if (startYear <= Vdyp7Constants.MIN_PROJECTION_YEAR) {
+			startYear = Vdyp7Constants.MIN_PROJECTION_YEAR;
+		}
+		if (endYear <= Vdyp7Constants.MIN_PROJECTION_YEAR) {
+			endYear = Vdyp7Constants.MIN_PROJECTION_YEAR;
+		}
+		if (startYear > endYear) {
+			int swap = startYear;
+			startYear = endYear;
+			endYear = swap;
+		}
+
+		return new ProjectionYears(startYear, endYear);
 	}
 
 	private int adjustMeasurementYearAsNecessary(int year, double suppliedAge, double standAge) {
