@@ -337,6 +337,17 @@ public class ProjectionRunnerTest {
 				try (InputStream debug = runner.getDebugStream()) {
 					String debugContents = new String(debug.readAllBytes());
 					assertThat(debugContents, containsString("doEnableDebugLogging"));
+					// Port of VDYP7 Console_LogMetadata: each module's heading and its version from the build.
+					for (var component : ApplicationMetadata.defaultComponents()) {
+						assertThat(debugContents, containsString("   " + component.name() + " Metadata:"));
+					}
+					assertThat(
+							debugContents,
+							containsString(
+									"Version (Short): " + ApplicationMetadata.defaultComponents().get(0)
+											.component().RESOURCE_SHORT_VERSION
+							)
+					);
 				}
 			}
 		}

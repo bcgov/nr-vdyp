@@ -3,11 +3,13 @@ package ca.bc.gov.nrs.vdyp.application;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsInAnyOrder;
+import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.notNullValue;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 
@@ -65,15 +67,20 @@ class BinaryMetadataItemTest {
 
 	@Test
 	void testMaxLabelLength() {
-		// binMeta_VERSION_DATE_YYYY_MONTH_DD and "Version Control System"
-		assertThat(BinaryMetadataItem.maxLabelLength(false), is(34));
-		assertThat(BinaryMetadataItem.maxLabelLength(true), is(22));
+		// "Version Date (YYYY-Month-DD)"
+		assertThat(BinaryMetadataItem.maxLabelLength(), is(28));
 	}
 
 	@Test
 	void testLabels() {
-		assertThat(BinaryMetadataItem.VERSION_SHORT.getLabel(false), is("binMeta_VERSION_SHORT"));
-		assertThat(BinaryMetadataItem.VERSION_SHORT.getLabel(true), is("Version (Short)"));
+		assertThat(BinaryMetadataItem.VERSION_SHORT.getLabel(), is("Version (Short)"));
+	}
+
+	@Test
+	void testLabelsAreUnique() {
+		// Each line logged at the ALL level can be told apart by its label.
+		var labels = Arrays.stream(BinaryMetadataItem.values()).map(BinaryMetadataItem::getLabel).toList();
+		assertThat(Set.copyOf(labels), hasSize(labels.size()));
 	}
 
 	@Test

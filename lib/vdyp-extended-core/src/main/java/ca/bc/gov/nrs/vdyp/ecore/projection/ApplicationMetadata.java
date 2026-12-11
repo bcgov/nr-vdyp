@@ -95,9 +95,9 @@ public final class ApplicationMetadata {
 	}
 
 	/**
-	 * Build the lines that VDYP7 'Console_LogMetadata' logs, using the layout of 'DynLog_DumpMetadata' with the
-	 * non-human-readable labels: a heading indented 3 spaces for each component logged at the level, then one line per
-	 * item logged at the level, indented 6 spaces, with the label right aligned to the longest label plus 3.
+	 * Build the metadata lines, the equivalent of what VDYP7 'Console_LogMetadata' logs: a heading indented 3 spaces
+	 * for each component logged at the level, then one line per item logged at the level, indented 6 spaces, with the
+	 * label right aligned to the longest label plus 3.
 	 *
 	 * @param level        the amount of metadata to include
 	 * @param addtnlIndent additional indent, in spaces, applied to every line
@@ -106,7 +106,7 @@ public final class ApplicationMetadata {
 	 */
 	public static List<String> lines(MetadataLevel level, int addtnlIndent, List<Component> components) {
 		List<String> lines = new ArrayList<>();
-		int fieldWidth = BinaryMetadataItem.maxLabelLength(false) + 3;
+		int fieldWidth = BinaryMetadataItem.maxLabelLength() + 3;
 		String headingIndent = " ".repeat(addtnlIndent + 3);
 		String itemIndent = " ".repeat(addtnlIndent + 6);
 
@@ -117,7 +117,7 @@ public final class ApplicationMetadata {
 					if (item.isLoggedAt(level)) {
 						lines.add(
 								itemIndent + String.format(
-										"%" + fieldWidth + "s: %s", item.getLabel(false), item.getValue(c.component())
+										"%" + fieldWidth + "s: %s", item.getLabel(), item.getValue(c.component())
 								)
 						);
 					}

@@ -46,13 +46,14 @@ class ApplicationMetadataTest {
 
 		var lines = ApplicationMetadata.lines(MetadataLevel.VERSION, 0, List.of(component));
 
-		// Heading indented 3; item indented 6 with the label right aligned in 34 + 3 columns. The version itself
+		// Heading indented 3; item indented 6 with the label right aligned in 28 + 3 columns (the longest label plus
+		// 3). The version itself
 		// comes from the POM, so it is not fixed here.
 		assertThat(
 				lines,
 				contains(
 						"   vdyp-common Metadata:",
-						"      " + " ".repeat(16) + "binMeta_VERSION_SHORT: " + vdypComponent.RESOURCE_SHORT_VERSION
+						"      " + " ".repeat(16) + "Version (Short): " + vdypComponent.RESOURCE_SHORT_VERSION
 				)
 		);
 	}
@@ -67,7 +68,7 @@ class ApplicationMetadataTest {
 		var lines = ApplicationMetadata.lines(MetadataLevel.VERSION, 2, List.of(component));
 
 		assertThat(lines.get(0), is("     vdyp-common Metadata:"));
-		assertThat(lines.get(1).indexOf("binMeta_VERSION_SHORT"), is(2 + 6 + 16));
+		assertThat(lines.get(1).indexOf("Version (Short)"), is(2 + 6 + 16));
 	}
 
 	@Test
