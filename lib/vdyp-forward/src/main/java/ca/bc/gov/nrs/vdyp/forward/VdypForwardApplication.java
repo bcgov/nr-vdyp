@@ -14,6 +14,10 @@ public class VdypForwardApplication extends VdypProcessingApplication {
 	@SuppressWarnings("unused")
 	private static final Logger logger = LoggerFactory.getLogger(VdypForwardApplication.class);
 
+	public VdypForwardApplication() {
+		super("vdyp-forward");
+	}
+
 	public static final String DEFAULT_VDYP_CONTROL_FILE_NAME = "vdyp.ctr";
 
 	public static void main(final String... args) {

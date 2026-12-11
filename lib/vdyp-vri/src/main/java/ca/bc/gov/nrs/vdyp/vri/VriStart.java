@@ -86,6 +86,10 @@ public class VriStart extends VdypStartApplication<VriPolygon, VriLayer, VriSpec
 
 	static final Logger log = LoggerFactory.getLogger(VriStart.class);
 
+	public VriStart() {
+		super("vdyp-vri");
+	}
+
 	static final float EMPOC = 0.85f;
 
 	static final float VETERAN_MIN_DQ = UtilizationClass.OVER225.lowBound;

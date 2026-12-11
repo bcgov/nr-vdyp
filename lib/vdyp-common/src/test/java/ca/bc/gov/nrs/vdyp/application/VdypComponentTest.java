@@ -1,7 +1,13 @@
 package ca.bc.gov.nrs.vdyp.application;
 
 import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.arrayContaining;
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.emptyArray;
+import static org.hamcrest.Matchers.is;
+import static org.hamcrest.Matchers.matchesPattern;
 import static org.hamcrest.Matchers.notNullValue;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import org.junit.jupiter.api.Test;
 
@@ -67,6 +73,61 @@ class VdypComponentTest {
 		assertThat(unit.RESOURCE_COMPILE_DATE, notNullValue());
 		assertThat(unit.RESOURCE_COMPILE_TIME, notNullValue());
 		assertThat(unit.AVERSION, notNullValue());
+	}
+
+	@Test
+	void testLoadModuleResource() {
+		// Written from lib/metadata/component.properties by the lib parent POM.
+		var unit = new VdypComponent("META-INF/vdyp/vdyp-common/component.properties");
+
+		assertThat(unit.RESOURCE_BINARY_NAME, is("vdyp-common"));
+		assertThat(unit.RESOURCE_SHORT_VERSION, matchesPattern("\\d+, \\d+[a-z]"));
+		assertThat(unit.RESOURCE_VERSION_YYYY, matchesPattern("\\d{4}"));
+		assertThat(unit.RESOURCE_COPYRIGHT_END_YEAR, is(unit.RESOURCE_VERSION_YYYY));
+	}
+
+	@Test
+	void testVersionAndDateFromSingleProperties() {
+		var unit = new VdypComponent("META-INF/vdyp/test-module/component.properties");
+
+		assertThat(unit.RESOURCE_VERSION_MAJOR_NUM, is("9"));
+		assertThat(unit.RESOURCE_VERSION_MINOR_NUM, is("4"));
+		assertThat(unit.RESOURCE_VERSION_INCR_NUM, is("2"));
+		assertThat(unit.RESOURCE_SHORT_VERSION, is("9, 4c"));
+		assertThat(unit.RESOURCE_VERSION_DOT, is("9.4.2.17"));
+		assertThat(unit.RESOURCE_VERSION_DATE, is("2026-Mar-05"));
+		assertThat(unit.RESOURCE_VERSION_MM, is("03"));
+		assertThat(unit.RESOURCE_COPYRIGHT_END_YEAR, is("2026"));
+	}
+
+	@Test
+	void testSplitVersion() {
+		assertThat(VdypComponent.splitVersion("1.3.0"), arrayContaining("1", "3", "0"));
+		assertThat(VdypComponent.splitVersion("1.3.0-SNAPSHOT"), arrayContaining("1", "3", "0"));
+		assertThat(VdypComponent.splitVersion("2"), arrayContaining("2", "0", "0"));
+		assertThat(VdypComponent.splitVersion("2.1"), arrayContaining("2", "1", "0"));
+		assertThat(VdypComponent.splitVersion("${project.version}"), emptyArray());
+		assertThat(VdypComponent.splitVersion(null), emptyArray());
+		assertThat(VdypComponent.splitVersion("1.3."), arrayContaining("1", "3", "0"));
+		assertThat(VdypComponent.splitVersion("10.20.30.40"), arrayContaining("10", "20", "30"));
+		// A long run of digits and dots is handled in linear time.
+		assertThat(VdypComponent.splitVersion("1".repeat(50_000) + ".".repeat(50_000))[1], is("0"));
+	}
+
+	@Test
+	void testSplitDate() {
+		assertThat(VdypComponent.splitDate("2026-03-05T17:04:00Z"), arrayContaining("2026", "3", "05"));
+		assertThat(VdypComponent.splitDate("2026-12-10"), arrayContaining("2026", "12", "10"));
+		assertThat(VdypComponent.splitDate("${maven.build.timestamp}"), emptyArray());
+		assertThat(VdypComponent.splitDate(null), emptyArray());
+		assertThat(VdypComponent.splitDate("2026-3-05"), emptyArray());
+	}
+
+	@Test
+	void testMissingNamedResource() {
+		var ex = assertThrows(IllegalStateException.class, () -> new VdypComponent("META-INF/vdyp/missing.properties"));
+
+		assertThat(ex.getMessage(), containsString("META-INF/vdyp/missing.properties"));
 	}
 
 }

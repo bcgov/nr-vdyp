@@ -221,8 +221,22 @@ public class ProjectionRunner implements Closeable {
 		}
 	}
 
+	/**
+	 * Port of VDYP7 'Console_LogMetadata': log the compile time metadata of the modules taking part in the projection,
+	 * at debug level and at the VDYP7Console default metadata level ('Version'). Failing to read the metadata never
+	 * fails the projection.
+	 */
 	private void logApplicationMetadata() {
-		// TODO: mimic VDYP7's Console_LogMetadata
+		if (logger.isDebugEnabled()) {
+			try {
+				for (String line : ApplicationMetadata
+						.lines(ApplicationMetadata.LEVEL_TO_LOG, 0, ApplicationMetadata.defaultComponents())) {
+					logger.debug(line);
+				}
+			} catch (RuntimeException e) {
+				logger.warn("Unable to log application metadata", e);
+			}
+		}
 	}
 
 	public static record ProjectionResultsKey(String polygonId, String projectionType, String entryName) {

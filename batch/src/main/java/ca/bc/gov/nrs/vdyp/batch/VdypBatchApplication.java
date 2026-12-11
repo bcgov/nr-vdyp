@@ -19,10 +19,6 @@ public class VdypBatchApplication {
 	private static final Logger logger = LoggerFactory.getLogger(VdypBatchApplication.class);
 
 	public static void main(String[] args) {
-		// Override VDYP properties before any VdypComponent initialization
-		// This ensures VdypComponent uses correct values regardless of classpath order
-		overrideVdypProperties();
-
 		SpringApplication.run(VdypBatchApplication.class, args);
 	}
 
@@ -41,22 +37,5 @@ public class VdypBatchApplication {
 		logger.info("  POST   /api/batch/status/{{jobGuid}}     - Query job status");
 		logger.info("  GET    /api/batch/health          - Health check");
 		logger.info(separator);
-	}
-
-	private static void overrideVdypProperties() {
-		// Create a ClassLoader that prioritizes the application.properties
-		Thread.currentThread().setContextClassLoader(new ClassLoader(Thread.currentThread().getContextClassLoader()) {
-			@Override
-			public java.io.InputStream getResourceAsStream(String name) {
-				if ("application.properties".equals(name)) {
-					// Return the batch module's application.properties first
-					java.io.InputStream stream = VdypBatchApplication.class.getClassLoader().getResourceAsStream(name);
-					if (stream != null) {
-						return stream;
-					}
-				}
-				return super.getResourceAsStream(name);
-			}
-		});
 	}
 }

@@ -35,9 +35,11 @@ RUN find . -type f -name "mvnw" -exec sed -i 's/\r$//' {} \; && \
 # 2. Build and install buildtools (formatter, etc.)
 # 3. Build and install lib modules (vdyp-common, vdyp-extended-core, etc.)
 # 4. Build batch module with GraalVM Native Image (-Pnative)
+# BUILD_NUMBER is the CI run number, written into each lib module's metadata (VERSION_BUILD).
+ARG BUILD_NUMBER=0
 RUN ./buildtools/mvnw clean install -N --batch-mode && \
     cd buildtools && ./mvnw clean install --batch-mode -DskipTests && cd .. && \
-    cd lib && ./mvnw clean install --batch-mode -DskipTests && cd .. && \
+    cd lib && ./mvnw clean install --batch-mode -DskipTests -Dvdyp.build.number=${BUILD_NUMBER} && cd .. && \
     cd ${CONTEXT} && ./mvnw clean package --batch-mode -DskipTests -Pnative
 
 # ===========================
