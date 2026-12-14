@@ -611,7 +611,7 @@ test_that("accepts parallelChunks larger than the number of chunks", {
   httr2::local_mocked_responses(backend$handler)
 
   result <- runVDYP8(fakePolygons(1:250), fakeLayers(1:250), chunkSize = 100,
-                     parallelChunks = 10)
+                     parallelChunks = 8)
 
   expect_length(backend$calls, 3)
   expect_equal(result$yieldTable$FEATURE_ID, 1:250)
@@ -648,6 +648,29 @@ test_that("rejects a parallelChunks that is not a positive whole number", {
   for (parallelChunks in list(0, -1, 2.5, NA, "2", c(1, 2))) {
     expect_error(runVDYP8(fakePolygons(1:5), fakeLayers(1:5), parallelChunks = parallelChunks),
                  "parallelChunks")
+  }
+  expect_length(backend$calls, 0)
+})
+
+test_that("accepts parallelChunks of 8, the limit", {
+  backend <- newFakeBackend()
+  httr2::local_mocked_responses(backend$handler)
+
+  result <- runVDYP8(fakePolygons(1:900), fakeLayers(1:900), chunkSize = 100,
+                     parallelChunks = 8)
+
+  expect_length(backend$calls, 9)
+  expect_equal(backend$calls[[1]]$chunksPrepared, paste0("chunk", 1:8))
+  expect_equal(result$metadata$parallelChunks, 8)
+})
+
+test_that("rejects a parallelChunks above 8", {
+  backend <- newFakeBackend()
+  httr2::local_mocked_responses(backend$handler)
+
+  for (parallelChunks in list(9, 100)) {
+    expect_error(runVDYP8(fakePolygons(1:5), fakeLayers(1:5), parallelChunks = parallelChunks),
+                 "parallelChunks must be at most 8", info = paste("parallelChunks =", parallelChunks))
   }
   expect_length(backend$calls, 0)
 })

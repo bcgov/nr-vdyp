@@ -48,7 +48,8 @@
 #' @param parallelChunks integer, The most chunks sent to VDYP8 at the same time. Chunks are sent
 #'                       in groups of this size; the next group starts when the previous one is
 #'                       complete. Results are combined in polygon order whatever order the
-#'                       chunks complete in. Default is \code{1}, one chunk at a time.
+#'                       chunks complete in. At most \code{8}, to limit the load on the
+#'                       shared backend. Default is \code{1}, one chunk at a time.
 #'
 #' @return a list that contains
 #'         1) simulated stand yield table (equivalent to \code{-o} in VDYP7 console);
@@ -122,6 +123,10 @@ VDYP8Run <- function(polyFile,
   }
   if(!isPositiveWholeNumber(parallelChunks)){
     stop("parallelChunks must be a positive whole number.")
+  }
+  if(parallelChunks > maxParallelChunks){
+    stop("parallelChunks must be at most ", maxParallelChunks,
+         ", to limit the load on the shared VDYP8 backend.")
   }
   if(length(requestTimeout) != 1 || !is.numeric(requestTimeout) || is.na(requestTimeout) ||
      requestTimeout <= 0){
@@ -689,6 +694,11 @@ requestFailure <- function(outcome){
   }
   list(problem = problem, retryable = retryable)
 }
+
+# The most chunks VDYP8Run sends at the same time. Each chunk request can carry
+# up to chunkSize polygons and is retried on failure, so this limits the load
+# one client puts on the shared backend.
+maxParallelChunks <- 8
 
 # Returns TRUE when value is one positive whole number.
 isPositiveWholeNumber <- function(value){
