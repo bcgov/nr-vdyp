@@ -525,14 +525,30 @@ readChunkResults <- function(resp, chunkPath, yieldtableformat,
   } else {
     vdyp7log <- NULL
   }
-  processNumberOfFeature <- logReport[grep("Polygons Processed:", logReport)]
-  processNumberOfFeature <- as.numeric(unlist(strsplit(processNumberOfFeature, ":"))[2])
+  processNumberOfFeature <- processedPolygonCount(logReport)
 
   list(yieldTable = yieldTable,
        errorReport = errorReport,
        logReport = logReport,
        vdyp7log = vdyp7log,
        processNumberOfFeature = processNumberOfFeature)
+}
+
+# Returns the number of processed polygons in one progress log. The backend
+# writes "Processing summary: 254 polygons processed + 46 skipped = 300 seen";
+# older backends wrote "Polygons Processed: 300". Returns NA when the log has
+# neither line.
+processedPolygonCount <- function(logReport){
+  summaryLine <- grep("^Processing summary: [0-9]+ polygons processed", logReport, value = TRUE)
+  if(length(summaryLine) > 0){
+    return(as.numeric(sub("^Processing summary: ([0-9]+) polygons processed.*", "\\1",
+                           summaryLine[length(summaryLine)])))
+  }
+  oldLine <- grep("Polygons Processed:", logReport, value = TRUE)
+  if(length(oldLine) > 0){
+    return(as.numeric(unlist(strsplit(oldLine[1], ":"))[2]))
+  }
+  NA_real_
 }
 
 # Returns FEATURE_ID as numbers. Stops, naming the values, when any of them is
