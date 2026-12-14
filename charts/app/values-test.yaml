@@ -116,6 +116,8 @@ backend:
     VDYP_API_GATEWAY_JWT_ISSUER: ~
     VDYP_API_GATEWAY_JWT_AUDIENCE: ~
     VDYP_BACKEND_MAX_POLYGONS: ~
+    #-- VDYP library logging level for in-process projections (OFF, ERROR, WARN, INFO, DEBUG). Requested debug logs are unaffected.
+    VDYP_SYSTEM_LOGGING_LEVEL: "OFF"
     NATS_ENABLED: "true"
     NATS_URL: nats://vdyp-nats-test:4222
     NATS_SECRET_NAME: vdyp-nats-test-auth

@@ -9,7 +9,9 @@
     </encoder>
   </appender>
 
-  <logger name="ca.bc.gov.nrs.vdyp" level="INFO" /> 
+	<!-- VDYP library loggers; requested debug logs are unaffected -->
+	<logger name="ca.bc.gov.nrs.vdyp" level="${VDYP_SYSTEM_LOGGING_LEVEL:-OFF}"/>
+	<logger name="ca.bc.gov.nrs.vdyp.backend" level="INFO"/>
 
   <root level="INFO">
     <appender-ref ref="stdout" />
