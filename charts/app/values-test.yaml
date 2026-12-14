@@ -68,7 +68,18 @@ backend:
     #-- the maximum number of replicas.
     maxReplicas: 3
     #-- the target cpu utilization percentage, is from request cpu and NOT LIMIT CPU.
-    targetCPUUtilizationPercentage: 11000
+    #-- 1600% of the 250m CPU request scales out when average use exceeds 4 CPU.
+    targetCPUUtilizationPercentage: 1600
+  #-- resources for the backend container. Do not set limits.cpu: bcgov opensshiuft no longer requires limits.
+  # --The CPU request is the amount the scheduler reserves for each pod and the base for targetCPUUtilizationPercentage.
+  #-- requests.cpu multiplied by autoscaling.maxReplicas must fit within the namespace requests.cpu quota.
+  #-- Keep limits.memory: the native image sizes its maximum heap from it (about 80%).
+  resources:
+    requests:
+      cpu: 250m
+      memory: 256Mi
+    limits:
+      memory: 512Mi
   #-- vault, for injecting secrets from vault. it is optional and is an object. it creates an initContainer which reads from vault and app container can source those secrets. for referring to a working example with vault follow this link: https://github.com/bcgov/onroutebc/blob/main/charts/onroutebc/values.yaml#L171-L186
   vault:
     #-- enable or disable vault.
@@ -290,6 +301,14 @@ batch:
   #-- replica count - batch processing usually runs single instance
   replicaCount: 1
   terminationGracePeriodSeconds: 390
+  #-- resources for the batch container. Do not set limits.cpu, so projections can use spare node CPU.
+  #-- Keep limits.memory: the native image sizes its maximum heap from it (about 80%).
+  resources:
+    requests:
+      cpu: 50m
+      memory: 512Mi
+    limits:
+      memory: 1Gi
   #-- pod security context
   podSecurityContext: {}
   #-- container security context
