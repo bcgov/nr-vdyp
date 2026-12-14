@@ -177,13 +177,10 @@ spec:
             initialDelaySeconds: 15
             periodSeconds: 30
             timeoutSeconds: 5
-          resources: # this is optional
-            limits:
-              cpu: 250m
-              memory: 250Mi
-            requests:
-              cpu: 50m
-              memory: 150Mi
+          {{- with .Values.backend.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
       {{- if .Values.logs.enabled }}
       volumes:
         - name: logs
