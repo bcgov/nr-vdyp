@@ -182,10 +182,10 @@ spec:
             initialDelaySeconds: 180
             periodSeconds: 30
             timeoutSeconds: 10
+          {{- with .Values.batch.resources }}
           resources:
-            requests:
-              cpu: 50m
-              memory: 512Mi
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
           {{- if .Values.batch.pvc.enabled }}
           volumeMounts:
             - name: batch-data

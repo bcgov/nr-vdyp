@@ -105,6 +105,8 @@ spec:
               value: {{ .Values.backend.env.VDYP_API_GATEWAY_JWT_AUDIENCE | quote }}
             - name: VDYP_BACKEND_MAX_POLYGONS
               value: {{ .Values.backend.env.VDYP_BACKEND_MAX_POLYGONS | quote }}
+            - name: VDYP_SYSTEM_LOGGING_LEVEL
+              value: {{ .Values.backend.env.VDYP_SYSTEM_LOGGING_LEVEL | default "OFF" | quote }}
             - name: NATS_ENABLED
               value: {{ .Values.backend.env.NATS_ENABLED | quote }}
             - name: NATS_URL
@@ -177,13 +179,10 @@ spec:
             initialDelaySeconds: 15
             periodSeconds: 30
             timeoutSeconds: 5
-          resources: # this is optional
-            limits:
-              cpu: 250m
-              memory: 250Mi
-            requests:
-              cpu: 50m
-              memory: 150Mi
+          {{- with .Values.backend.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
       {{- if .Values.logs.enabled }}
       volumes:
         - name: logs
