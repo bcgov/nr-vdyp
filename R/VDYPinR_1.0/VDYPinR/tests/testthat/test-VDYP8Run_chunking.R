@@ -1,5 +1,5 @@
-# VDYP-1515: VDYP8Run sends inputs of any size to the backend in sequential
-# chunks of polygons. The backend is replaced by the fake in
+# VDYP-1515: VDYP8Run sends inputs of any size to the backend in chunks of
+# polygons, one chunk at a time or, with parallelChunks, several at once. The backend is replaced by the fake in
 # helper-VDYP8Run_fakeBackend.R; test data is synthetic (FEATURE_ID 1 to 1000).
 
 testthat::local_edition(3)
@@ -488,6 +488,168 @@ test_that("sends no further chunks after a chunk fails", {
 
   expect_equal(requestPolygonIds(backend),
                list(as.numeric(1:300), as.numeric(301:600)))
+})
+
+# ---- Parallel chunks --------------------------------------------------------
+
+test_that("prepares one chunk at a time by default", {
+  backend <- newFakeBackend()
+  httr2::local_mocked_responses(backend$handler)
+
+  runVDYP8(fakePolygons(1:1000), fakeLayers(1:1000))
+
+  expect_equal(lapply(backend$calls, function(call) call$chunksPrepared),
+               list("chunk1", c("chunk1", "chunk2"),
+                    c("chunk1", "chunk2", "chunk3"),
+                    c("chunk1", "chunk2", "chunk3", "chunk4")))
+})
+
+test_that("sends chunks in waves of parallelChunks", {
+  backend <- newFakeBackend()
+  httr2::local_mocked_responses(backend$handler)
+
+  runVDYP8(fakePolygons(1:1000), fakeLayers(1:1000), parallelChunks = 3)
+
+  expect_equal(requestPolygonIds(backend),
+               list(as.numeric(1:300), as.numeric(301:600),
+                    as.numeric(601:900), as.numeric(901:1000)))
+  wave1 <- c("chunk1", "chunk2", "chunk3")
+  expect_equal(lapply(backend$calls, function(call) call$chunksPrepared),
+               list(wave1, wave1, wave1, c(wave1, "chunk4")))
+})
+
+test_that("aggregates parallel chunks in polygon order", {
+  backend <- newFakeBackend(warnPolygons = c("5", "305", "605", "905"),
+                            failPolygons = c("10", "310", "610", "910"))
+  httr2::local_mocked_responses(backend$handler)
+
+  result <- runVDYP8(fakePolygons(1:1000), fakeLayers(1:1000), parallelChunks = 4)
+
+  succeeded <- setdiff(1:1000, c(10, 310, 610, 910))
+  expect_equal(result$yieldTable$FEATURE_ID, succeeded)
+  expect_equal(result$yieldTable$TABLE_NUM, seq_along(succeeded))
+  expect_setequal(as.numeric(result$warningTable$FEATURE_ID), c(5, 305, 605, 905))
+  expect_equal(result$summary[4], "Number of processed polygons:             1000 (100%)")
+})
+
+test_that("gives the same result with and without parallelChunks", {
+  sequentialBackend <- newFakeBackend(warnPolygons = "305", failPolygons = "610")
+  httr2::local_mocked_responses(sequentialBackend$handler)
+  sequential <- runVDYP8(fakePolygons(1:1000), fakeLayers(1:1000))
+
+  parallelBackend <- newFakeBackend(warnPolygons = "305", failPolygons = "610")
+  httr2::local_mocked_responses(parallelBackend$handler)
+  parallel <- runVDYP8(fakePolygons(1:1000), fakeLayers(1:1000), parallelChunks = 2)
+
+  for (element in c("yieldTable", "warningTable", "errorTable", "errorReport", "logReport")) {
+    expect_equal(parallel[[element]], sequential[[element]])
+  }
+})
+
+test_that("retries only the failed chunk of a wave, with one wait", {
+  backend <- newFakeBackend(statusFor = failAttempts("301", 503L, attempts = 1))
+  httr2::local_mocked_responses(backend$handler)
+  waits <- mockBackoff()
+
+  result <- runVDYP8(fakePolygons(1:1000), fakeLayers(1:1000), parallelChunks = 2)
+
+  expect_equal(requestPolygonIds(backend),
+               list(as.numeric(1:300), as.numeric(301:600), as.numeric(301:600),
+                    as.numeric(601:900), as.numeric(901:1000)))
+  expect_equal(waits$seconds, 120)
+  expect_equal(result$yieldTable$FEATURE_ID, 1:1000)
+})
+
+test_that("retries every failed chunk of a wave together after one wait", {
+  failing <- function(requestNumber, polygonIds) {
+    if (requestNumber %in% 1:2) 503L else 200L
+  }
+  backend <- newFakeBackend(statusFor = failing)
+  httr2::local_mocked_responses(backend$handler)
+  waits <- mockBackoff()
+
+  result <- runVDYP8(fakePolygons(1:600), fakeLayers(1:600), parallelChunks = 2)
+
+  expect_equal(requestPolygonIds(backend),
+               list(as.numeric(1:300), as.numeric(301:600),
+                    as.numeric(1:300), as.numeric(301:600)))
+  expect_equal(waits$seconds, 120)
+  expect_equal(result$yieldTable$FEATURE_ID, 1:600)
+})
+
+test_that("sends no further waves after a chunk of a wave fails", {
+  backend <- newFakeBackend(statusFor = failAttempts("301", 500L, attempts = 1:10))
+  httr2::local_mocked_responses(backend$handler)
+  mockBackoff()
+
+  err <- expect_error(runVDYP8(fakePolygons(1:1000), fakeLayers(1:1000), parallelChunks = 2))
+
+  expect_equal(requestPolygonIds(backend),
+               list(as.numeric(1:300), as.numeric(301:600)))
+  expect_match(conditionMessage(err), "chunk 2 of 4", ignore.case = TRUE)
+  expect_match(conditionMessage(err), "300 of 1000 polygons completed")
+})
+
+test_that("names the chunk that failed for good, not one waiting for a retry", {
+  status <- function(requestNumber, polygonIds) {
+    if ("1" %in% polygonIds) 503L else if ("301" %in% polygonIds) 400L else 200L
+  }
+  backend <- newFakeBackend(statusFor = status)
+  httr2::local_mocked_responses(backend$handler)
+  waits <- mockBackoff()
+
+  err <- expect_error(runVDYP8(fakePolygons(1:600), fakeLayers(1:600), parallelChunks = 2))
+
+  expect_length(backend$calls, 2)
+  expect_length(waits$seconds, 0)
+  expect_match(conditionMessage(err), "chunk 2 of 2", ignore.case = TRUE)
+  expect_match(conditionMessage(err), "HTTP 400")
+})
+
+test_that("accepts parallelChunks larger than the number of chunks", {
+  backend <- newFakeBackend()
+  httr2::local_mocked_responses(backend$handler)
+
+  result <- runVDYP8(fakePolygons(1:250), fakeLayers(1:250), chunkSize = 100,
+                     parallelChunks = 10)
+
+  expect_length(backend$calls, 3)
+  expect_equal(result$yieldTable$FEATURE_ID, 1:250)
+})
+
+test_that("skips chunks with no layer rows when sending in parallel", {
+  backend <- newFakeBackend()
+  httr2::local_mocked_responses(backend$handler)
+
+  result <- runVDYP8(fakePolygons(1:400), fakeLayers(c(1:100, 301:400)),
+                     chunkSize = 100, parallelChunks = 2)
+
+  expect_equal(requestPolygonIds(backend),
+               list(as.numeric(1:100), as.numeric(301:400)))
+  expect_equal(backend$calls[[1]]$chunksPrepared, c("chunk1", "chunk4"))
+  expect_equal(result$yieldTable$FEATURE_ID, c(1:100, 301:400))
+})
+
+test_that("metadata records parallelChunks and method parallel", {
+  backend <- newFakeBackend()
+  httr2::local_mocked_responses(backend$handler)
+
+  result <- runVDYP8(fakePolygons(1:1000), fakeLayers(1:1000), parallelChunks = 2)
+
+  expect_equal(result$metadata$method, "parallel")
+  expect_equal(result$metadata$parallelChunks, 2)
+  expect_equal(result$metadata$numberOfChunks, 4)
+})
+
+test_that("rejects a parallelChunks that is not a positive whole number", {
+  backend <- newFakeBackend()
+  httr2::local_mocked_responses(backend$handler)
+
+  for (parallelChunks in list(0, -1, 2.5, NA, "2", c(1, 2))) {
+    expect_error(runVDYP8(fakePolygons(1:5), fakeLayers(1:5), parallelChunks = parallelChunks),
+                 "parallelChunks")
+  }
+  expect_length(backend$calls, 0)
 })
 
 # ---- Temporary files --------------------------------------------------------

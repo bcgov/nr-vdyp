@@ -37,6 +37,10 @@ fakeLayers <- function(ids, levels = "1", vdyp7Layer = "P") {
 # statusFor:    function(requestNumber, polygonIds) returning 200, another
 #               HTTP status code, or "timeout" for a curl timeout.
 #
+# The fake answers requests one at a time, also when VDYP8Run sends several at
+# once, so tests observe parallel chunks through the chunk files prepared before
+# a request starts (`chunksPrepared` of each call), not through timing.
+#
 # The returned environment records each request in `calls` and the start and
 # end of each request, in order, in `events`. Install it with
 # httr2::local_mocked_responses(backend$handler).
@@ -64,7 +68,10 @@ newFakeBackend <- function(failPolygons = character(),
                  layerIds = layer$FEATURE_ID,
                  polygonPath = polyPath,
                  layerPath = layerPath,
-                 timeoutMs = req$options$timeout_ms)
+                 timeoutMs = req$options$timeout_ms,
+                 # Chunk folders that hold input files when this request starts.
+                 chunksPrepared = sort(basename(dirname(Sys.glob(
+                   file.path(dirname(dirname(polyPath)), "chunk*", "polyfile.csv"))))))
     backend$calls[[n]] <- call
     on.exit(backend$calls[[n]]$endTime <- Sys.time(), add = TRUE)
 
