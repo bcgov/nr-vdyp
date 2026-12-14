@@ -301,6 +301,14 @@ batch:
   #-- replica count - batch processing usually runs single instance
   replicaCount: 1
   terminationGracePeriodSeconds: 390
+  #-- resources for the batch container. Do not set limits.cpu, so projections can use spare node CPU.
+  #-- Keep limits.memory: the native image sizes its maximum heap from it (about 80%).
+  resources:
+    requests:
+      cpu: 50m
+      memory: 512Mi
+    limits:
+      memory: 1Gi
   #-- pod security context
   podSecurityContext: {}
   #-- container security context
