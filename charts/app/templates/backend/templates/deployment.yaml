@@ -24,7 +24,7 @@ spec:
       labels:
         {{- include "backend.labels" . | nindent 8 }}
     spec:
-      terminationGracePeriodSeconds: {{ .Values.backend.terminationGracePeriodSeconds | default 140 }}
+      terminationGracePeriodSeconds: {{ include "backend.terminationGracePeriodSeconds" . }}
       {{- if .Values.backend.podSecurityContext }}
       securityContext:
         {{- toYaml .Values.backend.podSecurityContext | nindent 12 }}
@@ -109,7 +109,7 @@ spec:
             - name: VDYP_SHUTDOWN_DELAY
               value: {{ .Values.backend.env.VDYP_SHUTDOWN_DELAY | default "10s" | quote }}
             - name: VDYP_SHUTDOWN_TIMEOUT
-              value: {{ .Values.backend.env.VDYP_SHUTDOWN_TIMEOUT | default "120s" | quote }}
+              value: {{ .Values.backend.env.VDYP_SHUTDOWN_TIMEOUT | default "240s" | quote }}
             - name: VDYP_SYSTEM_LOGGING_LEVEL
               value: {{ .Values.backend.env.VDYP_SYSTEM_LOGGING_LEVEL | default "OFF" | quote }}
             - name: NATS_ENABLED
