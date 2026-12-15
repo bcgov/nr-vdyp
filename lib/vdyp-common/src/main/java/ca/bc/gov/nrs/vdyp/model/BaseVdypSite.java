@@ -14,7 +14,7 @@ public abstract class BaseVdypSite implements Dumpable {
 	private final LayerType layerType;
 	private final String siteGenus; // FIPL_1A/SITESP0_L1, VRISIA/SITESP0
 	private final Optional<Integer> siteCurveNumber; // VRISI/VR_SCN
-	private final Optional<Float> siteIndex; // VRISI/VR_SI
+	private Optional<Float> siteIndex; // VRISI/VR_SI, L1COM5/SIL1S
 
 	private Optional<Float> ageTotal; // LVCOM3/AGETOTLV, L1COM3/AGETOTL1, VRISI/VR_TAGE
 	private Optional<Float> height; // LVCOM3/HDLV, L1COM3/HDL1, VRISI/VR_HD
@@ -109,6 +109,14 @@ public abstract class BaseVdypSite implements Dumpable {
 
 	public void setYearsAtBreastHeight(Optional<Float> yearsAtBreastHeight) {
 		this.yearsAtBreastHeight = yearsAtBreastHeight;
+	}
+
+	public void setSiteIndex(Optional<Float> siteIndex) {
+		this.siteIndex = siteIndex;
+	}
+
+	public void setSiteIndex(float siteIndex) {
+		this.siteIndex = Optional.of(siteIndex);
 	}
 
 	public void setAgeTotal(float ageTotal) {

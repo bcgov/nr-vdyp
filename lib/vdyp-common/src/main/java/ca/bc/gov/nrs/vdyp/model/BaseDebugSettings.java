@@ -208,7 +208,7 @@ public class BaseDebugSettings implements DebugSettings, ReadOnlyCapable {
 	 */
 	@Override
 	public UpperBoundsMode getUpperBoundsMode() {
-		// The same for FIPStart and Forward, unused elsewhere
+		// UPPERGEN, used by EMP106, EMP107, EMP111A and EMP117A in VRIStart, Forward and Back
 		return (UpperBoundsMode) this.getProcessedValue(UPPER_BOUNDS_MODE);
 	}
 

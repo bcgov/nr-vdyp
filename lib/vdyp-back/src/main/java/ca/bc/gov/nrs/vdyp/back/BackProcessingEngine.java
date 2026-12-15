@@ -64,6 +64,9 @@ public class BackProcessingEngine extends ProcessingEngine<BackProcessingState, 
 
 	public BackProcessingEngine(BackProcessingState processingState, Optional<VdypOutputWriter> outputWriter) {
 		super(processingState, outputWriter);
+		// VOUTLS1 (JPROGRAM 7): BACK regresses the site values of the primary species only, and writes -9 for the
+		// site values of the other species.
+		outputWriter.ifPresent(writer -> writer.setWriteSiteForPrimarySpeciesOnly(true));
 	}
 
 	public BackProcessingEngine(Map<String, Object> controlMap, Optional<VdypOutputWriter> outputWriter) {
@@ -139,7 +142,8 @@ public class BackProcessingEngine extends ProcessingEngine<BackProcessingState, 
 		for (int i = 0; i < primaryState.getNSpecies(); i++) {
 			final int specIndex = i + 1;
 
-			finalDiameters[specIndex] = primaryBank.quadMeanDiameters[specIndex][0];
+			// DQIfinal(J) = DQB(J, 0, IR): utilization class 0 in VDYP7 is ALL (7.5 cm and over)
+			finalDiameters[specIndex] = primaryBank.quadMeanDiameters[specIndex][ucIndexAll];
 
 			final var originalLimits = state.getEstimators()
 					.getLimitsForHeightAndDiameter(primaryBank.speciesNames[specIndex], polygonRegion);
@@ -272,7 +276,7 @@ public class BackProcessingEngine extends ProcessingEngine<BackProcessingState, 
 
 		if (assignLayerValuesToSoleSpecies(primaryLayer)) {
 
-			applyBackupFactorsSpeciesAreaAndDiameter(plps, bec, bank, primaryLayer, bap);
+			applyBackupFactorsSpeciesAreaAndDiameter(plps, bec, bank, primaryLayer, bap, regress);
 
 		}
 
@@ -280,7 +284,7 @@ public class BackProcessingEngine extends ProcessingEngine<BackProcessingState, 
 
 	protected void applyBackupFactorsSpeciesAreaAndDiameter(
 			final BackLayerProcessingState plps, final BecDefinition bec, final Bank bank, final VdypLayer primaryLayer,
-			float bap
+			float bap, float regress // IYRFIRST - IYRCUR
 	) throws FatalProcessingException {
 		for (int i : plps.getIndices()) {
 			var species = Utils.getSpeciesByIndexWithinLayer(primaryLayer, i);
@@ -314,11 +318,12 @@ public class BackProcessingEngine extends ProcessingEngine<BackProcessingState, 
 				// We do not have a good backup factor for this species. Therefore, do not apply one.
 				// But do put a cap on things that = actual at input year;
 
+				// SLOPE = (DQI_CNV(I) - DQIFINAL(I)) / (IYRFIRST - IYR_CNV)
+				// DQIupper = DQIFINAL(I) + 2.0 * SLOPE * (IYRFIRST - IYRCUR)
+				final float finalDiameter = getState().getFinalQuadraticMeanDiameter(i); // DQIFINAL(I)
 				final int yearDiff = getState().getCurrentStartingYear() - getState().getConvergenceYear().get();
-				float slope = (getState().getSpeciesConvergenceQuadraticMeanDiameter(i) //
-						- species.getQuadraticMeanDiameterByUtilization().getAll()) //
-						/ yearDiff;
-				float dqLimit = species.getQuadraticMeanDiameterByUtilization().getAll() + 2 * slope * yearDiff;
+				float slope = (getState().getSpeciesConvergenceQuadraticMeanDiameter(i) - finalDiameter) / yearDiff;
+				float dqLimit = finalDiameter + 2 * slope * regress;
 				species.getQuadraticMeanDiameterByUtilization()
 						.scalarInPlace(UtilizationClass.ALL, v -> min(v, dqLimit));
 			}
@@ -913,7 +918,9 @@ public class BackProcessingEngine extends ProcessingEngine<BackProcessingState, 
 		state.setSpeciesQuadMeanDiameterBackupFactor(speciesBackupFactorsDiameter);
 		var speciesBackupFactorsMinimumDiameter = mapTo1IndexedArray(
 				primaryLayer.getOrderedSpecies(), (species, index) -> {
-					final float actualDiameter = species.getQuadraticMeanDiameterByUtilization().getAll();
+					// BFMINDQI(I) = MIN(DQI_CNV(I), DQ_ACT), where DQ_ACT = DQB(I, 0, IR) is the input diameter, not
+					// the diameter estimated by ROOTV01
+					final float actualDiameter = bank.quadMeanDiameters[index][UC_ALL_INDEX];
 
 					return min(state.getSpeciesConvergenceQuadraticMeanDiameter(index), actualDiameter);
 				}
@@ -938,6 +945,42 @@ public class BackProcessingEngine extends ProcessingEngine<BackProcessingState, 
 		return sumBasalAreaLoreyHeight / primaryLayer.getBaseAreaByUtilization().get(uc);
 	}
 
+	/**
+	 * VHDOM1 lines 182 - 186: store the primary species site index, dominant height and ages that VHDOM1 derived into
+	 * the primary species site values when the input did not supply them. BACKCAGE, BACK_CNV and BACKFACT read these
+	 * values (L1COM6), and this engine reads them from the primary site. Without this, a primary species with no site
+	 * data of its own (for example CW leading a C and Y site species with H) has no site index or age, and the polygon
+	 * is never regressed.
+	 */
+	void storePrimarySiteValues() {
+		final var lps = getState().getPrimaryLayerProcessingState();
+		final var bank = lps.getBank();
+		final int primarySpeciesIndex = lps.getPrimarySpeciesIndex();
+
+		getState().getCurrentPolygon().requirePrimaryLayer().getPrimarySite().ifPresent(site -> {
+			if (isNotSet(site.getSiteIndex())) {
+				site.setSiteIndex(bank.siteIndices[primarySpeciesIndex]);
+			}
+			if (isNotSet(site.getHeight())) {
+				site.setHeight(bank.dominantHeights[primarySpeciesIndex]);
+			}
+			if (isNotSet(site.getYearsAtBreastHeight())) {
+				site.setYearsAtBreastHeight(bank.yearsAtBreastHeight[primarySpeciesIndex]);
+			}
+			if (isNotSet(site.getAgeTotal())) {
+				site.setAgeTotal(bank.ageTotals[primarySpeciesIndex]);
+			}
+			if (isNotSet(site.getYearsToBreastHeight())) {
+				site.setYearsToBreastHeight(bank.yearsToBreastHeight[primarySpeciesIndex]);
+			}
+		});
+	}
+
+	/** VHDOM1 treats a value of 0 or less as not set. */
+	private static boolean isNotSet(Optional<Float> value) {
+		return value.isEmpty() || value.get().isNaN() || value.get() <= 0.0f;
+	}
+
 	@Override
 	protected void executeAlgorithm(ExecutionStep lastStepInclusive, int stoppingYearInclusive)
 			throws ProcessingException {
@@ -948,6 +991,8 @@ public class BackProcessingEngine extends ProcessingEngine<BackProcessingState, 
 			return;
 
 		final VdypPolygon polygon = getState().getCurrentPolygon();
+
+		storePrimarySiteValues();
 
 		// BACKPREP
 		prepare(getState());

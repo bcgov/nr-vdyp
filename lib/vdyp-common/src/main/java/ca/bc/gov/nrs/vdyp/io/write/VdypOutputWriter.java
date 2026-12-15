@@ -11,6 +11,7 @@ import java.util.LinkedList;
 import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.Optional;
+import java.util.function.Function;
 import java.util.stream.Stream;
 
 import ca.bc.gov.nrs.vdyp.common.ControlKey;
@@ -79,6 +80,9 @@ public class VdypOutputWriter implements Closeable {
 	private static final FixedWidthFormat SPEC_RECORD = FixedWidthFormat.compile(SPEC_FORMAT);
 	private static final FixedWidthFormat UTIL_RECORD = FixedWidthFormat.compile(UTIL_FORMAT);
 	private static final FixedWidthFormat END_RECORD = FixedWidthFormat.compile(END_RECORD_FORMAT);
+
+	/** See {@link #setWriteSiteForPrimarySpeciesOnly(boolean)}. */
+	private boolean writeSiteForPrimarySpeciesOnly = false;
 
 	/** Reused for each record; a writer is used by one thread at a time. */
 	private final StringBuilder recordBuffer = new StringBuilder(256);
@@ -331,6 +335,7 @@ public class VdypOutputWriter implements Closeable {
 				spec.getSp64DistributionSet().getSp64DistributionList().stream(),
 				Stream.generate(() -> new Sp64Distribution(0, "", 0f))
 		).limit(4).toList();
+		boolean isPrimary = layer.getPrimaryGenus().map(spec.getGenus()::equals).orElse(false);
 		// 082E004 615 1988 P 9 L LW 100.0 0.0 0.0 0.0 -9.00 -9.00 -9.0 -9.0 -9.0 0 -9
 		writeFormat(
 				speciesFile, //
@@ -351,15 +356,33 @@ public class VdypOutputWriter implements Closeable {
 				specDistributionEntries.get(3).getGenusAlias(), //
 				specDistributionEntries.get(3).getPercentage(), //
 
-				spec.getSite().flatMap(VdypSite::getSiteIndex).filter(Float::isFinite).orElse(EMPTY_FLOAT), //
-				spec.getSite().flatMap(VdypSite::getHeight).filter(Float::isFinite).orElse(EMPTY_FLOAT), //
-				spec.getSite().flatMap(VdypSite::getAgeTotal).filter(Float::isFinite).orElse(EMPTY_FLOAT), //
-				spec.getSite().flatMap(VdypSite::getYearsAtBreastHeight).filter(Float::isFinite).orElse(EMPTY_FLOAT), //
-				spec.getSite().flatMap(VdypSite::getYearsToBreastHeight).filter(Float::isFinite).orElse(EMPTY_FLOAT), //
-				layer.getPrimaryGenus().map(spec.getGenus()::equals).orElse(false) ? 1 : 0, //
+				siteValue(isPrimary, VdypSite::getSiteIndex, spec), //
+				siteValue(isPrimary, VdypSite::getHeight, spec), //
+				siteValue(isPrimary, VdypSite::getAgeTotal, spec), //
+				siteValue(isPrimary, VdypSite::getYearsAtBreastHeight, spec), //
+				siteValue(isPrimary, VdypSite::getYearsToBreastHeight, spec), //
+				isPrimary ? 1 : 0, //
 				spec.getSite().flatMap(VdypSite::getSiteCurveNumber).orElse(EMPTY_INT) //
 		);
 
+	}
+
+	private float siteValue(boolean isPrimary, Function<VdypSite, Optional<Float>> getter, VdypSpecies spec) {
+		if (writeSiteForPrimarySpeciesOnly && !isPrimary) {
+			return EMPTY_FLOAT;
+		}
+		return spec.getSite().flatMap(getter).filter(Float::isFinite).orElse(EMPTY_FLOAT);
+	}
+
+	/**
+	 * VOUTLS1: when writing VDYPBACK output (JPROGRAM 7), VDYP7 writes the site index, dominant height, total age,
+	 * breast height age and years to breast height of the primary species only, and -9 for those of every other
+	 * species, whose site values BACK does not regress.
+	 *
+	 * @param writeSiteForPrimarySpeciesOnly <code>true</code> to write empty site values for non-primary species
+	 */
+	public void setWriteSiteForPrimarySpeciesOnly(boolean writeSiteForPrimarySpeciesOnly) {
+		this.writeSiteForPrimarySpeciesOnly = writeSiteForPrimarySpeciesOnly;
 	}
 
 	/**

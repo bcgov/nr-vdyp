@@ -30,6 +30,9 @@ public class Vdyp7Constants {
 	public static final short MIN_PROJECTION_YEAR = 1500;
 	public static final short MAX_PROJECTION_YEAR = 2500;
 
+	/** vdyp7loaddataresults_types.fi: maximumYearsToBackGrow */
+	public static final int MAX_YEARS_TO_BACK_GROW = 400;
+
 	public static final short MIN_CALENDAR_YEAR = 1400;
 	public static final short MAX_CALENDAR_YEAR = 2500;
 

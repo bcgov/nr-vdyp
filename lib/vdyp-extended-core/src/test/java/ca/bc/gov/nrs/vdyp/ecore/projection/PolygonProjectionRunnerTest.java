@@ -3,15 +3,7 @@ package ca.bc.gov.nrs.vdyp.ecore.projection;
 import static org.easymock.EasyMock.capture;
 import static org.easymock.EasyMock.same;
 import static org.hamcrest.MatcherAssert.assertThat;
-import static org.hamcrest.Matchers.allOf;
-import static org.hamcrest.Matchers.contains;
-import static org.hamcrest.Matchers.containsString;
-import static org.hamcrest.Matchers.empty;
-import static org.hamcrest.Matchers.greaterThan;
-import static org.hamcrest.Matchers.hasProperty;
-import static org.hamcrest.Matchers.is;
-import static org.hamcrest.Matchers.nullValue;
-import static org.hamcrest.Matchers.sameInstance;
+import static org.hamcrest.Matchers.*;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -54,6 +46,7 @@ import ca.bc.gov.nrs.vdyp.ecore.projection.model.PolygonReportingInfo;
 import ca.bc.gov.nrs.vdyp.ecore.projection.model.Species;
 import ca.bc.gov.nrs.vdyp.ecore.projection.model.SpeciesReportingInfo;
 import ca.bc.gov.nrs.vdyp.ecore.projection.model.Stand;
+import ca.bc.gov.nrs.vdyp.ecore.projection.model.Vdyp7Constants;
 import ca.bc.gov.nrs.vdyp.ecore.projection.model.enumerations.InventoryStandard;
 import ca.bc.gov.nrs.vdyp.ecore.projection.model.enumerations.ProjectionTypeCode;
 import ca.bc.gov.nrs.vdyp.ecore.projection.model.enumerations.ReturnCode;
@@ -459,6 +452,71 @@ public class PolygonProjectionRunnerTest {
 									? "WARN: Unable to Project Stand forward beyond \"400\" years from stand reference age."
 									: "ERR: Unable to Project Stand over age range: \"2024\" to \"2134\". Forward Exception: forward failed"
 					)
+			);
+		}
+	}
+
+	@ParameterizedTest
+	@ValueSource(booleans = { false, true })
+	void testBackGrowthLimitedToMaximumYears(boolean backFails) throws Exception {
+		// vdyp7vdypmodel.for: a start year at or before 1500 becomes 1500, and back growth is limited to 400 years.
+		// Age 600 in 2024 with a start age of 0 asks for 1424, so BACK regresses to 2024 - 400 = 1624.
+		layer = new Layer.Builder().layerId("1").polygon(polygon).doSuppressPerHAYields(false).crownClosure((short) 20)
+				.vdyp7LayerCode(ProjectionTypeCode.PRIMARY).estimatedSiteIndexSpecies("PL").estimatedSiteIndex(20.0)
+				.build();
+		polygon.getLayers().put("1", layer);
+		addStand("PL", 100.0, 600.0, 30.0);
+		params.ageStart(0).ageEnd(610).addSelectedExecutionOptionsItem(Parameters.ExecutionOption.BACK_GROW_ENABLED);
+		var context = new ProjectionContext(ProjectionRequestKind.HCSV, "TEST", params, false);
+		layer.setAssignedProjectionType(ProjectionTypeCode.PRIMARY);
+		polygon.doCompleteDefinition(context);
+		ComponentRunner runner = EasyMock.createNiceMock(ComponentRunner.class);
+		var realRunner = new RealComponentRunner();
+		runner.runFipStart(same(polygon), same(ProjectionTypeCode.PRIMARY), EasyMock.anyObject());
+		EasyMock.expectLastCall().andAnswer(() -> {
+			realRunner.runFipStart(polygon, ProjectionTypeCode.PRIMARY, EasyMock.getCurrentArgument(2));
+			return null;
+		});
+		runner.runAdjust(same(polygon), same(ProjectionTypeCode.PRIMARY), EasyMock.anyObject());
+		EasyMock.expectLastCall().andAnswer(() -> {
+			realRunner.runAdjust(polygon, ProjectionTypeCode.PRIMARY, EasyMock.getCurrentArgument(2));
+			return null;
+		});
+		runner.runForward(same(polygon), same(ProjectionTypeCode.PRIMARY), EasyMock.anyObject());
+		EasyMock.expectLastCall().andAnswer(() -> {
+			PolygonProjectionState state = EasyMock.getCurrentArgument(2);
+			state.setProcessingResults(ProjectionStageCode.Forward, ProjectionTypeCode.PRIMARY, Optional.empty());
+			return null;
+		});
+		var backControl = new ArrayList<String>();
+		runner.runBack(same(polygon), same(ProjectionTypeCode.PRIMARY), EasyMock.anyObject());
+		EasyMock.expectLastCall().andAnswer(() -> {
+			PolygonProjectionState state = EasyMock.getCurrentArgument(2);
+			backControl.addAll(
+					Files.readAllLines(
+							state.getExecutionFolder().resolve(ProjectionTypeCode.PRIMARY.toString())
+									.resolve(Vdyp7Constants.STAND_BACK_CONTROL_FILE_NAME)
+					)
+			);
+			state.setProcessingResults(
+					ProjectionStageCode.Back, ProjectionTypeCode.PRIMARY,
+					backFails ? Optional.of(new IOException("back failed")) : Optional.empty()
+			);
+			return null;
+		});
+		EasyMock.replay(runner);
+		PolygonProjectionRunner.of(polygon, context, runner).project();
+		EasyMock.verify(runner);
+
+		assertThat(backControl, hasItem(startsWith("101 1624")));
+		var messages = polygon.getMessages().stream()
+				.filter(m -> m.getKind() == PolygonMessageKind.CANNOT_PROJECT_BACK_BEYOND_MAX).toList();
+		assertThat(messages.size(), is(backFails ? 0 : 1));
+		if (!backFails) {
+			assertThat(messages.get(0).getSeverity(), is(MessageSeverityCode.WARNING));
+			assertThat(
+					messages.get(0).getReportMessageText(),
+					is("WARN: Unable to Project Stand backward beyond \"400\" years from stand reference age.")
 			);
 		}
 	}
