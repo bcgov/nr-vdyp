@@ -266,3 +266,6 @@ R/VDYPinR_1.0/VDYPinR/inst/doc/*
 .claude/settings.local.json
 .claude/*.log
 .claude/worktrees/
+
+# Working notes from the TDD workflow (for example the test list of a story)
+docs/work/
