@@ -8,7 +8,7 @@ This document covers the public backend API (`backend/`) and the internal batch 
 | --- | --- | --- |
 | Backend | `/api/v8` | Frontend, API gateway consumers, batch service |
 | Batch | `/vdyp-batch/api/batch` (port 8081) | Backend only (internal) |
-| Backend health | `/q/health/ready`, `/q/health/live` (`/q/health` combines them) | Platform probes |
+| Backend health | `/q/health/ready`, `/q/health/live` (anonymous; `/q/health` combines them and requires authentication) | Platform probes |
 | Backend OpenAPI | `/q/openapi` | Developers (open in dev and test; authenticated elsewhere) |
 
 - The path version (`v8`) matches the VDYP major version, not an API revision count. Java packages for the current API use `v1` (`endpoints/v1`, `responses/v1`, `ecore.model.v1`).
