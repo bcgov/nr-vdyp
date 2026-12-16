@@ -48,8 +48,11 @@ jobs:
 
       - name: Get GWA Command Line
         run: |
+          # Update the checksum, from checksums.txt in the release, whenever the version changes.
           GWA_CLI_VERSION=v3.1.1
-          curl --proto "=https" -L -O https://github.com/bcgov/gwa-cli/releases/download/${GWA_CLI_VERSION}/gwa_Linux_x86_64.tgz
+          GWA_CLI_SHA256=93fc6ae529536b0b3ca7dd23f63b5d0a561ef1156c3134be35f87ef42f2dd697
+          curl --fail --proto "=https" -L -O https://github.com/bcgov/gwa-cli/releases/download/${GWA_CLI_VERSION}/gwa_Linux_x86_64.tgz
+          echo "${GWA_CLI_SHA256}  gwa_Linux_x86_64.tgz" | sha256sum --check
           tar -xf gwa_Linux_x86_64.tgz
           pwd >> "$GITHUB_PATH"
       
