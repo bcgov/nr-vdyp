@@ -5,7 +5,7 @@
       v-if="appVersion"
       class="vdyp-version-info"
     >
-      VDYP Version: {{ appVersion }}
+      VDYP8 Version: {{ appVersion }}
     </div>
   </div>
 </template>
