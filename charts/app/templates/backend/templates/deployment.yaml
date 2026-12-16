@@ -202,17 +202,13 @@ spec:
       {{- end }}
       affinity:
         podAntiAffinity:
-          requiredDuringSchedulingIgnoredDuringExecution:
-            - labelSelector:
-                matchExpressions:
-                  - key: app.kubernetes.io/name
-                    operator: In
-                    values:
-                      - {{ include "backend.fullname" . }}
-                  - key: app.kubernetes.io/instance
-                    operator: In
-                    values:
-                      - {{ .Release.Name }}
-              topologyKey: "kubernetes.io/hostname"
+          # Preferred, so that replicas are not left pending when no separate node is available.
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    {{- include "backend.selectorLabels" . | nindent 20 }}
+                topologyKey: "kubernetes.io/hostname"
 
 {{- end }}
