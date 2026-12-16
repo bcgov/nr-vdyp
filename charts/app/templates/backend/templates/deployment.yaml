@@ -159,26 +159,29 @@ spec:
             - name: http
               containerPort: {{ .Values.backend.service.targetPort }}
               protocol: TCP
+          # Readiness includes the database check. A pod leaves the Service after 60 seconds of failures, so a slow
+          # response during a heavy projection does not remove it.
           readinessProbe:
             httpGet:
-              path: /q/health
+              path: /q/health/ready
               port: http
               scheme: HTTP
             initialDelaySeconds: 5
-            periodSeconds: 2
-            timeoutSeconds: 2
+            periodSeconds: 5
+            timeoutSeconds: 5
             successThreshold: 1
-            failureThreshold: 30
+            failureThreshold: 12
+          # Liveness checks only that the process responds. A slow dependency must not restart the pod.
           livenessProbe:
             successThreshold: 1
             failureThreshold: 3
             httpGet:
-              path: /q/health
+              path: /q/health/live
               port: 8080
               scheme: HTTP
             initialDelaySeconds: 15
             periodSeconds: 30
-            timeoutSeconds: 5
+            timeoutSeconds: 10
           {{- with .Values.backend.resources }}
           resources:
             {{- toYaml . | nindent 12 }}

@@ -257,7 +257,7 @@ flowchart TB
 | Persistence | PostgreSQL. Schemas owned by Liquibase; Hibernate validates the schema at startup. |
 | Messaging | NATS JetStream work queue for batch requests; core NATS subjects for stop and prioritize broadcasts. |
 | File storage | COMS and S3 for inputs and results; PVC for batch working folders. |
-| Observability | Logback logging; Quarkus health at `/q/health`; Spring Actuator with Prometheus metrics in batch; access logs exported by `log-exporter`. |
+| Observability | Logback logging; Quarkus health at `/q/health/ready` and `/q/health/live`; Spring Actuator with Prometheus metrics in batch; access logs exported by `log-exporter`. |
 | Native images | Backend and batch are built as GraalVM native images. Reflection registration (`@RegisterForReflection`, `VdypBackendReflectionConfiguration`) is required for classes serialized by Jackson. |
 | Quality gates | `mvn -Pcoverage package verify formatter:validate` and SonarCloud on every pull request; frontend lint, type check and Cypress tests; OWASP ZAP scan workflow. |
 

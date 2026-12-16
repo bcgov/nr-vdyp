@@ -8,7 +8,7 @@ This document covers the public backend API (`backend/`) and the internal batch 
 | --- | --- | --- |
 | Backend | `/api/v8` | Frontend, API gateway consumers, batch service |
 | Batch | `/vdyp-batch/api/batch` (port 8081) | Backend only (internal) |
-| Backend health | `/q/health` | Platform probes |
+| Backend health | `/q/health/ready`, `/q/health/live` (`/q/health` combines them) | Platform probes |
 | Backend OpenAPI | `/q/openapi` | Developers (open in dev and test; authenticated elsewhere) |
 
 - The path version (`v8`) matches the VDYP major version, not an API revision count. Java packages for the current API use `v1` (`endpoints/v1`, `responses/v1`, `ecore.model.v1`).
@@ -23,7 +23,7 @@ All paths are relative to `/api/v8/projection`.
 
 | Method | Path | Roles | Purpose |
 | --- | --- | --- | --- |
-| POST | `/hcsv` | USER, ADMIN, KONG_API_GATEWAY | Run an HCSV projection synchronously; returns a ZIP. |
+| POST | `/hcsv` | USER, ADMIN, KONG_API_GATEWAY | Run an HCSV projection synchronously; returns `201` with a ZIP. |
 | POST | `/scsv`, `/dcsv` | (scsv is public) | Defined; return `501 Not Implemented`. |
 | GET | `/me` | USER, ADMIN | List the caller's projections. |
 | GET | `/all` | ADMIN | List all projections. |
