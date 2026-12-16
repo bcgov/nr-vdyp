@@ -218,7 +218,7 @@ You changed a section and did not save it with **Next**, then tried to leave the
 Two CSV files, a polygon file and a layer file, each with a header row. See [File Upload](04-projection-inputs.md#file-upload).
 
 **Which version of the application am I using?**
-The bottom of each page shows "VDYP Version:" followed by the version number.
+The bottom of each page shows "VDYP8 Version:" followed by the version number.
 
 ## Getting help
 

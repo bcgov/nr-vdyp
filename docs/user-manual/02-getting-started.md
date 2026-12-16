@@ -37,7 +37,7 @@ Select your name to open the user menu. The menu contains **Logout**, which sign
 
 If you use the keyboard, press Tab on any page to show the **Skip to main content** link. Select it to move straight to the page content.
 
-Below the page content, the application shows its version as **VDYP Version:** followed by the version number.
+Below the page content, the application shows its version as **VDYP8 Version:** followed by the version number.
 
 The footer at the bottom of every page contains:
 
