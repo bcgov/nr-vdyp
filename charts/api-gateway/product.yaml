@@ -18,8 +18,8 @@ kind: Product
 name: vdyp-#{TARGET_ENV}# API
 dataset: vdyp-#{TARGET_ENV}#-dataset
 environments:
+  # active, approval and flow are deliberately omitted. The portal keeps the current value of an omitted field,
+  # so applying this file cannot take a published API down. New environments default to inactive, no approval, public.
+  # Do not omit services: the portal disconnects them when the field is missing.
   - name: #{TARGET_ENV}#
-    active: false
-    approval: false
-    flow: public
-    services: ["vdyp-#{TARGET_ENV}#"]
+    services: ["nr-vdyp-#{TARGET_ENV}#-backend"]

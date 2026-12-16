@@ -242,6 +242,33 @@ in each environment.
 | Security scan | OWASP ZAP full scan (`zap-full-scan.yml`) | Weekly schedule and manual |
 | Javadoc | `publish-javadoc.yml` | Push to `main` and manual |
 
+### API gateway configuration
+
+`deploy-api-gateway.yml` publishes `charts/api-gateway/gw.yaml` to the gateway named by the environment's
+`GATEWAY_ID`. Publishing makes the live gateway match the file: an entity tagged `ns.<GATEWAY_ID>` that is missing from
+the file is **deleted**. API keys belong to consumers, which the publish does not change.
+
+| Input | Default | Effect |
+| --- | --- | --- |
+| `DRY_RUN` | `true` | Compares the file with the live gateway and changes nothing. |
+| `PUBLISH_PRODUCT` | `false` | Also applies `product.yaml`. Not needed for a change to `gw.yaml`. |
+
+1. Run the workflow with `DRY_RUN` selected and read the comparison in the run summary.
+2. Continue only if every change is intended. Stop for a deleted or recreated service or route, a removed or changed
+   plugin, or a changed host, path or method. Update `gw.yaml` to match the live setting, or agree to its removal.
+   If everything is reported as created, check `GATEWAY_ID` and the entity tags.
+3. Compare the live products with the rendered `product.yaml`. Both are in the "Record live products" step.
+4. For production, copy the comparison and the live products to the ticket. Run logs expire.
+5. Run the workflow again with `DRY_RUN` cleared. It fails if the active status of an existing product environment
+   changed; restore the status in the API Services Portal.
+6. Run another dry run, which should report no changes, and call the API with an existing key.
+
+The comparison does not cover products, consumers, entities without the gateway tag, or values shown as masked. Check
+those in the API Services Portal.
+
+To roll back, restore the previous values in `gw.yaml` and publish again. To undo the read timeout, set
+`read_timeout: 60000` (the Kong default).
+
 ## Troubleshooting
 
 | Failure | Recovery |
