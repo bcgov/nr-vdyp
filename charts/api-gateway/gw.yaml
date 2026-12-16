@@ -19,7 +19,7 @@ services:
         include_credential_type: false
   port: 80
   protocol: http
-  # Gateway timeout to permit long-running direct backend projections, align with read_timeout for backend
+  # Gateway timeout to permit long-running direct backend projections, align default timeout for R Integration
   read_timeout: 125000
   routes:
   - hosts:
