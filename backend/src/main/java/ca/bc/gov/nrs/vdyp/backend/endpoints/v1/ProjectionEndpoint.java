@@ -177,7 +177,7 @@ public class ProjectionEndpoint implements Endpoint {
 			)
 	)
 	@APIResponse(
-			responseCode = "200", description = "Projection output ZIP archive.", content = @Content(
+			responseCode = "201", description = "Projection output ZIP archive.", content = @Content(
 					mediaType = MediaType.APPLICATION_OCTET_STREAM, schema = @Schema(
 							type = SchemaType.STRING, format = "binary"
 					)

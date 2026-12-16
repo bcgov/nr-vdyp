@@ -46,7 +46,8 @@ class OpenApiDocumentTest {
 				"#/components/schemas/HcsvProjectionRequest",
 				hcsv.at("/requestBody/content/multipart~1form-data/schema/$ref").asText()
 		);
-		assertEquals("binary", hcsv.at("/responses/200/content/application~1octet-stream/schema/format").asText());
+		assertEquals("binary", hcsv.at("/responses/201/content/application~1octet-stream/schema/format").asText());
+		assertFalse(hcsv.path("responses").has("200"));
 
 		JsonNode hcsvRequest = openApi.at("/components/schemas/HcsvProjectionRequest");
 		assertTrue(hcsvRequest.path("required").toString().contains("HCSV-Polygon"));
