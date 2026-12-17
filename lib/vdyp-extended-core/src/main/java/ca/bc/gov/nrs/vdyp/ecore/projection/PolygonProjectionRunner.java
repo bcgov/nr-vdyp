@@ -129,9 +129,20 @@ public class PolygonProjectionRunner {
 
 		determineAgeRange();
 
-		performAdjustProcessing();
+		if (state.isProjectionRangeKnown()) {
+			performAdjustProcessing();
 
-		performProjection();
+			performProjection();
+		} else {
+			// V7Ext_ProjectStandByAge (vdyp7intperform.c) rejects a range whose start age is negative, which is how
+			// VDYP7 represents an unknown age. No yield tables are generated in this case either.
+			polygon.addMessage(
+					builder -> builder.polygon(polygon).details(
+							ReturnCode.ERROR_INVALIDSITEINFO, MessageSeverityCode.ERROR,
+							PolygonMessageKind.POLYGON_AGE_RANGE_UNKNOWN
+					)
+			);
+		}
 
 		generateYieldTablesForPolygon();
 	}
@@ -719,17 +730,23 @@ public class PolygonProjectionRunner {
 				break;
 			}
 			default: {
-				if (primaryLayerAge == null) {
+				if (polygon.getPrimaryLayer() == null) {
 					throw new PolygonExecutionException(
 							polygon.getFeatureId(),
 							MessageFormat.format(
-									"unable to project layer {0} since the age of the polygon's primary layer can't"
-											+ " be calculated at year {1}{2}",
-									layer, polygon.getReferenceYear(),
-									polygon.getPrimaryLayer() == null ? ". Reason: the polygon has no primary layer"
-											: ""
+									"unable to project layer {0} since the age of the polygon''s primary layer can''t"
+											+ " be calculated at year {1}. Reason: the polygon has no primary layer",
+									layer, polygon.getReferenceYear()
 							)
 					);
+				}
+
+				if (primaryLayerAge == null) {
+					// V7Ext_ProjectStandByAge (vdyp7intperform.c): V7Ext_DetermineLayerAgeAtYear returns a negative
+					// error code in place of an unknown age, and VDYP7 uses that code as the age of the primary layer.
+					// The other layers are therefore still projected, over a range that is later by that amount.
+					primaryLayerAge = (double) (polygon.getPrimaryLayer().determineLeadingSp0(0) == null
+							? ReturnCode.ERROR_SPECIESNOTFOUND : ReturnCode.ERROR_INVALIDSITEINFO).errorCode;
 				}
 
 				var referenceAge = layer.determineLayerAgeAtYear(polygon.getReferenceYear());
@@ -919,6 +936,13 @@ public class PolygonProjectionRunner {
 		}
 	}
 
+	/**
+	 * vdyp7console.c lines 2168 - 2346
+	 * <p>
+	 * Determine the range of ages over which the polygon is to be projected. When the stand age is not known and a year
+	 * is forced into the yield table, VDYP7 replaces the start age with the (negative) error code it received in place
+	 * of the age. Here, the start age becomes null, see {@link PolygonProjectionState#isProjectionRangeKnown()}.
+	 */
 	private void determineAgeRange() {
 
 		Integer measurementYear = polygon.getMeasurementYear();
@@ -958,11 +982,11 @@ public class PolygonProjectionRunner {
 				.contains(ExecutionOption.DO_FORCE_CURRENT_YEAR_INCLUSION_IN_YIELD_TABLES)) {
 
 			Double standAgeAtCurrentYear = polygon.determineStandAgeAtYear(LocalDate.now(ZoneOffset.UTC).getYear());
-			if (startAge == null || standAgeAtCurrentYear < startAge) {
+			if (startAge == null || standAgeAtCurrentYear == null || standAgeAtCurrentYear < startAge) {
 				startAge = standAgeAtCurrentYear;
 			}
 
-			if (endAge == null || standAgeAtCurrentYear > endAge) {
+			if (endAge == null || standAgeAtCurrentYear == null || standAgeAtCurrentYear > endAge) {
 				endAge = standAgeAtCurrentYear;
 			}
 
@@ -973,11 +997,11 @@ public class PolygonProjectionRunner {
 
 			Double standAgeAtGivenYear = polygon
 					.determineStandAgeAtYear(context.getParams().getYearForcedIntoYieldTable());
-			if (startAge == null || standAgeAtGivenYear < startAge) {
+			if (startAge == null || standAgeAtGivenYear == null || standAgeAtGivenYear < startAge) {
 				startAge = standAgeAtGivenYear;
 			}
 
-			if (endAge == null || standAgeAtGivenYear > endAge) {
+			if (endAge == null || standAgeAtGivenYear == null || standAgeAtGivenYear > endAge) {
 				endAge = standAgeAtGivenYear;
 			}
 

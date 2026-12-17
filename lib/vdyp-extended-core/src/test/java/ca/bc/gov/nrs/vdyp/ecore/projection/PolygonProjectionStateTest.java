@@ -124,6 +124,20 @@ public class PolygonProjectionStateTest {
 	}
 
 	@Test
+	void testProjectionRangeIsKnownOnlyWithBothAges() {
+		unit.setProjectionRange(0.0, 42.0);
+		assertThat(unit.isProjectionRangeKnown(), is(true));
+
+		var noStartAge = new PolygonProjectionState();
+		noStartAge.setProjectionRange(null, 42.0);
+		assertThat(noStartAge.isProjectionRangeKnown(), is(false));
+
+		var noEndAge = new PolygonProjectionState();
+		noEndAge.setProjectionRange(0.0, null);
+		assertThat(noEndAge.isProjectionRangeKnown(), is(false));
+	}
+
+	@Test
 	void testExecutionFolder() {
 		assertThrows(IllegalStateException.class, () -> unit.getExecutionFolder());
 		unit.setExecutionFolder(Path.of("Test", "Execution", "Path"));
