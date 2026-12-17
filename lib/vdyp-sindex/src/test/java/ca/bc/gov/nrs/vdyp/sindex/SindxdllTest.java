@@ -1,11 +1,16 @@
 package ca.bc.gov.nrs.vdyp.sindex;
 
-import static ca.bc.gov.nrs.vdyp.sindex.enumerations.SiteIndexAgeType.*;
-import static ca.bc.gov.nrs.vdyp.sindex.enumerations.SiteIndexEstablishmentType.*;
-import static ca.bc.gov.nrs.vdyp.sindex.enumerations.SiteIndexEstimationType.*;
-import static ca.bc.gov.nrs.vdyp.sindex.enumerations.SiteIndexSpecies.*;
+import static ca.bc.gov.nrs.vdyp.sindex.enumerations.SiteIndexAgeType.SI_AT_BREAST;
+import static ca.bc.gov.nrs.vdyp.sindex.enumerations.SiteIndexAgeType.SI_AT_TOTAL;
 import static ca.bc.gov.nrs.vdyp.sindex.enumerations.SiteIndexEquation.*;
-import static org.junit.jupiter.api.Assertions.*;
+import static ca.bc.gov.nrs.vdyp.sindex.enumerations.SiteIndexEstablishmentType.SI_ESTAB_NAT;
+import static ca.bc.gov.nrs.vdyp.sindex.enumerations.SiteIndexEstablishmentType.SI_ESTAB_PLA;
+import static ca.bc.gov.nrs.vdyp.sindex.enumerations.SiteIndexEstimationType.SI_EST_DIRECT;
+import static ca.bc.gov.nrs.vdyp.sindex.enumerations.SiteIndexEstimationType.SI_EST_ITERATE;
+import static ca.bc.gov.nrs.vdyp.sindex.enumerations.SiteIndexSpecies.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -13,6 +18,8 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 import ca.bc.gov.nrs.vdyp.sindex.calculators.SiteIndexUtilities;
+import ca.bc.gov.nrs.vdyp.sindex.enumerations.SiteIndexEquation;
+import ca.bc.gov.nrs.vdyp.sindex.enumerations.SiteIndexSpecies;
 import ca.bc.gov.nrs.vdyp.sindex.exceptions.AgeTypeErrorException;
 import ca.bc.gov.nrs.vdyp.sindex.exceptions.ClassErrorException;
 import ca.bc.gov.nrs.vdyp.sindex.exceptions.CodeErrorException;
@@ -22,8 +29,6 @@ import ca.bc.gov.nrs.vdyp.sindex.exceptions.EstablishmentErrorException;
 import ca.bc.gov.nrs.vdyp.sindex.exceptions.LessThan13Exception;
 import ca.bc.gov.nrs.vdyp.sindex.exceptions.NoAnswerException;
 import ca.bc.gov.nrs.vdyp.sindex.exceptions.SpeciesErrorException;
-import ca.bc.gov.nrs.vdyp.sindex.enumerations.SiteIndexSpecies;
-import ca.bc.gov.nrs.vdyp.sindex.enumerations.SiteIndexEquation;
 
 class SindxdllTest {
 
@@ -3864,6 +3869,11 @@ class SindxdllTest {
 		@Test
 		void testCurveToSpeciesError() {
 			assertThrows(CurveErrorException.class, () -> Sindxdll.CurveToSpecies(null));
+		}
+
+		@Test
+		void testCurveToSpeciesNoEquation() {
+			assertThrows(CurveErrorException.class, () -> Sindxdll.CurveToSpecies(SiteIndexEquation.SI_NO_EQUATION));
 		}
 
 		@Test

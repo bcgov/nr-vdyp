@@ -364,10 +364,28 @@ class HcsvPolygonStreamTest {
 		}
 
 		@Test
-		void testNonTreeCoverExceed100PercentError() throws AbstractProjectionRequestException {
-			String myHcsvPolygonFileContents = // Non tree cover exceed 100
-					POLYGON_CSV_HEADER_LINE + "\n"
-							+ "13919428,093C090,94833422,DQU,UNK,UNK,I,UNK,0.6,35,3,HE,35,8,35,MS,14,50.0,1.000,,V,T,U,TC,SP,2013,2013,60.0,LA,50,,BS,50,,,50,,TC,100,,,,";
+		void testEstimatedSiteIndexWithoutSpeciesIsAssignedDirectly() throws AbstractProjectionRequestException {
+			// Estimated site index 20 with a blank EST_SITE_INDEX_SPECIES_CD, so there is no curve to convert from.
+			String layers = layerFileHeader + defaultLayerPrefix
+					+ "1,P,,1,,,20,10,,,CW,80.00,HW,20.00,,,,,,,,,4,1.00,4,1.00,,,,,,,,\n";
+
+			var polygon = new HcsvPolygonStream(
+					context, new ByteArrayInputStream(hcsvPolygonFileContents.getBytes()),
+					new ByteArrayInputStream(layers.getBytes())
+			).getNextPolygon();
+
+			var species = polygon.getLayers().values().iterator().next().getSp64sAsSupplied();
+			assertThat(species.stream().map(Species::getSiteIndex).toList(), is(List.of(20.0, 20.0)));
+		}
+
+		@ParameterizedTest
+		@CsvSource(
+			{ "3, 0, 100, 3, 0, 0, Bryoid", //
+					"100, 0, 2, 100, 0, 0, Bryoid", //
+					"60, 50, 10, 60, 0, 0, 'Herb, Bryoid'", // nothing is added after the first excess
+					"40, 30, 30, 40, 30, 30," // exactly 100%
+			}
+		)
 		void testOtherVegetationCoverOver100PercentIsIgnored(
 				int shrub, int herb, int bryoid, int expectedShrub, int expectedHerb, int expectedBryoid, String ignored
 		) throws AbstractProjectionRequestException {
