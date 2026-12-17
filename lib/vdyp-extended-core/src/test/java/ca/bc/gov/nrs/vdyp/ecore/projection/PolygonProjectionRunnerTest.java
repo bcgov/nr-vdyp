@@ -96,7 +96,7 @@ public class PolygonProjectionRunnerTest {
 		addStand(layer, speciesCode, percent, age, height);
 	}
 
-	void addStand(Layer layer, String speciesCode, double percent, double age, double height) {
+	void addStand(Layer layer, String speciesCode, double percent, Double age, Double height) {
 		var stand = new Stand.Builder().layer(layer).sp0Code(VdypMethods.getVDYP7Species(speciesCode)).build();
 		var sp0 = new Species.Builder().stand(stand).speciesCode(VdypMethods.getVDYP7Species(speciesCode))
 				.speciesPercent(0).build();
@@ -268,6 +268,52 @@ public class PolygonProjectionRunnerTest {
 			assertThat(actual.getMessage(), containsString(failure.getMessage()));
 		}
 		verifyYieldTableGeneration(componentRunner, initialState, yieldTableState);
+	}
+
+	@Test
+	void testPolygonIsNotProjectedWhenAgeRangeIsUnknown() throws Exception {
+		polygon = new Polygon.Builder().featureId(13919428).polygonNumber(13919428L).referenceYear(2024)
+				.inventoryStandard(InventoryStandard.FIP).history(history).becZone("MS").percentStockable(85.0)
+				.reportingInfo(polygonReportingInfo).build();
+		layer = new Layer.Builder().layerId("1").polygon(polygon).doSuppressPerHAYields(false).crownClosure((short) 20)
+				.vdyp7LayerCode(ProjectionTypeCode.PRIMARY).estimatedSiteIndexSpecies("PL").estimatedSiteIndex(20.0)
+				.build();
+		polygon.getLayers().put(layer.getLayerId(), layer);
+		addStand(layer, "PL", 100.0, null, null);
+		params.addSelectedExecutionOptionsItem(
+				Parameters.ExecutionOption.DO_FORCE_REFERENCE_YEAR_INCLUSION_IN_YIELD_TABLES
+		);
+		var context = new ProjectionContext(ProjectionRequestKind.HCSV, "TEST", params, false);
+		layer.setAssignedProjectionType(ProjectionTypeCode.PRIMARY);
+		polygon.doCompleteDefinition(context);
+
+		// The start model leaves the projection type enabled, so only the unknown range prevents the projection.
+		ComponentRunner componentRunner = EasyMock.createStrictMock(ComponentRunner.class);
+		componentRunner.runFipStart(same(polygon), same(ProjectionTypeCode.PRIMARY), EasyMock.anyObject());
+		EasyMock.expectLastCall().andAnswer(() -> {
+			PolygonProjectionState state = EasyMock.getCurrentArgument(2);
+			state.setProcessingResults(ProjectionStageCode.Initial, ProjectionTypeCode.PRIMARY, Optional.empty());
+			return null;
+		});
+		componentRunner.generateYieldTables(same(context), same(polygon), EasyMock.anyObject());
+		EasyMock.expectLastCall().once();
+		EasyMock.replay(componentRunner);
+
+		PolygonProjectionRunner.of(polygon, context, componentRunner).project();
+
+		EasyMock.verify(componentRunner);
+		assertThat(polygon.doAllowProjectionOfType(ProjectionTypeCode.PRIMARY), is(true));
+		assertThat(
+				polygon.getMessages(),
+				hasItem(
+						allOf(
+								hasProperty("polygon", sameInstance(polygon)), hasProperty("layer", nullValue()),
+								hasProperty("kind", is(PolygonMessageKind.POLYGON_AGE_RANGE_UNKNOWN)),
+								hasProperty("returnCode", is(ReturnCode.ERROR_INVALIDSITEINFO)),
+								hasProperty("severity", is(MessageSeverityCode.ERROR))
+						)
+				)
+		);
 	}
 
 	private Capture<PolygonProjectionState> expectSuccessfulProjection(ComponentRunner componentRunner)

@@ -36,6 +36,10 @@ public enum PolygonMessageKind {
 			"VRI Inventory Standard but {0} area value missing on {1} layer; will be estimated"
 	), //
 	LAYER_NOT_PROJECTED("both FORWARD and BACK not executed. A yield table will not be produced for this layer"), //
+	POLYGON_AGE_RANGE_UNKNOWN(
+			"unable to determine the age range of the projection because the age of the primary layer is unknown."
+					+ " Polygon not projected and no yield tables will be produced."
+	), //
 	LAYER_PERCENTAGES_TOO_INACCURATE(
 			"total percent is different from 100% by more than 1%; can't project (percent = {0})"
 	), //

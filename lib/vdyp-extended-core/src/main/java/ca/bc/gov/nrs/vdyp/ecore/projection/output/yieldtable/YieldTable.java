@@ -229,18 +229,21 @@ public class YieldTable implements Closeable {
 		// potentially want logging
 		boolean hasSpeciesToDisplay = (layerReportingInfo == null || !layerReportingInfo.getOrderedSpecies().isEmpty());
 
+		// yldtable.c lines 3087 - 3088: VDYP7 does not compute the range of the table when the age at the measurement
+		// year is unknown, so the table has no rows.
+		boolean hasRowsToDisplay = hasSpeciesToDisplay && isAgeKnown(polygon, layerReportingInfo);
+
 		// The row context of the table, which the row iterator takes over. Created here, before the first row is
 		// established, so that the projected dominant species age is determined from the same context.
 		YieldTableRowContext tableRowContext = null;
-		if (hasSpeciesToDisplay) {
+		if (hasRowsToDisplay) {
 			tableRowContext = YieldTableRowContext.of(context, polygon, state, layerReportingInfo);
 			if (doDetermineProjectedDominantSpeciesAge) {
 				determineProjectedDominantSpeciesAgeAtFirstYieldsYear(tableRowContext, projectionResults);
 			}
 		}
 
-		if (context.getParams().containsOption(ExecutionOption.REPORT_INCLUDE_CULMINATION_VALUES)
-				&& hasSpeciesToDisplay) {
+		if (context.getParams().containsOption(ExecutionOption.REPORT_INCLUDE_CULMINATION_VALUES) && hasRowsToDisplay) {
 			YieldTableRowIterator culminationIterator = new YieldTableRowIterator(
 					context, polygon, state, layerReportingInfo, 1
 			);
@@ -265,7 +268,7 @@ public class YieldTable implements Closeable {
 				polygon, Optional.ofNullable(layerReportingInfo), doGenerateDetailedTableHeader, nextYieldTableNumber
 		);
 
-		if (hasSpeciesToDisplay) {
+		if (hasRowsToDisplay) {
 			YieldTableRowIterator rowIterator = new YieldTableRowIterator(context, tableRowContext);
 			while (rowIterator.hasNext()) {
 
@@ -278,6 +281,13 @@ public class YieldTable implements Closeable {
 		writer.writePolygonTableTrailer(nextYieldTableNumber);
 
 		nextYieldTableNumber += 1;
+	}
+
+	private static boolean isAgeKnown(Polygon polygon, LayerReportingInfo layerReportingInfo) {
+		var referenceYear = polygon.getReferenceYear();
+		var age = layerReportingInfo == null ? polygon.determineStandAgeAtYear(referenceYear)
+				: layerReportingInfo.getLayer().determineLayerAgeAtYear(referenceYear);
+		return age != null;
 	}
 
 	public void endGeneration() throws YieldTableGenerationException {

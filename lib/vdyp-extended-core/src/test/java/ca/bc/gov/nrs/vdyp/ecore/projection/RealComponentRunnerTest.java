@@ -285,6 +285,21 @@ class RealComponentRunnerTest {
 		}
 
 		@Test
+		void testMessageAddedWhenProjectionRangeIsUnknown() throws Exception {
+
+			var context = newContext();
+			var polygon = buildPolygon(context, "P", "NSR");
+			var state = newState(context);
+			state.setProjectionRange(null, 100.0);
+
+			unit.generateYieldTables(context, polygon, state);
+
+			var messages = nonForestMessages(polygon);
+			assertThat(messages, hasSize(1));
+			assertThat(messages.get(0).getLayer(), sameInstance(polygon.getLayers().get("1")));
+		}
+
+		@Test
 		void testNoMessageWhenLayerHasNoNonForestDescriptor() throws Exception {
 
 			var context = newContext();
