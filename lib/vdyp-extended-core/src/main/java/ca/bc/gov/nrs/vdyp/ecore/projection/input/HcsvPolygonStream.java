@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 import org.apache.commons.lang3.Validate;
 import org.slf4j.Logger;
@@ -17,6 +18,7 @@ import ca.bc.gov.nrs.vdyp.ecore.model.v1.ValidationMessage;
 import ca.bc.gov.nrs.vdyp.ecore.model.v1.ValidationMessageKind;
 import ca.bc.gov.nrs.vdyp.ecore.projection.ProjectionContext;
 import ca.bc.gov.nrs.vdyp.ecore.projection.input.HcsvLayerRecordBean.SpeciesDetails;
+import ca.bc.gov.nrs.vdyp.ecore.projection.input.HcsvPolygonRecordBean.OtherVegCoverDetails;
 import ca.bc.gov.nrs.vdyp.ecore.projection.model.History;
 import ca.bc.gov.nrs.vdyp.ecore.projection.model.Layer;
 import ca.bc.gov.nrs.vdyp.ecore.projection.model.LayerReportingInfo;
@@ -26,6 +28,7 @@ import ca.bc.gov.nrs.vdyp.ecore.projection.model.Species;
 import ca.bc.gov.nrs.vdyp.ecore.projection.model.SpeciesReportingInfo;
 import ca.bc.gov.nrs.vdyp.ecore.projection.model.Stand;
 import ca.bc.gov.nrs.vdyp.ecore.projection.model.enumerations.InventoryStandard;
+import ca.bc.gov.nrs.vdyp.ecore.projection.model.enumerations.OtherVegetationTypeCode;
 import ca.bc.gov.nrs.vdyp.ecore.projection.model.enumerations.ProjectionTypeCode;
 import ca.bc.gov.nrs.vdyp.ecore.projection.model.enumerations.ReturnCode;
 import ca.bc.gov.nrs.vdyp.si32.bec.BecZone;
@@ -172,6 +175,39 @@ public class HcsvPolygonStream extends AbstractPolygonStream {
 		return toPolygonValidationException(polygonRecord != null ? polygonRecord.getFeatureId() : null, message);
 	}
 
+	/**
+	 * <b>lcl_DefineNonTreeToVDYP7</b> and <b>V7Ext_AddOtherVegetationInfo</b>
+	 * <p>
+	 * VDYP7 adds the shrub, herb and bryoid coverages to the polygon in that order. It stops at the first one that
+	 * takes the total over 100%, so that coverage and the ones after it are ignored. The polygon is still projected.
+	 *
+	 * @param otherVegetation the supplied coverages. The ignored ones are removed from this map.
+	 * @return the types that were removed, in order
+	 */
+	static List<OtherVegetationTypeCode>
+			removeExcessOtherVegetation(Map<OtherVegetationTypeCode, OtherVegCoverDetails> otherVegetation) {
+
+		var ignored = new ArrayList<OtherVegetationTypeCode>();
+		int total = 0;
+
+		for (var type : List
+				.of(OtherVegetationTypeCode.Shrub, OtherVegetationTypeCode.Herb, OtherVegetationTypeCode.Bryoid)) {
+			var details = otherVegetation.get(type);
+			if (details == null || details.otherVegCoverPercent() <= 0) {
+				continue;
+			}
+			// Compare with the remainder, because adding a very large cover would overflow.
+			if (!ignored.isEmpty() || details.otherVegCoverPercent() > 100 - total) {
+				ignored.add(type);
+				otherVegetation.remove(type);
+			} else {
+				total += details.otherVegCoverPercent();
+			}
+		}
+
+		return ignored;
+	}
+
 	private Polygon buildPolygon() throws PolygonValidationException {
 
 		Polygon polygon = null;
@@ -179,6 +215,7 @@ public class HcsvPolygonStream extends AbstractPolygonStream {
 		try {
 			var nonVegetationMap = nextPolygonRecord.getNonVegCoverDetails();
 			var otherVegetationMap = nextPolygonRecord.getOtherVegCoverDetails();
+			var ignoredOtherVegetation = removeExcessOtherVegetation(otherVegetationMap);
 
 			BecZone bec = BecZoneMethods.becZoneToIndex(nextPolygonRecord.getBecZoneCode());
 			Long polygonFeatureId = nextPolygonRecord.getFeatureId();
@@ -213,6 +250,16 @@ public class HcsvPolygonStream extends AbstractPolygonStream {
 					.reportingInfo(polygonReportingInfo) //
 					.layers(layers) //
 					.build();
+
+			if (!ignoredOtherVegetation.isEmpty()) {
+				var ignoredNames = ignoredOtherVegetation.stream().map(Enum::name).collect(Collectors.joining(", "));
+				polygon.addMessage(
+						builder -> builder.details(
+								ReturnCode.ERROR_INCONSISTENT_DATA, MessageSeverityCode.ERROR,
+								PolygonMessageKind.OTHER_VEGETATION_COVERAGE_EXCEEDS_100, ignoredNames
+						)
+				);
+			}
 
 			int layerOrderNumber = 0;
 			while (nextLayerRecord != null && nextLayerRecord.getFeatureId() == polygonFeatureId) {

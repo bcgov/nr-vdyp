@@ -9,6 +9,7 @@ import static ca.bc.gov.nrs.vdyp.sindex.enumerations.SiteIndexEquation.SI_SW_HU_
 import static ca.bc.gov.nrs.vdyp.sindex.enumerations.SiteIndexEstimationType.SI_EST_DIRECT;
 import static ca.bc.gov.nrs.vdyp.sindex.enumerations.SiteIndexEstimationType.SI_EST_ITERATE;
 import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.notNullValue;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
@@ -38,6 +39,7 @@ import ca.bc.gov.nrs.vdyp.sindex.Reference;
 import ca.bc.gov.nrs.vdyp.sindex.enumerations.SiteIndexEquation;
 import ca.bc.gov.nrs.vdyp.sindex.enumerations.SiteIndexNames;
 import ca.bc.gov.nrs.vdyp.sindex.exceptions.CommonCalculatorException;
+import ca.bc.gov.nrs.vdyp.sindex.exceptions.CurveErrorException;
 import ca.bc.gov.nrs.vdyp.sindex.exceptions.LessThan13Exception;
 import ca.bc.gov.nrs.vdyp.sindex.exceptions.NoAnswerException;
 
@@ -281,6 +283,7 @@ class SiteToolTest {
 	@Test
 	void test_getSiteCurveSINDEXSpecies() {
 		assertThat(SiteTool.getSiteCurveSINDEXSpecies(null), is(""));
+		assertThat(SiteTool.getSiteCurveSINDEXSpecies(SiteIndexEquation.SI_NO_EQUATION), is(""));
 		assertThat(SiteTool.getSiteCurveSINDEXSpecies(SI_SW_HU_GARCIA), is("Sw"));
 	}
 
@@ -424,6 +427,15 @@ class SiteToolTest {
 		CfsBiomassConversionCoefficientsDetails answer = SiteTool.lookupDeadCfsConversionParams(zone, mofSp64);
 		assertThat(answer.containsData(), is(true));
 		assertArrayEquals(expected, answer.parms());
+	}
+
+	@Test
+	void testConvertSiteIndexFromNoEquation() {
+		var e = assertThrows(
+				CurveErrorException.class,
+				() -> SiteTool.convertSiteIndexBetweenCurves(SiteIndexEquation.SI_NO_EQUATION, 20.0, SI_FDI_THROWER)
+		);
+		assertThat(e.getMessage(), containsString(SiteIndexEquation.SI_NO_EQUATION.toString()));
 	}
 
 }
