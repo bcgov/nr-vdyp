@@ -1,15 +1,23 @@
+# The API Directory shows one card per dataset that has a product with an active environment. The card heading is the
+# dataset title and its description is the first sentence of the notes. Only prod should be active, so that VDYP is
+# listed once. Dev, test and prod are separate gateways, so each has its own dataset and product.
+# Do not change the dataset or product name: they identify the live entries, and a new name can add a second entry.
 kind: DraftDataset
 name: vdyp-#{TARGET_ENV}#-dataset
-title: vdyp-#{TARGET_ENV}#-dataset
+title: "#{API_TITLE}#"
 organization: ministry-of-citizens-services
 organizationUnit: databc
 notes: |
-  The vdyp API grants access to the / and /projection/hcsv endpoints endpoints
+  Produces yield predictions for unmanaged British Columbia forest stands, for inventory and timber supply applications.
 
-  The endpoints in this API are accessible without authentication to users with an API key.
+  The API provides POST /api/v8/projection/hcsv. The endpoint is accessible without authentication to users with an API key.
 
   Use the following URL to access this API: https://vdyp#{ENV_URL_COMPONENT}#.api.gov.bc.ca
-tags: ["vdyp-#{TARGET_ENV}#", openapi]
+
+  To get started, read the [VDYP API guide](https://github.com/bcgov/nr-vdyp/blob/main/docs/api/README.md).
+
+  For the request and response details, see the [OpenAPI description](https://openapi.apps.gov.bc.ca/?url=https://raw.githubusercontent.com/bcgov/nr-vdyp/main/docs/api/vdyp-openapi.json).
+tags: ["vdyp-#{TARGET_ENV}#", vdyp, API, openapi]
 license_title: Access Only
 security_class: PUBLIC
 record_publish_date: '2024-01-01'

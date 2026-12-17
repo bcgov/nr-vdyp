@@ -269,6 +269,20 @@ those in the API Services Portal.
 To roll back, restore the previous values in `gw.yaml` and publish again. To undo the read timeout, set
 `read_timeout: 60000` (the Kong default).
 
+#### API Directory listing
+
+The [API Directory](https://api.gov.bc.ca/devportal/api-directory) shows one card per dataset that has a product with an
+active environment. Each VDYP environment has its own gateway, dataset and product, so only prod should be active.
+
+- To remove a dev or test card, set that product environment to inactive in the API Services Portal. Publishing
+  `product.yaml` keeps the current value and does not activate it again.
+- To change the card heading or description, edit `title` or `notes` in `product.yaml` and publish prod with
+  `PUBLISH_PRODUCT` selected. The heading for each environment is set in `deploy-api-gateway.yml`.
+- Do not change the dataset or product `name`. Before publishing, check that both match the live entry, because a
+  different name can add a second card.
+- The notes link to `docs/api/README.md` and `docs/api/vdyp-openapi.json` on `main`. Merge changes to those files before
+  publishing the product, and do not move or rename them without updating the links.
+
 ## Troubleshooting
 
 | Failure | Recovery |

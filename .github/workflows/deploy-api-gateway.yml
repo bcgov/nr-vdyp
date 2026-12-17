@@ -55,8 +55,8 @@ jobs:
           echo "${GWA_CLI_SHA256}  gwa_Linux_x86_64.tgz" | sha256sum --check
           tar -xf gwa_Linux_x86_64.tgz
           pwd >> "$GITHUB_PATH"
-      
-      - name: Get environment url component
+
+      - name: Get environment url component and title
         id: get-url-environment-component
         env:
           TARGET_ENVIRONMENT: ${{inputs.TARGET_ENVIRONMENT}}
@@ -65,8 +65,10 @@ jobs:
           if [[ $TARGET_ENVIRONMENT == "prod" ]]
           then
             echo "ENV_URL_COMPONENT=" >> $GITHUB_OUTPUT
+            echo "API_TITLE=Variable Density Yield Projection API" >> $GITHUB_OUTPUT
           else
             echo "ENV_URL_COMPONENT=.$TARGET_ENVIRONMENT" >> $GITHUB_OUTPUT
+            echo "API_TITLE=Variable Density Yield Projection (VDYP) - ${TARGET_ENVIRONMENT^^}" >> $GITHUB_OUTPUT
           fi
 
       - name: Replace tokens in gateway yaml
@@ -77,6 +79,7 @@ jobs:
           GATEWAY_ID: ${{vars.GATEWAY_ID}}
           TARGET_ENV: ${{inputs.TARGET_ENVIRONMENT}}
           ENV_URL_COMPONENT: ${{ steps.get-url-environment-component.outputs.ENV_URL_COMPONENT }}
+          API_TITLE: ${{ steps.get-url-environment-component.outputs.API_TITLE }}
 
       - name: Log in to the gateway
         env:
