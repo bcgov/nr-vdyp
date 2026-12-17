@@ -27,9 +27,6 @@ public enum ValidationMessageKind {
 			"Exactly one of \"{0}\", \"{1}\" and \"{2}\" must be specified with the DCSV Output Format"
 	), //
 	NO_LEADING_SPECIES("Layer {0}: no leading site species could be found"), //
-	NON_TREE_COVERAGE_PERCENTAGES_EXCEED_100(
-			"Polygon {0}: other vegetation coverage percentages, in total, exceed 100%"
-	),
 	NON_VEGETATION_COVERAGE_PERCENTAGES_EXCEED_100(
 			"Polygon {0}: non-vegetation coverage percentages, in total, exceed 100%"
 	), //
