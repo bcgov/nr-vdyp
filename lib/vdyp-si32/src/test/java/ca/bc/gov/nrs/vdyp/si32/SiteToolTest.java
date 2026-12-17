@@ -283,6 +283,7 @@ class SiteToolTest {
 	@Test
 	void test_getSiteCurveSINDEXSpecies() {
 		assertThat(SiteTool.getSiteCurveSINDEXSpecies(null), is(""));
+		assertThat(SiteTool.getSiteCurveSINDEXSpecies(SiteIndexEquation.SI_NO_EQUATION), is(""));
 		assertThat(SiteTool.getSiteCurveSINDEXSpecies(SI_SW_HU_GARCIA), is("Sw"));
 	}
 
