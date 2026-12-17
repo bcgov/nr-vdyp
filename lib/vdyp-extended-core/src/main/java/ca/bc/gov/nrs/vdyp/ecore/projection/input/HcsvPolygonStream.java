@@ -196,7 +196,8 @@ public class HcsvPolygonStream extends AbstractPolygonStream {
 			if (details == null || details.otherVegCoverPercent() <= 0) {
 				continue;
 			}
-			if (!ignored.isEmpty() || total + details.otherVegCoverPercent() > 100) {
+			// Compare with the remainder, because adding a very large cover would overflow.
+			if (!ignored.isEmpty() || details.otherVegCoverPercent() > 100 - total) {
 				ignored.add(type);
 				otherVegetation.remove(type);
 			} else {

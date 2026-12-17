@@ -383,6 +383,7 @@ class HcsvPolygonStreamTest {
 			{ "3, 0, 100, 3, 0, 0, Bryoid", //
 					"100, 0, 2, 100, 0, 0, Bryoid", //
 					"60, 50, 10, 60, 0, 0, 'Herb, Bryoid'", // nothing is added after the first excess
+					"50, 2147483647, 10, 50, 0, 0, 'Herb, Bryoid'", // the total must not overflow
 					"40, 30, 30, 40, 30, 30," // exactly 100%
 			}
 		)
