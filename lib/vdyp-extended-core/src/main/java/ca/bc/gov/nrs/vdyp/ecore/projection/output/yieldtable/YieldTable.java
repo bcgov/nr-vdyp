@@ -1760,6 +1760,27 @@ public class YieldTable implements Closeable {
 		return layerYields;
 	}
 
+	/**
+	 * The height VDYP7 reports for a species without yields whose height can not be determined, so that the species at
+	 * least exists above ground.
+	 */
+	static final double UNPROJECTED_NOMINAL_DOMINANT_HEIGHT = 0.01;
+
+	/**
+	 * vdyp7intpolystats.c lines 4305 - 4485
+	 * <p>
+	 * Determine the species age and dominant height for a year in which no yields were predicted. The height is
+	 * computed from the site information of the SP0, following <b>V7Int_AgeSIToHt</b>: when the site index is missing
+	 * or below {@link Vdyp7Constants#LOW_SITE_INDEX_THRESHOLD}, the height is the input height in every year, including
+	 * the years before the species was established, or {@link #UNPROJECTED_NOMINAL_DOMINANT_HEIGHT} without an input
+	 * height.
+	 *
+	 * @param layer        the layer for which yields were requested
+	 * @param stand        the SP0 for which yields were requested. If null, the leading site SP0 of the layer is used.
+	 * @param calendarYear the calendar year of the request
+	 * @return yields containing only a species age and a dominant height
+	 * @throws StandYieldCalculationException if the height calculation fails
+	 */
 	LayerYields getUnprojectedStandYields(Layer layer, Stand stand, int calendarYear)
 			throws StandYieldCalculationException {
 		double dominantHeight = 0.0;
@@ -1771,7 +1792,18 @@ public class YieldTable implements Closeable {
 		if (stand != null) {
 			sp0Name = stand.getSp0Code();
 			Integer standAge = stand.determineSpeciesAgeAtYear(calendarYear);
-			if (standAge != null && standAge > 0
+			if (standAge != null && hasSiteCurveButLowSiteIndex(stand.getSpeciesGroup())) {
+				// V7Int_AgeSIToHt: with a low or missing site index, the projected height is the height at input.
+				speciesAge = Math.max(standAge, 0);
+				Double inputHeight = stand.getSpeciesGroup().getDominantHeight();
+				if (inputHeight != null && inputHeight >= 0.0) {
+					dominantHeight = inputHeight;
+					addSpeciesTooShortMessage(layer, stand, dominantHeight, speciesAge, sp0Name);
+				} else {
+					// vdyp7intpolystats.c lines 4424 - 4435: VDYP7 keeps a nominal height when the height is invalid.
+					dominantHeight = UNPROJECTED_NOMINAL_DOMINANT_HEIGHT;
+				}
+			} else if (standAge != null && standAge > 0
 					&& stand.getSpeciesGroup().getSiteCurve() != SiteIndexEquation.SI_NO_EQUATION
 					&& stand.getSpeciesGroup().getSiteIndex() != null
 					&& stand.getSpeciesGroup().getYearsToBreastHeight() != null) {
@@ -1782,18 +1814,7 @@ public class YieldTable implements Closeable {
 							stand.getSpeciesGroup().getSiteIndex(), stand.getSpeciesGroup().getYearsToBreastHeight()
 					);
 					if (dominantHeight >= 0) {
-						var reportHt = dominantHeight;
-						var reportAge = speciesAge;
-						var reportName = sp0Name;
-						Polygon polygon = layer.getPolygon();
-						if (polygon.getPrimaryLayer() == layer) {
-							polygon.addCheckedMessage(
-									builder -> builder.layer(layer).details(
-											ReturnCode.ERROR_INVALIDSITEINFO, MessageSeverityCode.INFORMATION,
-											PolygonMessageKind.SPECIES_TOO_SHORT, reportHt, reportAge, reportName
-									)
-							);
-						}
+						addSpeciesTooShortMessage(layer, stand, dominantHeight, speciesAge, sp0Name);
 					}
 				} catch (CommonCalculatorException ex) {
 					throw new StandYieldCalculationException(
@@ -1819,6 +1840,33 @@ public class YieldTable implements Closeable {
 				unprojectedDiameter, unprojectedTph, 0.0, 0.0, 0.0, 0.0, 0.0, unprojectedBasalArea,
 				unprojectedBasalArea, unprojectedBasalArea, 0.0, 0
 		);
+	}
+
+	/**
+	 * vdyp7intpolystats.c lines 4399 - 4422: when a height was computed for a year without yields, VDYP7 reports that
+	 * the species is too short to generate yields. The message is only reported for the primary layer of the polygon.
+	 * <p>
+	 * VDYP7 reports a secondary SP0 suppressed next to a tall leading SP0 (vdyp7intperform.c lines 4136 - 4157) with
+	 * the same message code for the same stand component, so V7Int_AddProcessingMessage does not report it again.
+	 */
+	private static void addSpeciesTooShortMessage(Layer layer, Stand stand, double height, double age, String sp0Name) {
+		Polygon polygon = layer.getPolygon();
+		boolean isSuppressed = polygon.getMessages().stream().anyMatch(
+				m -> m.getKind() == PolygonMessageKind.SECONDARY_SPECIES_SUPRESSED && m.getArgument(0) == stand
+		);
+		if (polygon.getPrimaryLayer() == layer && !isSuppressed) {
+			polygon.addCheckedMessage(
+					builder -> builder.layer(layer).details(
+							ReturnCode.ERROR_INVALIDSITEINFO, MessageSeverityCode.INFORMATION,
+							PolygonMessageKind.SPECIES_TOO_SHORT, height, age, sp0Name
+					)
+			);
+		}
+	}
+
+	private static boolean hasSiteCurveButLowSiteIndex(Species sp0) {
+		return sp0.getSiteCurve() != null && sp0.getSiteCurve() != SiteIndexEquation.SI_NO_EQUATION
+				&& (sp0.getSiteIndex() == null || sp0.getSiteIndex() < Vdyp7Constants.LOW_SITE_INDEX_THRESHOLD);
 	}
 
 	double clampInvalidDominantHeight(double dominantHeight) {

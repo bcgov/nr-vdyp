@@ -28,6 +28,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -73,6 +74,7 @@ import ca.bc.gov.nrs.vdyp.si32.vdyp.SP0Name;
 import ca.bc.gov.nrs.vdyp.sindex.enumerations.SiteIndexAgeType;
 import ca.bc.gov.nrs.vdyp.sindex.enumerations.SiteIndexEquation;
 import ca.bc.gov.nrs.vdyp.sindex.exceptions.CommonCalculatorException;
+import ca.bc.gov.nrs.vdyp.sindex.exceptions.NoAnswerException;
 import ca.bc.gov.nrs.vdyp.test.TestUtils;
 import ca.bc.gov.nrs.vdyp.test.VdypMatchers;
 
@@ -2005,18 +2007,190 @@ class YieldTableTest {
 		}
 	}
 
+	@ParameterizedTest
+	@CsvSource(
+		{ "1.35, , 2020, 42.0", // low site index, reference year
+				"1.99, , 2020, 42.0", // just below the threshold
+				"0.5, , 2020, 42.0", // below 1.3 m, which SiteIndex2Height would reject
+				", , 2020, 42.0", // site index treated as missing
+				"1.35, 10.0, 2020, 42.0", // years to breast height supplied
+				", , 2040, 62.0", // after the reference year
+				", , 1990, 12.0", // before the reference year
+				", , 1950, 0.0" // before the species was established: the age is clamped at 0
+		}
+	)
+	void testGetUnprojectedStandYieldsUsesInputHeightAndClampsAgeWhenSiteIndexMissingOrLow(
+			Double siteIndex, Double yearsToBreastHeight, int calendarYear, double expectedAge
+	) throws AbstractProjectionRequestException {
+
+		// V7Int_AgeSIToHt: with a site index below 2.0, the projected height is the height at input in every year.
+		try (var yieldTable = testHelper.buildUnitYieldTable(TEST_PROJECTION_ID)) {
+			var stand = buildStandWithProjectionSiteData(
+					2020, 42.0, SiteIndexEquation.SI_PLI_NIGHGI97, siteIndex, yearsToBreastHeight
+			);
+			stand.getSpeciesGroup().setDominantHeight(1.5);
+
+			var layerYields = yieldTable.getUnprojectedStandYields(stand.getLayer(), stand, calendarYear);
+
+			assertFalse(layerYields.bYieldsPredicted());
+			assertThat(layerYields.speciesAge(), closeTo(expectedAge, 1e-9));
+			assertThat(layerYields.dominantHeight(), closeTo(1.5, 1e-9));
+		}
+	}
+
+	@Test
+	void testGetUnprojectedStandYieldsComputesHeightWhenSiteIndexAtThreshold()
+			throws AbstractProjectionRequestException {
+
+		// A site index of exactly 2.0 is not low, so the height is computed from the site curve.
+		try (var yieldTable = testHelper.buildUnitYieldTable(TEST_PROJECTION_ID)) {
+			var stand = buildStandWithProjectionSiteData(2020, 42.0, SiteIndexEquation.SI_PLI_NIGHGI97, 2.0, 10.0);
+			stand.getSpeciesGroup().setDominantHeight(1.5);
+
+			var layerYields = yieldTable.getUnprojectedStandYields(stand.getLayer(), stand, 2020);
+
+			assertThat(layerYields.speciesAge(), closeTo(42.0, 1e-9));
+			assertThat(layerYields.dominantHeight(), closeTo(1.5703125, 1e-6));
+		}
+	}
+
+	@Test
+	void testGetUnprojectedStandYieldsKeepsZeroInputHeightWhenSiteIndexLow() throws AbstractProjectionRequestException {
+
+		try (var yieldTable = testHelper.buildUnitYieldTable(TEST_PROJECTION_ID)) {
+			var stand = buildStandWithProjectionSiteData(2020, 42.0, SiteIndexEquation.SI_PLI_NIGHGI97, 1.35, null);
+			stand.getSpeciesGroup().setDominantHeight(0.0);
+
+			var layerYields = yieldTable.getUnprojectedStandYields(stand.getLayer(), stand, 2020);
+
+			assertThat(layerYields.dominantHeight(), closeTo(0.0, 1e-9));
+		}
+	}
+
+	@Test
+	void testGetUnprojectedStandYieldsUsesNominalHeightWhenSiteIndexLowAndNoInputHeight()
+			throws AbstractProjectionRequestException {
+
+		// vdyp7intpolystats.c lines 4424 - 4435: VDYP7 reports 0.01 when V7Int_AgeSIToHt has no input height.
+		try (var yieldTable = testHelper.buildUnitYieldTable(TEST_PROJECTION_ID)) {
+			var stand = buildStandWithProjectionSiteData(2020, 42.0, SiteIndexEquation.SI_PLI_NIGHGI97, 1.35, null);
+
+			var layerYields = yieldTable.getUnprojectedStandYields(stand.getLayer(), stand, 2020);
+
+			assertThat(layerYields.speciesAge(), closeTo(42.0, 1e-9));
+			assertThat(layerYields.dominantHeight(), closeTo(YieldTable.UNPROJECTED_NOMINAL_DOMINANT_HEIGHT, 1e-9));
+			assertThat(layerYields.dominantHeight(), closeTo(0.01, 1e-9));
+		}
+	}
+
+	@Test
+	void testGetUnprojectedStandYieldsIgnoresLowSiteIndexWithoutSiteCurve() throws AbstractProjectionRequestException {
+
+		try (var yieldTable = testHelper.buildUnitYieldTable(TEST_PROJECTION_ID)) {
+			var stand = buildStandWithProjectionSiteData(2020, 42.0, SiteIndexEquation.SI_NO_EQUATION, 1.35, null);
+			stand.getSpeciesGroup().setDominantHeight(1.5);
+
+			var layerYields = yieldTable.getUnprojectedStandYields(stand.getLayer(), stand, 2020);
+
+			assertThat(layerYields.speciesAge(), closeTo(0.0, 1e-9));
+			assertThat(layerYields.dominantHeight(), closeTo(0.0, 1e-9));
+		}
+	}
+
+	@Test
+	void testGetUnprojectedStandYieldsReturnsEmptyHeightWhenSiteIndexLowAndAgeUnknown()
+			throws AbstractProjectionRequestException {
+
+		try (var yieldTable = testHelper.buildUnitYieldTable(TEST_PROJECTION_ID)) {
+			var stand = buildStandWithProjectionSiteData(2020, null, SiteIndexEquation.SI_PLI_NIGHGI97, 1.35, null);
+			stand.getSpeciesGroup().setDominantHeight(1.5);
+
+			var layerYields = yieldTable.getUnprojectedStandYields(stand.getLayer(), stand, 2020);
+
+			assertThat(layerYields.speciesAge(), closeTo(0.0, 1e-9));
+			assertThat(layerYields.dominantHeight(), is(Vdyp7Constants.EMPTY_DECIMAL));
+		}
+	}
+
+	@ParameterizedTest
+	@CsvSource({ "true, 1", "false, 0" })
+	void testGetUnprojectedStandYieldsReportsTooShortForPrimaryLayerWhenSiteIndexLow(
+			boolean isPrimaryLayer, int expectedMessages
+	) throws AbstractProjectionRequestException {
+
+		// vdyp7intpolystats.c lines 4399 - 4422: VDYP7 reports the input height as too short, for the primary layer.
+		try (var yieldTable = testHelper.buildUnitYieldTable(TEST_PROJECTION_ID)) {
+			var stand = buildStandWithProjectionSiteData(2020, 42.0, SiteIndexEquation.SI_PLI_NIGHGI97, 1.35, null);
+			stand.getSpeciesGroup().setDominantHeight(1.5);
+			var layer = stand.getLayer();
+			var polygon = layer.getPolygon();
+			if (isPrimaryLayer) {
+				polygon.setPrimaryLayer(layer);
+			}
+
+			yieldTable.getUnprojectedStandYields(layer, stand, 2020);
+
+			var messages = polygon.getMessages().stream()
+					.filter(m -> m.getKind() == PolygonMessageKind.SPECIES_TOO_SHORT).toList();
+			assertThat(messages.size(), is(expectedMessages));
+			if (isPrimaryLayer) {
+				var message = messages.get(0);
+				assertThat(message.getLayer(), is(layer));
+				assertThat(message.getSeverity(), is(MessageSeverityCode.INFORMATION));
+				assertThat(message.getReturnCode(), is(ReturnCode.ERROR_INVALIDSITEINFO));
+				assertThat(
+						message.getReportMessageText(),
+						containsString(
+								"Height \"1.5\" at stand age \"42\" is too short to generate yields for species \"P\""
+						)
+				);
+			}
+		}
+	}
+
+	@Test
+	void testGetUnprojectedStandYieldsDoesNotReportTooShortForSuppressedSecondarySpecies()
+			throws AbstractProjectionRequestException {
+
+		// VDYP7 reports the suppression of a short secondary SP0 with the TOO_SHORT message code for the same stand
+		// component, so the too short message is not reported again for that SP0.
+		try (var yieldTable = testHelper.buildUnitYieldTable(TEST_PROJECTION_ID)) {
+			var stand = buildStandWithProjectionSiteData(2020, 42.0, SiteIndexEquation.SI_PLI_NIGHGI97, 1.35, null);
+			stand.getSpeciesGroup().setDominantHeight(1.0);
+			var layer = stand.getLayer();
+			var polygon = layer.getPolygon();
+			polygon.setPrimaryLayer(layer);
+			polygon.addMessage(
+					builder -> builder.details(
+							ReturnCode.ERROR_INVALIDSITEINFO, MessageSeverityCode.WARNING,
+							PolygonMessageKind.SECONDARY_SPECIES_SUPRESSED, stand, 8.22, 185.0
+					)
+			);
+
+			var layerYields = yieldTable.getUnprojectedStandYields(layer, stand, 2020);
+
+			assertThat(layerYields.dominantHeight(), closeTo(1.0, 1e-9));
+			assertThat(
+					polygon.getMessages().stream().map(PolygonMessage::getKind).toList(),
+					not(hasItem(PolygonMessageKind.SPECIES_TOO_SHORT))
+			);
+		}
+	}
+
 	@Test
 	void testGetUnprojectedStandYieldsWrapsSiteIndexCalculationExceptions() throws AbstractProjectionRequestException {
 
 		try (var yieldTable = testHelper.buildUnitYieldTable(TEST_PROJECTION_ID)) {
-			var stand = buildStandWithProjectionSiteData(2020, 42.0, SiteIndexEquation.SI_PLI_NIGHGI97, 1.2, 10.0);
+			// A site index of 5000 makes the height iteration exceed 999 m. A site index below 2.0 no longer reaches
+			// SiteIndex2Height, so it can not be used to cause an error.
+			var stand = buildStandWithProjectionSiteData(2020, 42.0, SiteIndexEquation.SI_PLI_NIGHGI97, 5000.0, 10.0);
 
 			var exception = assertThrows(
 					StandYieldCalculationException.class,
 					() -> yieldTable.getUnprojectedStandYields(stand.getLayer(), stand, 2020)
 			);
 
-			assertThat(exception.getCause(), Matchers.instanceOf(CommonCalculatorException.class));
+			assertThat(exception.getCause(), Matchers.instanceOf(NoAnswerException.class));
 		}
 	}
 

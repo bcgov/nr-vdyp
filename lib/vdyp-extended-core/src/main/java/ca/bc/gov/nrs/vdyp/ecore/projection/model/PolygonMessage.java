@@ -99,7 +99,11 @@ public class PolygonMessage {
 		return true;
 	}
 
-	private Object getArgument(int index) {
+	/**
+	 * @param index the zero-based index of a message argument
+	 * @return the argument, or null if the message has no argument at that index
+	 */
+	public Object getArgument(int index) {
 		return args != null && index < args.length ? args[index] : null;
 	}
 
