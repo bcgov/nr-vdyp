@@ -68,7 +68,7 @@ backend:
     #-- the maximum number of replicas.
     maxReplicas: 3
     #-- the target cpu utilization percentage, is from request cpu and NOT LIMIT CPU.
-    #-- 600% of the 250m CPU request scales out when average use approaches 2 CPU.
+    #-- 600% of the 250m CPU request scales out when average use exceeds 1.5 CPU.
     targetCPUUtilizationPercentage: 600
   #-- resources for the backend container. Do not set limits.cpu: bcgov opensshiuft no longer requires limits.
   # --The CPU request is the amount the scheduler reserves for each pod and the base for targetCPUUtilizationPercentage.

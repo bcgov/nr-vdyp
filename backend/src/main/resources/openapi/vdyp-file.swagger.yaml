@@ -76,8 +76,8 @@ paths:
                   format: binary
                   description: 'a file containing the layer input data in HCSV format.'
       responses:
-        '200':
-          description: OK
+        '201':
+          description: Created
           content:
             multipart/form-data:
               schema:

@@ -50,7 +50,7 @@ The `user_type_code` table also defines `SUPERUSER`. It is not used by `@RolesAl
 
 ### 2.2 Rules
 
-- The global policy authenticates every path (`quarkus.http.auth.permission.authenticated.paths=/*`). Exceptions are listed in `quarkus.http.auth.permission.permitted.paths`: `/auth/*`, `/api/v8/projection/scsv`, `/api/v8/help`, `/q/health`. Adding a path to that list needs explicit review.
+- The global policy authenticates every path (`quarkus.http.auth.permission.authenticated.paths=/*`). Exceptions are listed in `quarkus.http.auth.permission.permitted.paths`: `/auth/*`, `/api/v8/projection/scsv`, `/api/v8/help`, `/q/health/ready`, `/q/health/live`. Adding a path to that list needs explicit review.
 - Every endpoint declares `@RolesAllowed` with the narrowest set of roles.
 - Role checks are not sufficient for projection data. Every operation on a projection or file set must also pass the ownership and status check in `ProjectionService.checkUserCanPerformAction`. Administrators may act on other users' projections only where that method allows it.
 - `OidcUserSyncFilter` creates or updates the `vdyp_user` row for each authenticated user. Do not trust names or emails from the request body; use the token.
