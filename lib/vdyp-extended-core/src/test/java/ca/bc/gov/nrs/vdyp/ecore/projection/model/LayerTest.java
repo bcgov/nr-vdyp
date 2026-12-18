@@ -2,6 +2,7 @@ package ca.bc.gov.nrs.vdyp.ecore.projection.model;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.allOf;
+import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasProperty;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.not;
@@ -526,6 +527,100 @@ public class LayerTest {
 
 		assertNull(layer.determineLeadingSiteSpeciesHeight(110));
 
+	}
+
+	@Nested
+	class ToDetailedString {
+
+		private static String line(String label, String value) {
+			return String.format("%32s: %s", label, value);
+		}
+
+		@Test
+		void testLayerWithoutSpecies() {
+			layer = new Layer.Builder().layerId("1").polygon(polygon).build();
+
+			var lines = layer.toDetailedString().lines().toList();
+
+			assertThat(lines.get(0), is("Layer " + layer.toString()));
+			assertThat(lines, hasItem(line("Assigned Projection Type", "None")));
+			assertThat(lines, hasItem(line("Layer ID", "'1'")));
+			assertThat(lines, hasItem(line("Crown Closure", "'N/A'")));
+			assertThat(lines, hasItem(line("Estimated SI Spcs", "'None'")));
+			assertThat(lines, hasItem(line("Non-Forest Descriptor", "'N/A'")));
+			assertThat(lines, hasItem(line("Is Dead Layer", "'No'")));
+			assertThat(lines, hasItem(line("SP64 by Name", "")));
+			assertThat(lines, hasItem("<<NULL Site Species Ordering>>"));
+		}
+
+		@Test
+		void testLayerWithSpeciesAndSiteSpecies() throws PolygonValidationException {
+			layer = buildLayer(
+					Map.of(
+							"assignedProjectionType", ProjectionTypeCode.PRIMARY, //
+							"vdyp7LayerCode", ProjectionTypeCode.PRIMARY, //
+							"doIncludeWithProjection", true, //
+							"doSuppressPerHAYields", false, //
+							"rankCode", "1", //
+							"crownClosure", (short) 45, //
+							"basalArea", 23.456, //
+							"treesPerHectare", 1200.0, //
+							"estimatedSiteIndexSpecies", "PL", //
+							"estimatedSiteIndex", 18.75
+					)
+			);
+
+			Stand plStand = addStand(layer, "PL");
+			addSpecies(
+					layer, plStand,
+					Map.of("sp64", "PL", "perc", 60.0, "age", 80.0, "h", 21.5, "sc", SiteIndexEquation.SI_PLI_THROWER)
+			);
+			Stand fStand = addStand(layer, "FD");
+			addSpecies(layer, fStand, Map.of("sp64", "FD", "perc", 40.0));
+
+			layer.doBuildSiteSpecies();
+			layer.doSortSiteSpecies(GrowthModelCode.VRI);
+
+			var lines = layer.toDetailedString().lines().toList();
+
+			assertThat(lines, hasItem(line("Include in Projection", "'Yes'")));
+			assertThat(lines, hasItem(line("Assigned Projection Type", "Primary")));
+			assertThat(lines, hasItem(line("Processed as Layer", "'Primary'")));
+			assertThat(lines, hasItem(line("Suppress Proj. Per HA Yields", "No")));
+			assertThat(lines, hasItem(line("Crown Closure", "'45.00%'")));
+			assertThat(lines, hasItem(line("Basal Area", "'23.46'")));
+			assertThat(lines, hasItem(line("Trees per Hectare", "'1200.00'")));
+			assertThat(lines, hasItem(line("Estimated SI Spcs", "'PL'")));
+			assertThat(lines, hasItem(line("Estimated SI", "'18.75'")));
+			assertThat(lines, hasItem(line("SP64 by Name", "FD  (40.0%), PL  (60.0%)")));
+			assertThat(lines, hasItem(line("SP64 by Percent", "PL  (60.0%), FD  (40.0%)")));
+			assertThat(lines, hasItem(line("SP0 by Percent", "PL  (60.0%), F   (40.0%)")));
+			assertThat(lines, hasItem(line("Number of Site Species", "2")));
+			assertThat(lines, hasItem(line("Site Species SP0s", "PL  (60.0%), F   (40.0%)")));
+			assertThat(lines, hasItem(line("Site Species SP64s", "PL  (60.0%), FD  (40.0%)")));
+
+			int plSiteCurve = SiteIndexEquation.SI_PLI_THROWER.n();
+			assertThat(
+					lines,
+					hasItem(
+							String.format(
+									"%34s 2. PL 60.0%%, Age 80.0  , Ht 21.5 , SC %-3d --> SP64 Composition:  "
+											+ "PL  60.0%%, Age 80.0  , Ht 21.5 , SC %-3d",
+									"", plSiteCurve, plSiteCurve
+							).stripTrailing()
+					)
+			);
+			assertThat(
+					lines,
+					hasItem(
+							String.format(
+									"%34s 1. F  40.0%%, Age N/A   , Ht N/A  , SC N/A --> SP64 Composition:  "
+											+ "FD  40.0%%, Age N/A   , Ht N/A  , SC N/A",
+									""
+							)
+					)
+			);
+		}
 	}
 
 	@Nested
