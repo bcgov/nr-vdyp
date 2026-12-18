@@ -41,7 +41,7 @@ mvn -pl lib -amd install -DskipIntegrationTests
 ```
 
 - Unit tests: `**/Test*.java`, `**/*Test.java` (Surefire).
-- Integration tests: `**/IT*.java` (Failsafe, configured in `lib/pom.xml`). Examples are `ITDataBased`, `ITFipStart` and `ITVriStart` in the FIP, VRI and Forward modules. They are data-driven and slower; skip them with `-DskipIntegrationTests` during iteration but run them before finishing a change to computation code.
+- Integration tests: `**/IT*.java` (Failsafe, configured in `lib/pom.xml`). Examples are `ITDataBased` (in the FIP, VRI, Forward and Back modules), `ITFipStart` and `ITVriStart`. They are data-driven and slower; skip them with `-DskipIntegrationTests` during iteration but run them before finishing a change to computation code.
 - Shared test helpers are in `vdyp-common/src/test/java/ca/bc/gov/nrs/vdyp/test`: `TestUtils`, `ProcessingTestUtils`, `VdypMatchers`, `VdypEasyMock`, `MockFileResolver`, and the `*CoefficientsProvider` classes. Reuse them instead of writing new fixtures.
 - Test control files and coefficient data are in `vdyp-common/src/test/resources/ca/bc/gov/nrs/vdyp/test`.
 - Assertions use Hamcrest and the custom `VdypMatchers`. Mocks use EasyMock.

@@ -51,7 +51,7 @@ The `user_type_code` table also defines `SUPERUSER`. It is not used by `@RolesAl
 ### 2.2 Rules
 
 - The global policy authenticates every path (`quarkus.http.auth.permission.authenticated.paths=/*`). Exceptions are listed in `quarkus.http.auth.permission.permitted.paths`: `/auth/*`, `/api/v8/projection/scsv`, `/api/v8/help`, `/q/health`. Adding a path to that list needs explicit review.
-- Every endpoint declares `@RolesAllowed` with the narrowest set of roles.
+- Every endpoint declares `@RolesAllowed` with the narrowest set of roles. The current exceptions are listed in `api-design.md` section 3.5.
 - Role checks are not sufficient for projection data. Every operation on a projection or file set must also pass the ownership and status check in `ProjectionService.checkUserCanPerformAction`. Administrators may act on other users' projections only where that method allows it.
 - `OidcUserSyncFilter` creates or updates the `vdyp_user` row for each authenticated user. Do not trust names or emails from the request body; use the token.
 
@@ -78,7 +78,7 @@ The `user_type_code` table also defines `SUPERUSER`. It is not used by `@RolesAl
 
 ## 6. Dependency and code security
 
-- CI runs SonarCloud analysis on every pull request (`.github/workflows/maven.yml`) and an OWASP ZAP full scan workflow (`zap-full-scan.yml`).
+- CI runs SonarCloud analysis on every pull request (`.github/workflows/maven.yml`) and an OWASP ZAP full scan (`zap-full-scan.yml`) every Sunday, which can also be run manually.
 - Keep dependency versions current through the root `dependencyManagement`, the Quarkus and Spring Boot BOMs, and `frontend/package-lock.json`. Pin container base images by digest where practical (the batch Dockerfile already pins the GraalVM image).
 - Validate all uploaded files at the boundary (size limits, CSV structure, polygon counts). Size limits are configured in `CsvUploadConfig`, `ProjectionLimitsConfig` and `spring.servlet.multipart.*`.
 

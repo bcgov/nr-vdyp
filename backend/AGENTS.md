@@ -31,7 +31,7 @@ Note that `backend/README.md` is largely the original OpenAPI Generator boilerpl
 | `config` | Typed configuration mappings (`ProjectionLimitsConfig`, `COMSS3Config`, and others). |
 | `exceptions`, `responses` | Domain exceptions and response types. |
 
-Resources of note: `application.properties` (profile-specific settings use `%dev.`, `%test.`, `%prod.`), `openapi/*.swagger.yaml`, `devdb-init.sql` (test database seed), and `ExecutionFolderTemplate.zip`.
+Resources of note: `application.properties` (profile-specific settings use `%dev.`, `%test.`, `%prod.`), `openapi/*.swagger.yaml`, `devdb-init.sql` (test database seed), and `template/` (packaged into `ExecutionFolderTemplate.zip` at build time).
 
 ## Build, run and test
 
