@@ -123,6 +123,13 @@ are held in a Kubernetes Secret. For separate credentials, set
 PutObject and GetObject (for HEAD verification) on the export prefix; manual
 archive deletion requires appropriate separate storage permissions.
 
+The image adds the roots in `log-exporter/certs/` to the system CA store and sets
+`AWS_CA_BUNDLE` to that store, because the AWS CLI otherwise uses its own CA list.
+Since 2026-12-16 `nrs.objectstore.gov.bc.ca` chains to SwissSign RSA TLS Root CA
+2022 - 1, which the Debian bundle does not include. If uploads fail with
+`CERTIFICATE_VERIFY_FAILED`, follow
+[Object storage certificate failures](#object-storage-certificate-failures).
+
 Deploy an image tag containing `log-exporter`, which is built and promoted with
 the application images. The job installs no packages at runtime and requires the
 existing PVC to be present and bound.
@@ -164,6 +171,98 @@ oc cp -n <namespace> <backend-pod>:/work/logs ./access-logs
 a growing file must be collected again. Preserve namespace, pod UID and filename
 when uploading through the approved OCIO Object Management process. Verify the
 stored copy before removing source files that are still required.
+
+## Object storage certificate failures
+
+Use this procedure when an export fails with `SSL validation failed ...
+CERTIFICATE_VERIFY_FAILED`. A failed upload never deletes source logs, so no
+data is lost; the next successful run collects every eligible file still on the
+PVC. Run the commands from the repository root with Docker available. They run
+inside the exporter image, so a local OpenSSL or AWS CLI is not required. On
+Windows, use Git Bash or WSL. The examples use the default endpoint
+`nrs.objectstore.gov.bc.ca:443`; substitute the configured `S3_ENDPOINT` if it
+differs.
+
+1. Read the failed Job's log and identify the error:
+
+   ```sh
+   oc logs -n <namespace> job/<failed-job-name>
+   ```
+
+   - `self-signed certificate in certificate chain`: the endpoint now chains to a
+     root that the image does not trust. Continue with this procedure.
+   - `unable to get local issuer certificate`: the server usually omits its
+     intermediate certificate. Report this to the object storage team. If they
+     confirm the chain is correct, obtain the root from the certificate
+     authority's website in step 3.
+   - `certificate has expired` or a hostname mismatch: the server certificate
+     itself is wrong. Report this to the object storage team; an image change
+     will not fix it.
+
+2. Build the current image and inspect the chain the endpoint presents:
+
+   ```sh
+   docker build -f log-exporter/Dockerfile -t log-exporter-check .
+   docker run --rm --entrypoint bash log-exporter-check -c \
+     "echo | openssl s_client -connect nrs.objectstore.gov.bc.ca:443 \
+       -servername nrs.objectstore.gov.bc.ca -showcerts 2>&1 \
+       | grep -E ' s:| i:|Verify return'"
+   ```
+
+   The `s:` lines are subjects and the `i:` lines are issuers; the root is the
+   last certificate, whose subject and issuer are identical. The build installs
+   the latest Debian `ca-certificates` package, so if this reports
+   `Verify return code: 0 (ok)`, Debian has added the root and a rebuild and
+   redeployment is enough. Skip to step 6.
+
+3. Save the root certificate under `log-exporter/certs/`, named after the root
+   and with a `.crt` extension (`update-ca-certificates` reads only `.crt` files):
+
+   ```sh
+   docker run --rm --entrypoint bash log-exporter-check -c \
+     "echo | openssl s_client -connect nrs.objectstore.gov.bc.ca:443 \
+       -servername nrs.objectstore.gov.bc.ca -showcerts 2>/dev/null \
+       | tac | sed -n '/END CERT/,/BEGIN CERT/p;/BEGIN CERT/q' | tac" \
+     > log-exporter/certs/<root-name>.crt
+   ```
+
+   If the server does not send its root, download it from the certificate
+   authority's website instead.
+
+4. Verify the root before trusting it:
+
+   ```sh
+   docker run --rm -v "$PWD/log-exporter/certs:/certs" --entrypoint openssl \
+     log-exporter-check x509 -in /certs/<root-name>.crt -noout \
+     -subject -issuer -dates -fingerprint -sha256
+   ```
+
+   The subject and issuer must be identical, the dates must be current, and the
+   SHA-256 fingerprint must match the value the certificate authority publishes.
+   Do not rely on the fingerprint of the copy taken from the connection alone.
+
+5. Rebuild the image and test the connection without credentials:
+
+   ```sh
+   docker build -f log-exporter/Dockerfile -t log-exporter-check .
+   docker run --rm --entrypoint aws log-exporter-check \
+     --endpoint-url https://nrs.objectstore.gov.bc.ca:443 \
+     s3 ls s3://probe-nonexistent --no-sign-request
+   ```
+
+   `NoSuchBucket` means the TLS handshake succeeded; `CERTIFICATE_VERIFY_FAILED`
+   means it did not. Remove the test image afterwards with
+   `docker rmi log-exporter-check`.
+
+6. Commit the new `.crt` file. The Dockerfile copies every `*.crt` file in
+   `log-exporter/certs/`, so it needs no change. Keep the previous root while
+   either chain may still be served, and remove it at a later monthly review.
+   Merge, then promote a release to each environment; the exporter image is
+   deployed with the application images, not separately.
+
+7. Start a manual export in each environment, as described in
+   [Manual runs and recovery](#manual-runs-and-recovery), and confirm that the log
+   ends with `Verified N access-log files ... at s3://...`.
 
 ## Deployment verification
 
