@@ -556,17 +556,18 @@ public class LayerTest {
 		@Test
 		void testLayerWithSpeciesAndSiteSpecies() throws PolygonValidationException {
 			layer = buildLayer(
-					Map.of(
-							"assignedProjectionType", ProjectionTypeCode.PRIMARY, //
-							"vdyp7LayerCode", ProjectionTypeCode.PRIMARY, //
-							"doIncludeWithProjection", true, //
-							"doSuppressPerHAYields", false, //
-							"rankCode", "1", //
-							"crownClosure", (short) 45, //
-							"basalArea", 23.456, //
-							"treesPerHectare", 1200.0, //
-							"estimatedSiteIndexSpecies", "PL", //
-							"estimatedSiteIndex", 18.75
+					Map.ofEntries(
+							Map.entry("assignedProjectionType", ProjectionTypeCode.PRIMARY), //
+							Map.entry("vdyp7LayerCode", ProjectionTypeCode.PRIMARY), //
+							Map.entry("doIncludeWithProjection", true), //
+							Map.entry("doSuppressPerHAYields", false), //
+							Map.entry("rankCode", "1"), //
+							Map.entry("crownClosure", (short) 45), //
+							Map.entry("basalArea", 23.456), //
+							Map.entry("treesPerHectare", 1200.0), //
+							Map.entry("estimatedSiteIndexSpecies", "PL"), //
+							Map.entry("estimatedSiteIndex", 18.75), //
+							Map.entry("measuredUtilizationLevel", 12.5)
 					)
 			);
 
@@ -586,18 +587,45 @@ public class LayerTest {
 			assertThat(lines, hasItem(line("Include in Projection", "'Yes'")));
 			assertThat(lines, hasItem(line("Assigned Projection Type", "Primary")));
 			assertThat(lines, hasItem(line("Processed as Layer", "'Primary'")));
+			assertThat(lines, hasItem(line("Rank Code", "'1'")));
 			assertThat(lines, hasItem(line("Suppress Proj. Per HA Yields", "No")));
 			assertThat(lines, hasItem(line("Crown Closure", "'45.00%'")));
 			assertThat(lines, hasItem(line("Basal Area", "'23.46'")));
 			assertThat(lines, hasItem(line("Trees per Hectare", "'1200.00'")));
 			assertThat(lines, hasItem(line("Estimated SI Spcs", "'PL'")));
 			assertThat(lines, hasItem(line("Estimated SI", "'18.75'")));
+			assertThat(lines, hasItem(line("Measured Util Level", "'12.5'")));
 			assertThat(lines, hasItem(line("SP64 by Name", "FD  (40.0%), PL  (60.0%)")));
 			assertThat(lines, hasItem(line("SP64 by Percent", "PL  (60.0%), FD  (40.0%)")));
 			assertThat(lines, hasItem(line("SP0 by Percent", "PL  (60.0%), F   (40.0%)")));
 			assertThat(lines, hasItem(line("Number of Site Species", "2")));
 			assertThat(lines, hasItem(line("Site Species SP0s", "PL  (60.0%), F   (40.0%)")));
 			assertThat(lines, hasItem(line("Site Species SP64s", "PL  (60.0%), FD  (40.0%)")));
+		}
+
+		@Test
+		void testDeadLayerShowsDeathDetails() {
+			layer = buildLayer(Map.of("isDeadLayer", true, "yearOfDeath", 2003, "ageAtDeath", 45.0));
+
+			var lines = layer.toDetailedString().lines().toList();
+
+			assertThat(lines, hasItem(line("Is Dead Layer", "'Yes'")));
+			assertThat(lines, hasItem(line("Year of Death", "'2003'")));
+			assertThat(lines, hasItem(line("Age at Death", "'45.0'")));
+		}
+
+		@Test
+		void testEmptySiteSpeciesReportsNoneDefined() {
+			layer = buildLayer(Map.of());
+
+			layer.doBuildSiteSpecies();
+			layer.doSortSiteSpecies(GrowthModelCode.VRI);
+
+			var lines = layer.toDetailedString().lines().toList();
+
+			assertThat(lines, hasItem(line("Number of Site Species", "0")));
+			assertThat(lines, hasItem(line("Site Species SP0s", "<<No Site Species Defined>>")));
+			assertThat(lines, hasItem(line("Site Species SP64s", "<<No Site Species Defined>>")));
 		}
 
 		@Test
