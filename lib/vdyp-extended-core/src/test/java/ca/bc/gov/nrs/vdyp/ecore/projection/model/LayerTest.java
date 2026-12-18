@@ -554,7 +554,7 @@ public class LayerTest {
 		}
 
 		@Test
-		void testLayerWithSpeciesAndSiteSpecies() throws PolygonValidationException {
+		void testLayerWithSpeciesAndSiteSpecies() {
 			layer = buildLayer(
 					Map.ofEntries(
 							Map.entry("assignedProjectionType", ProjectionTypeCode.PRIMARY), //
