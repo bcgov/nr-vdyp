@@ -2,6 +2,7 @@ package ca.bc.gov.nrs.vdyp.ecore.projection.model;
 
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
 
 import org.apache.commons.lang3.Validate;
@@ -1020,5 +1021,47 @@ public class Species implements Comparable<Species> {
 	@Override
 	public String toString() {
 		return stand.toString() + " " + speciesCode;
+	}
+
+	private static final String NOT_AVAILABLE = "N/A";
+
+	/**
+	 * Produce a one-line description of this species.
+	 * <p>
+	 * equivalent to: vdyp7intdebug.c - V7Int_LogStandComponent (the description of a single species). The species code
+	 * is two characters wide for a species group (SP0) and three for an SP64 species (V7EXT_MAX_LEN_SP0 and
+	 * V7EXT_MAX_LEN_SP64), followed by the VDYP7 fields (percent, age, height and site curve). The site index, breast
+	 * height values and supplied values are appended after the VDYP7 fields. A missing value is shown as "N/A" and a
+	 * missing site curve as the value of {@link SiteIndexEquation#SI_NO_EQUATION}.
+	 *
+	 * @return the detailed description of this species
+	 */
+	public String toDetailedString() {
+		boolean isSpeciesGroup = stand != null && stand.getSpeciesGroup() == this;
+		int codeWidth = isSpeciesGroup ? 2 : 3;
+
+		return String.format(Locale.ROOT, "%-" + codeWidth + "s %.1f%%", speciesCode, speciesPercent) //
+				+ ", Age " + formatDetail("%-6.1f", 6, totalAge) //
+				+ ", Ht " + formatDetail("%-5.1f", 5, dominantHeight) //
+				+ ", SC "
+				+ String.format(
+						Locale.ROOT, "%-3d", (siteCurve == null ? SiteIndexEquation.SI_NO_EQUATION : siteCurve).n()
+				) //
+				+ ", SI " + formatDetail("%.2f", 0, siteIndex) //
+				+ ", BHA " + formatDetail("%-6.1f", 6, ageAtBreastHeight) //
+				+ ", YTBH " + formatDetail("%-4.1f", 4, yearsToBreastHeight) //
+				+ ", Supplied Age " + formatDetail("%.1f", 0, suppliedTotalAge) //
+				+ ", Ht " + formatDetail("%.1f", 0, suppliedDominantHeight) //
+				+ ", SI " + formatDetail("%.2f", 0, suppliedSiteIndex);
+	}
+
+	private static String formatDetail(String format, int width, Double value) {
+		if (value != null) {
+			return String.format(Locale.ROOT, format, value);
+		} else if (width > 0) {
+			return String.format(Locale.ROOT, "%-" + width + "s", NOT_AVAILABLE);
+		} else {
+			return NOT_AVAILABLE;
+		}
 	}
 }
