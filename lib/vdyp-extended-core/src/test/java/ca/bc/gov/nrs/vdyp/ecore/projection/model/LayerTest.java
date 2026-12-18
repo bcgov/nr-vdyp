@@ -599,6 +599,32 @@ public class LayerTest {
 			assertThat(lines, hasItem(line("Site Species SP0s", "PL  (60.0%), F   (40.0%)")));
 			assertThat(lines, hasItem(line("Site Species SP64s", "PL  (60.0%), FD  (40.0%)")));
 		}
+
+		@Test
+		void testSpeciesCompositionLineUsesStandDetailedString() {
+			layer = buildLayer(Map.of());
+
+			Stand plStand = addStand(layer, "PL");
+			addSpecies(layer, plStand, Map.of("sp64", "PL", "perc", 60.0, "age", 80.0, "h", 21.5));
+			Stand fStand = addStand(layer, "FD");
+			addSpecies(layer, fStand, Map.of("sp64", "FD", "perc", 40.0));
+
+			var lines = layer.toDetailedString().lines().toList();
+			int header = lines.indexOf(line("Species Composition", ""));
+
+			// One line per species group, by name (F before PL), each the indent, the number and the stand's own
+			// description, followed directly by the SP64 by Name line.
+			assertThat(
+					lines.subList(header + 1, header + 4),
+					is(
+							List.of(
+									String.format("%34s%2d. %s", "", 1, fStand.toDetailedString()),
+									String.format("%34s%2d. %s", "", 2, plStand.toDetailedString()),
+									line("SP64 by Name", "FD  (40.0%), PL  (60.0%)")
+							)
+					)
+			);
+		}
 	}
 
 	@Nested
