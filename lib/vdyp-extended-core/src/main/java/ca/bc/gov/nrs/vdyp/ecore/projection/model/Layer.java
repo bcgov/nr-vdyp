@@ -10,6 +10,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 
 import org.slf4j.Logger;
@@ -1505,20 +1506,17 @@ public class Layer implements Comparable<Layer> {
 		appendDetail(sb, "Rank Code", quoted(rankCode));
 		appendDetail(sb, "Non-Forest Descriptor", quoted(nonForestDescriptor));
 		appendDetail(sb, "Suppress Proj. Per HA Yields", yesNo(doSuppressPerHAYields));
-		appendDetail(
-				sb, "Crown Closure",
-				quoted(crownClosure == null ? NOT_AVAILABLE : formatNumber("%.2f", crownClosure) + "%")
-		);
-		appendDetail(sb, "Basal Area", quoted(formatNumber("%.2f", basalArea)));
-		appendDetail(sb, "Trees per Hectare", quoted(formatNumber("%.2f", treesPerHectare)));
+		appendDetail(sb, "Crown Closure", quoted("%.2f%%", crownClosure));
+		appendDetail(sb, "Basal Area", quoted("%.2f", basalArea));
+		appendDetail(sb, "Trees per Hectare", quoted("%.2f", treesPerHectare));
 		appendDetail(
 				sb, "Estimated SI Spcs", quoted(estimatedSiteIndexSpecies == null ? "None" : estimatedSiteIndexSpecies)
 		);
-		appendDetail(sb, "Estimated SI", quoted(formatNumber("%.2f", estimatedSiteIndex)));
-		appendDetail(sb, "Measured Util Level", quoted(formatNumber("%.1f", measuredUtilizationLevel)));
+		appendDetail(sb, "Estimated SI", quoted("%.2f", estimatedSiteIndex));
+		appendDetail(sb, "Measured Util Level", quoted("%.1f", measuredUtilizationLevel));
 		appendDetail(sb, "Is Dead Layer", quoted(yesNo(isDeadLayer)));
-		appendDetail(sb, "Year of Death", quoted(yearOfDeath == null ? NOT_AVAILABLE : yearOfDeath.toString()));
-		appendDetail(sb, "Age at Death", quoted(formatNumber("%.1f", ageAtDeath)));
+		appendDetail(sb, "Year of Death", quoted(Objects.toString(yearOfDeath, null)));
+		appendDetail(sb, "Age at Death", quoted("%.1f", ageAtDeath));
 
 		// V7Int_LogStandComponent, for each species group in the layer
 		appendDetail(sb, "Species Composition", "");
@@ -1536,6 +1534,12 @@ public class Layer implements Comparable<Layer> {
 				describeSpeciesPercents(getSp0sByPercent().stream().map(Stand::getSpeciesGroup).toList())
 		);
 
+		logDetailedSpeciesDetails(sb);
+
+		return sb.toString();
+	}
+
+	private void logDetailedSpeciesDetails(StringBuilder sb) {
 		// V7Int_LogSiteSpeciesOrdering
 		if (siteSpecies == null) {
 			sb.append(System.lineSeparator()).append("<<NULL Site Species Ordering>>");
@@ -1546,8 +1550,8 @@ public class Layer implements Comparable<Layer> {
 				appendDetail(sb, "Site Species SP0s", "<<No Site Species Defined>>");
 				appendDetail(sb, "Site Species SP64s", "<<No Site Species Defined>>");
 			} else {
-				var sp0s = new StringBuilder();
-				var sp64s = new StringBuilder();
+				var logSp0s = new StringBuilder();
+				var logSp64s = new StringBuilder();
 
 				for (int i = 0; i < siteSpecies.size(); i++) {
 					SiteSpecies s = siteSpecies.get(i);
@@ -1557,35 +1561,33 @@ public class Layer implements Comparable<Layer> {
 					List<Species> standSp64s = stand == null ? List.of() : stand.getSpeciesByPercent();
 
 					if (stand != null) {
-						sp0s.append(
+						logSp0s.append(
 								String.format(
 										Locale.ROOT, "%-3s (%4.1f%%)%s", stand.getSp0Code(), s.getTotalSpeciesPercent(),
 										separator
 								)
 						);
 					} else {
-						sp0s.append(String.format(Locale.ROOT, "<<SP0  %d Missing>>", i + 1));
+						logSp0s.append(String.format(Locale.ROOT, "<<SP0  %d Missing>>", i + 1));
 					}
 
 					// VDYP7 reports the leading SP64 of the site species' SP0
 					if (!standSp64s.isEmpty()) {
-						sp64s.append(
+						logSp64s.append(
 								String.format(
 										Locale.ROOT, "%-3s (%4.1f%%)%s", standSp64s.get(0).getSpeciesCode(),
 										s.getTotalSpeciesPercent(), separator
 								)
 						);
 					} else {
-						sp64s.append(String.format(Locale.ROOT, "<<SP64 %d Missing>>", i + 1));
+						logSp64s.append(String.format(Locale.ROOT, "<<SP64 %d Missing>>", i + 1));
 					}
 				}
 
-				appendDetail(sb, "Site Species SP0s", sp0s.toString());
-				appendDetail(sb, "Site Species SP64s", sp64s.toString());
+				appendDetail(sb, "Site Species SP0s", logSp0s.toString());
+				appendDetail(sb, "Site Species SP64s", logSp64s.toString());
 			}
 		}
-
-		return sb.toString();
 	}
 
 	private static final String NOT_AVAILABLE = "N/A";
@@ -1594,12 +1596,26 @@ public class Layer implements Comparable<Layer> {
 		sb.append(System.lineSeparator()).append(String.format(Locale.ROOT, "%32s: %s", label, value));
 	}
 
+	/**
+	 * Quote a value as VDYP7 does, showing a missing value as "N/A".
+	 */
 	private static String quoted(String value) {
 		return "'" + (value == null ? NOT_AVAILABLE : value) + "'";
 	}
 
+	/**
+	 * Format a number with the given format (applied to its double value) and quote it as VDYP7 does, showing a missing
+	 * value as "N/A".
+	 */
+	private static String quoted(String format, Number value) {
+		return quoted(value == null ? null : formatNumber(format, value));
+	}
+
 	private static String yesNo(Boolean value) {
-		return value == null ? NOT_AVAILABLE : value ? "Yes" : "No";
+		if (value == null) {
+			return NOT_AVAILABLE;
+		}
+		return value ? "Yes" : "No";
 	}
 
 	private static String projectionTypeName(ProjectionTypeCode projectionType) {
@@ -1607,7 +1623,7 @@ public class Layer implements Comparable<Layer> {
 	}
 
 	private static String formatNumber(String format, Number value) {
-		return value == null ? NOT_AVAILABLE : String.format(Locale.ROOT, format, value.doubleValue());
+		return String.format(Locale.ROOT, format, value.doubleValue());
 	}
 
 	private static String describeSpeciesPercents(List<Species> species) {
