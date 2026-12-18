@@ -147,6 +147,13 @@ public abstract class VdypStartApplication<P extends BaseVdypPolygon<L, Optional
 		super();
 	}
 
+	/**
+	 * @param moduleName the module that contains the application; see {@link VdypApplication#VdypApplication(String)}
+	 */
+	protected VdypStartApplication(String moduleName) {
+		super(moduleName);
+	}
+
 	protected VdypOutputWriter createWriter(FileSystemFileResolver resolver, Map<String, Object> controlMap)
 			throws IOException {
 		return new VdypOutputWriter(controlMap, resolver);

@@ -89,6 +89,10 @@ public class FipStart extends VdypStartApplication<FipPolygon, FipLayer, FipSpec
 
 	public static final Logger log = LoggerFactory.getLogger(FipStart.class);
 
+	public FipStart() {
+		super("vdyp-fip");
+	}
+
 	public static final float TOLERANCE = 2.0e-3f;
 
 	public static void main(final String... args) {
