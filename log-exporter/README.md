@@ -123,6 +123,13 @@ are held in a Kubernetes Secret. For separate credentials, set
 PutObject and GetObject (for HEAD verification) on the export prefix; manual
 archive deletion requires appropriate separate storage permissions.
 
+The image adds the roots in `log-exporter/certs/` to the system CA store and sets
+`AWS_CA_BUNDLE` to that store, because the AWS CLI otherwise uses its own CA list.
+Since 2026-12-16 `nrs.objectstore.gov.bc.ca` chains to SwissSign RSA TLS Root CA
+2022 - 1, which the Debian bundle does not include. If uploads fail with
+`CERTIFICATE_VERIFY_FAILED`, compare the endpoint's chain
+(`openssl s_client -showcerts`) with these files.
+
 Deploy an image tag containing `log-exporter`, which is built and promoted with
 the application images. The job installs no packages at runtime and requires the
 existing PVC to be present and bound.
