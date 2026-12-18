@@ -378,5 +378,27 @@
 				</plugins>
 			</build>
 		</profile>
+		<profile>
+			<!-- Analysis against a local SonarQube server (see docker-compose.sonar.yml). Reads the token from SONAR_TOKEN.
+				Run with: mvn -Pcoverage,sonar -pl <module> -am verify sonar:sonar -DskipIntegrationTests -->
+			<id>sonar</id>
+			<properties>
+				<sonar.host.url>http://localhost:9100</sonar.host.url>
+				<sonar.projectKey>vdyp-local</sonar.projectKey>
+				<sonar.projectName>VDYP (local)</sonar.projectName>
+				<sonar.qualitygate.wait>false</sonar.qualitygate.wait>
+			</properties>
+			<build>
+				<pluginManagement>
+					<plugins>
+						<plugin>
+							<groupId>org.sonarsource.scanner.maven</groupId>
+							<artifactId>sonar-maven-plugin</artifactId>
+							<version>5.1.0.4751</version>
+						</plugin>
+					</plugins>
+				</pluginManagement>
+			</build>
+		</profile>
 	</profiles>
 </project>

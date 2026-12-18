@@ -9,7 +9,9 @@ Review the changes on this branch vs main (`git diff main...HEAD`).
    modified pre-existing tests.
 4. Use the security-reviewer subagent on the diff.
 5. Use the test-quality-reviewer subagent on new/changed tests.
-6. Check against the reviewer checklist in @docs/conventions/review-checklist.md.
+6. Use the sonar-analyzer subagent when the branch changes Java files. Merge its new issues into
+   the findings with the severity it gives, and report a `Skipped:` or `Build failed:` reply as is.
+7. Check against the reviewer checklist in @docs/conventions/review-checklist.md.
 
 Output: a prioritized findings list (blocker / should-fix / nit), then a draft PR
 description following .github/pull_request_template.md. Do not modify code.

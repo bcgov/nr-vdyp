@@ -64,7 +64,7 @@ mvn -Pcoverage package verify formatter:validate
 
 Test conventions:
 
-- Unit tests (Surefire) match `**/Test*.java` and `**/*Test.java`.
+- Unit tests (Surefire) match `**/Test*.java` and `**/*Test.java` by default. `backend` and `batch` override these patterns; see their module guides.
 - Integration tests (Failsafe) are configured per module: `IT*.java` in `lib/`, specific `IT*` classes in `backend/`. See the module guides below.
 - Test libraries: JUnit 5, Hamcrest, EasyMock, Instancio. Prefer Hamcrest matchers for assertions to match existing tests.
 
