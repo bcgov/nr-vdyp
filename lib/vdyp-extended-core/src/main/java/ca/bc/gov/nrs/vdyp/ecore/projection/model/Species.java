@@ -1040,19 +1040,27 @@ public class Species implements Comparable<Species> {
 		boolean isSpeciesGroup = stand != null && stand.getSpeciesGroup() == this;
 		int codeWidth = isSpeciesGroup ? 2 : 3;
 
-		return String.format(Locale.ROOT, "%-" + codeWidth + "s %.1f%%", speciesCode, speciesPercent) //
-				+ ", Age " + formatDetail("%-6.1f", 6, totalAge) //
-				+ ", Ht " + formatDetail("%-5.1f", 5, dominantHeight) //
-				+ ", SC "
-				+ String.format(
+		var sb = new StringBuilder();
+
+		// V7Int_LogStandComponent fields
+		sb.append(String.format(Locale.ROOT, "%-" + codeWidth + "s %.1f%%", speciesCode, speciesPercent));
+		sb.append(", Age ").append(formatDetail("%-6.1f", 6, totalAge));
+		sb.append(", Ht ").append(formatDetail("%-5.1f", 5, dominantHeight));
+		sb.append(", SC ").append(
+				String.format(
 						Locale.ROOT, "%-3d", (siteCurve == null ? SiteIndexEquation.SI_NO_EQUATION : siteCurve).n()
-				) //
-				+ ", SI " + formatDetail("%.2f", 0, siteIndex) //
-				+ ", BHA " + formatDetail("%-6.1f", 6, ageAtBreastHeight) //
-				+ ", YTBH " + formatDetail("%-4.1f", 4, yearsToBreastHeight) //
-				+ ", Supplied Age " + formatDetail("%.1f", 0, suppliedTotalAge) //
-				+ ", Ht " + formatDetail("%.1f", 0, suppliedDominantHeight) //
-				+ ", SI " + formatDetail("%.2f", 0, suppliedSiteIndex);
+				)
+		);
+
+		// Fuller species details, not part of the VDYP7 output
+		sb.append(", SI ").append(formatDetail("%.2f", 0, siteIndex));
+		sb.append(", BHA ").append(formatDetail("%-6.1f", 6, ageAtBreastHeight));
+		sb.append(", YTBH ").append(formatDetail("%-4.1f", 4, yearsToBreastHeight));
+		sb.append(", Supplied Age ").append(formatDetail("%.1f", 0, suppliedTotalAge));
+		sb.append(", Ht ").append(formatDetail("%.1f", 0, suppliedDominantHeight));
+		sb.append(", SI ").append(formatDetail("%.2f", 0, suppliedSiteIndex));
+
+		return sb.toString();
 	}
 
 	private static String formatDetail(String format, int width, Double value) {
