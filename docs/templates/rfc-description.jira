@@ -1,0 +1,35 @@
+h2. Summary
+
+This change deploys VDYP [[VERSION]]. The release is a [[patch | minor | major]] release following [[PREVIOUS_VERSION]]. It contains [[one sentence that lists the main themes, for example: user interface improvements to the Admin Dashboard, projection fixes, performance improvements and resource tuning]].
+
+h2. User interface changes
+
+[[Group the changes by screen. Use one h3 heading per screen, for example Admin Dashboard, Projection detail page, Projection input, Output and documentation. Remove this section if no user-visible change was made.]]
+
+h3. [[Screen name]]
+* *[[Short feature name]] ([[JIRA-KEY]]).* [[What the user now sees or can do, in one or two sentences.]]
+** Supported by the new column {{[[table.column]]}}, which [[when and how the value is set]].
+
+h2. Projection fixes
+* *[[Short update description]] ([[JIRA-KEY]]).* [[What updated in one or two sentences.]]
+
+h2. Performance improvements
+* *[[Short update description]] ([[JIRA-KEY]]).* [[What updated in one or two sentences.]]
+
+[[Group the changes by screen. Use one h3 heading per screen, for example Admin Dashboard, Projection detail page, Projection input, Output and documentation. Remove this section if no user-visible change was made.]]
+
+h2. Other changes
+* *Resources:*
+** [[Changes to CPU, memory, replicas or autoscaling.]]
+* *[[Other component, for example Log exporter, Batch, API gateway]]:* [[Change.]]
+* *Pipeline:* [[Changes to the GitHub workflows that affect deployment.]]
+
+h2. Components affected
+
+* *Images:* [[backend, frontend, batch, log-exporter: list each image whose source changed]].
+* *Helm charts:*
+** The {{app}} chart, with these changes in {{values-<environment>.yaml}}:
+*** [[Component]]: [[setting changes]].
+** The {{nats}} chart [[is redeployed, but no streams or consumers change | has stream or consumer changes that need a manual update in each environment]].
+* *Database:* [[Liquibase changesets {{ID}}, {{ID}} add ... to the {{app-vdyp}} schema | No database changes.]] [[See "User interface changes" for the purpose of each column.]]
+* *Environment configuration:* [[New or changed GitHub environment variables or secrets that must be set before deployment | No new environment variables or secrets.]]
