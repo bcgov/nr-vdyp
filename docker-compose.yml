@@ -192,6 +192,7 @@ services:
       VDYP_ACCESS_LOG_DIRECTORY: /work/logs
       VDYP_ACCESS_LOG_BASE_FILE_NAME: access-security
       VDYP_SYSTEM_LOGGING_LEVEL: "${VDYP_SYSTEM_LOGGING_LEVEL:-OFF}"
+      VDYP_SHUTDOWN_DELAY: "0s" # no load balancer locally, so stop without the routing delay
     volumes:
       - ./logs:/work/logs
     deploy:
