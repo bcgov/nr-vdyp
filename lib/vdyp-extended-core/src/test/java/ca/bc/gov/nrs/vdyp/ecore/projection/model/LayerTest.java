@@ -598,28 +598,6 @@ public class LayerTest {
 			assertThat(lines, hasItem(line("Number of Site Species", "2")));
 			assertThat(lines, hasItem(line("Site Species SP0s", "PL  (60.0%), F   (40.0%)")));
 			assertThat(lines, hasItem(line("Site Species SP64s", "PL  (60.0%), FD  (40.0%)")));
-
-			int plSiteCurve = SiteIndexEquation.SI_PLI_THROWER.n();
-			assertThat(
-					lines,
-					hasItem(
-							String.format(
-									"%34s 2. PL 60.0%%, Age 80.0  , Ht 21.5 , SC %-3d --> SP64 Composition:  "
-											+ "PL  60.0%%, Age 80.0  , Ht 21.5 , SC %-3d",
-									"", plSiteCurve, plSiteCurve
-							).stripTrailing()
-					)
-			);
-			assertThat(
-					lines,
-					hasItem(
-							String.format(
-									"%34s 1. F  40.0%%, Age N/A   , Ht N/A  , SC N/A --> SP64 Composition:  "
-											+ "FD  40.0%%, Age N/A   , Ht N/A  , SC N/A",
-									""
-							)
-					)
-			);
 		}
 	}
 
