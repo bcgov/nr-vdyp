@@ -1723,14 +1723,17 @@ public class Polygon implements Comparable<Polygon> {
 			);
 		}
 
-		logger.debug(
-				"{}: after merging, selected primary layer: {}", this,
-				getPrimaryLayer() == null ? "none" : getPrimaryLayer().toDetailedString()
-		);
-		logger.debug(
-				"{}: after merging, selected veteran layer: {}", this,
-				getVeteranLayer() == null ? "none" : getVeteranLayer().toDetailedString()
-		);
+		// The detailed strings are costly to build, so build them only when debug logging is enabled
+		if (logger.isDebugEnabled()) {
+			logger.debug(
+					"{}: after merging, selected primary layer: {}", this,
+					getPrimaryLayer() == null ? "none" : getPrimaryLayer().toDetailedString()
+			);
+			logger.debug(
+					"{}: after merging, selected veteran layer: {}", this,
+					getVeteranLayer() == null ? "none" : getVeteranLayer().toDetailedString()
+			);
+		}
 	}
 
 	/**

@@ -2,8 +2,10 @@ package ca.bc.gov.nrs.vdyp.ecore.projection.model;
 
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
 
+import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.Validate;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -1020,5 +1022,57 @@ public class Species implements Comparable<Species> {
 	@Override
 	public String toString() {
 		return stand.toString() + " " + speciesCode;
+	}
+
+	private static final String NOT_AVAILABLE = "N/A";
+
+	/**
+	 * Produce a one-line description of this species.
+	 * <p>
+	 * equivalent to: vdyp7intdebug.c - V7Int_LogStandComponent (the description of a single species). The species code
+	 * is two characters wide for a species group (SP0) and three for an SP64 species (V7EXT_MAX_LEN_SP0 and
+	 * V7EXT_MAX_LEN_SP64), followed by the VDYP7 fields (percent, age, height and site curve). The site index, breast
+	 * height values and supplied values are appended after the VDYP7 fields. A missing value is shown as "N/A" and a
+	 * missing site curve as the value of {@link SiteIndexEquation#SI_NO_EQUATION}.
+	 *
+	 * @return the detailed description of this species
+	 */
+	public String toDetailedString() {
+		boolean isSpeciesGroup = stand != null && stand.getSpeciesGroup() == this;
+		// V7EXT_MAX_LEN_SP0 is 2 and V7EXT_MAX_LEN_SP64 is 3
+		String codeAndPercentFormat = isSpeciesGroup ? "%-2s %.1f%%" : "%-3s %.1f%%";
+
+		var sb = new StringBuilder();
+
+		// V7Int_LogStandComponent fields
+		sb.append(String.format(Locale.ROOT, codeAndPercentFormat, speciesCode, speciesPercent));
+		sb.append(", Age ").append(formatDetail("%-6.1f", 6, totalAge));
+		sb.append(", Ht ").append(formatDetail("%-5.1f", 5, dominantHeight));
+		sb.append(", SC ").append(
+				String.format(
+						Locale.ROOT, "%-3d", (siteCurve == null ? SiteIndexEquation.SI_NO_EQUATION : siteCurve).n()
+				)
+		);
+
+		// Fuller species details, not part of the VDYP7 output
+		sb.append(", SI ").append(formatDetail("%.2f", 0, siteIndex));
+		sb.append(", BHA ").append(formatDetail("%-6.1f", 6, ageAtBreastHeight));
+		sb.append(", YTBH ").append(formatDetail("%-4.1f", 4, yearsToBreastHeight));
+		sb.append(", Supplied Age ").append(formatDetail("%.1f", 0, suppliedTotalAge));
+		sb.append(", Ht ").append(formatDetail("%.1f", 0, suppliedDominantHeight));
+		sb.append(", SI ").append(formatDetail("%.2f", 0, suppliedSiteIndex));
+
+		return sb.toString();
+	}
+
+	/**
+	 * Format a value, or show "N/A" right-padded to <code>width</code> when it is missing.
+	 */
+	private static String formatDetail(String format, int width, Double value) {
+		if (value != null) {
+			return String.format(Locale.ROOT, format, value);
+		} else {
+			return StringUtils.rightPad(NOT_AVAILABLE, width);
+		}
 	}
 }

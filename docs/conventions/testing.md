@@ -33,14 +33,32 @@ Coverage is collected with JaCoCo (`-Pcoverage`) and aggregated by `report-aggre
 - Data-driven integration tests (`ITDataBased` in FIP, VRI and Forward) compare output against reference data from VDYP7. A change in their output is a change in model behaviour and must be justified.
 - `vdyp-test-oracle` runs comparisons against the legacy VDYP7 implementation for wider regression checks.
 
-### 2.3 Backend
+### 2.3 Mutation testing
+
+PIT mutation testing measures whether the tests notice when the code is wrong. It runs through the opt-in `mutation` profile in the root `pom.xml`. The profile is not active by default and CI does not run it.
+
+```bash
+# All classes and unit tests in a module
+mvn -Pmutation -pl <module> test-compile org.pitest:pitest-maven:mutationCoverage
+
+# Only the classes a change touches, with the tests in their package (much faster)
+mvn -Pmutation -pl lib/vdyp-extended-core test-compile org.pitest:pitest-maven:mutationCoverage \
+  -DtargetClasses=ca.bc.gov.nrs.vdyp.ecore.projection.model.Layer,ca.bc.gov.nrs.vdyp.ecore.projection.model.Stand \
+  "-DtargetTests=ca.bc.gov.nrs.vdyp.ecore.projection.model.*"
+```
+
+- Reports are written to `target/pit-reports` in the module (`index.html` and `mutations.xml`).
+- Integration tests (`IT*`) are excluded.
+- Aim for a mutation score of at least 70% on new or changed domain and service code. Classify each surviving mutant as a missing test, an equivalent mutant, or not worth testing (for example, a log message).
+
+### 2.4 Backend
 
 - Tests are `@QuarkusTest` classes and use Quarkus Dev Services to start PostgreSQL in a container. Docker must be running.
 - The `%test` profile drops and recreates the schema, seeds data from `devdb-init.sql`, disables API gateway JWT verification, and points S3 at a local endpoint.
 - Test data for projections (HCSV samples, expected outputs) is in `backend/src/test/resources/test-data`.
 - `Scenario*` tests (`endpoints/projection/hcsv/scenarios`) run complete HCSV projections through the endpoint for named scenarios. `src/test/resources/vdyp7-scenario-runner` contains a Python runner used to produce comparable VDYP7 output.
 
-### 2.4 Batch service
+### 2.5 Batch service
 
 - Tests mirror the main package structure. End-to-end style tests are in `scenarios/`.
 - Test settings are in `src/test/resources/application-test.properties`; test data in `src/test/resources/test-data`.
