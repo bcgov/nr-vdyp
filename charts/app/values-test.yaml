@@ -70,6 +70,10 @@ backend:
     #-- the target cpu utilization percentage, is from request cpu and NOT LIMIT CPU.
     #-- 600% of the 250m CPU request scales out when average use approaches 2 CPU.
     targetCPUUtilizationPercentage: 600
+  #-- seconds before a stopping pod is killed. Must exceed VDYP_SHUTDOWN_DELAY + VDYP_SHUTDOWN_TIMEOUT.
+  terminationGracePeriodSeconds: 260
+  #-- how long the OpenShift router waits for a response. Keep at least VDYP_SHUTDOWN_DELAY + VDYP_SHUTDOWN_TIMEOUT.
+  routeTimeout: 250s
   #-- resources for the backend container. Do not set limits.cpu: bcgov opensshiuft no longer requires limits.
   # --The CPU request is the amount the scheduler reserves for each pod and the base for targetCPUUtilizationPercentage.
   #-- requests.cpu multiplied by autoscaling.maxReplicas must fit within the namespace requests.cpu quota.
@@ -127,6 +131,10 @@ backend:
     VDYP_API_GATEWAY_JWT_ISSUER: ~
     VDYP_API_GATEWAY_JWT_AUDIENCE: ~
     VDYP_BACKEND_MAX_POLYGONS: ~
+    #-- how long a stopping pod keeps serving while traffic moves to other pods.
+    VDYP_SHUTDOWN_DELAY: "10s"
+    #-- how long a stopping pod then waits for in-flight requests to complete. Keep at least the COMS read timeout (240s).
+    VDYP_SHUTDOWN_TIMEOUT: "240s"
     #-- VDYP library logging level for in-process projections (OFF, ERROR, WARN, INFO, DEBUG). Requested debug logs are unaffected.
     VDYP_SYSTEM_LOGGING_LEVEL: "OFF"
     NATS_ENABLED: "true"
