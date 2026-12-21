@@ -536,7 +536,7 @@ public class SiteTool {
 		if (speciesIndex1 == SiteIndexSpecies.SI_NO_SPECIES || speciesIndex2 == SiteIndexSpecies.SI_NO_SPECIES) {
 			throw new CurveErrorException(
 					MessageFormat.format(
-							"Either or both of {} and {} are not recognized Site Curves", siteCurve1, siteCurve2
+							"Either or both of {0} and {1} are not recognized Site Curves", siteCurve1, siteCurve2
 					)
 			);
 		}

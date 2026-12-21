@@ -591,9 +591,7 @@ public class HcsvPolygonRecordBean {
 
 			bvh.validateNumber(bean.bryoidCoverPercent, n -> Integer.valueOf(n), "Bryoid Cover Percent");
 
-			if (sum(bean.shrubCrownClosure, bean.herbCoverPercent, bean.bryoidCoverPercent) > 100.0) {
-				bvh.addValidationMessage(ValidationMessageKind.NON_TREE_COVERAGE_PERCENTAGES_EXCEED_100);
-			}
+			// A total over 100% is not an error here. See HcsvPolygonStream.removeExcessOtherVegetation.
 
 			if (bean.becZoneCode == null) {
 				// V7Ext_StartNewPolygon: 1453

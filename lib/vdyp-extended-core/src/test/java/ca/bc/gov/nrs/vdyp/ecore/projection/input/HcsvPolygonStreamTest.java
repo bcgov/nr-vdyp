@@ -22,6 +22,7 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 
 import com.opencsv.bean.exceptionhandler.ExceptionHandlerQueue;
@@ -42,6 +43,7 @@ import ca.bc.gov.nrs.vdyp.ecore.projection.model.Polygon;
 import ca.bc.gov.nrs.vdyp.ecore.projection.model.Species;
 import ca.bc.gov.nrs.vdyp.ecore.projection.model.enumerations.InventoryStandard;
 import ca.bc.gov.nrs.vdyp.ecore.projection.model.enumerations.NonVegetationTypeCode;
+import ca.bc.gov.nrs.vdyp.ecore.projection.model.enumerations.OtherVegetationTypeCode;
 import ca.bc.gov.nrs.vdyp.ecore.projection.model.enumerations.ProjectionTypeCode;
 import ca.bc.gov.nrs.vdyp.si32.site.SiteTool;
 import ca.bc.gov.nrs.vdyp.sindex.exceptions.CommonCalculatorException;
@@ -362,19 +364,56 @@ class HcsvPolygonStreamTest {
 		}
 
 		@Test
-		void testNonTreeCoverExceed100PercentError() throws AbstractProjectionRequestException {
-			String myHcsvPolygonFileContents = // Non tree cover exceed 100
-					POLYGON_CSV_HEADER_LINE + "\n"
-							+ "13919428,093C090,94833422,DQU,UNK,UNK,I,UNK,0.6,35,3,HE,35,8,35,MS,14,50.0,1.000,,V,T,U,TC,SP,2013,2013,60.0,LA,50,,BS,50,,,50,,TC,100,,,,";
+		void testEstimatedSiteIndexWithoutSpeciesIsAssignedDirectly() throws AbstractProjectionRequestException {
+			// Estimated site index 20 with a blank EST_SITE_INDEX_SPECIES_CD, so there is no curve to convert from.
+			String layers = layerFileHeader + defaultLayerPrefix
+					+ "1,P,,1,,,20,10,,,CW,80.00,HW,20.00,,,,,,,,,4,1.00,4,1.00,,,,,,,,\n";
 
-			HcsvPolygonStream unit = new HcsvPolygonStream(
-					context, new ByteArrayInputStream(myHcsvPolygonFileContents.getBytes()),
-					new ByteArrayInputStream("".getBytes())
-			);
+			var polygon = new HcsvPolygonStream(
+					context, new ByteArrayInputStream(hcsvPolygonFileContents.getBytes()),
+					new ByteArrayInputStream(layers.getBytes())
+			).getNextPolygon();
 
-			assertThat(unit.hasNextPolygon(), is(true));
-			assertThrows(PolygonValidationException.class, () -> unit.getNextPolygon());
-			assertThat(unit.hasNextPolygon(), is(false));
+			var species = polygon.getLayers().values().iterator().next().getSp64sAsSupplied();
+			assertThat(species.stream().map(Species::getSiteIndex).toList(), is(List.of(20.0, 20.0)));
+		}
+
+		@ParameterizedTest
+		@CsvSource(
+			{ "3, 0, 100, 3, 0, 0, Bryoid", //
+					"100, 0, 2, 100, 0, 0, Bryoid", //
+					"60, 50, 10, 60, 0, 0, 'Herb, Bryoid'", // nothing is added after the first excess
+					"50, 2147483647, 10, 50, 0, 0, 'Herb, Bryoid'", // the total must not overflow
+					"40, 30, 30, 40, 30, 30," // exactly 100%
+			}
+		)
+		void testOtherVegetationCoverOver100PercentIsIgnored(
+				int shrub, int herb, int bryoid, int expectedShrub, int expectedHerb, int expectedBryoid, String ignored
+		) throws AbstractProjectionRequestException {
+			String polygons = POLYGON_CSV_HEADER_LINE + "\n" + "13919428,093C090,94833422,DQU,UNK,UNK,I,UNK,0.6,"
+					+ shrub + ",3,HE," + herb + ",8," + bryoid
+					+ ",MS,14,50.0,1.000,,V,T,U,TC,SP,2013,2013,60.0,LA,50,,BS,50,,,,,TC,100,,,,";
+			String layers = layerFileHeader + defaultLayerPrefix
+					+ "1,P,,,,,,5,1.000050,150,PLI,100.00,,,,,,,,,,,60,9.00,,,,,,,,,,\n";
+
+			var polygon = new HcsvPolygonStream(
+					context, new ByteArrayInputStream(polygons.getBytes()), new ByteArrayInputStream(layers.getBytes())
+			).getNextPolygon();
+
+			var cover = polygon.getOtherVegetationTypes();
+			assertThat(cover.get(OtherVegetationTypeCode.Shrub).otherVegCoverPercent(), is(expectedShrub));
+			assertThat(cover.get(OtherVegetationTypeCode.Herb).otherVegCoverPercent(), is(expectedHerb));
+			assertThat(cover.get(OtherVegetationTypeCode.Bryoid).otherVegCoverPercent(), is(expectedBryoid));
+
+			var messages = polygon.getMessages().stream()
+					.filter(m -> m.getKind() == PolygonMessageKind.OTHER_VEGETATION_COVERAGE_EXCEEDS_100).toList();
+			if (ignored == null) {
+				assertThat(messages.size(), is(0));
+			} else {
+				assertThat(messages.size(), is(1));
+				assertThat(messages.get(0).getSeverity(), is(MessageSeverityCode.ERROR));
+				assertThat(messages.get(0).toString(), containsString("ignoring the coverage supplied for " + ignored));
+			}
 		}
 
 		@Test

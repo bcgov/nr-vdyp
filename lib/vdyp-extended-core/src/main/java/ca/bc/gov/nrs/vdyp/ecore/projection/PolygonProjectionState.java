@@ -22,6 +22,7 @@ public class PolygonProjectionState {
 
 	private Map<ProjectionTypeCode, Double> startAgeByProjectionType = null;
 	private Map<ProjectionTypeCode, Double> endAgeByProjectionType = null;
+	private boolean projectionRangeKnown = true;
 
 	// Per-projection type information
 
@@ -260,6 +261,8 @@ public class PolygonProjectionState {
 	 */
 	public void setProjectionRange(Double startAge, Double endAge) {
 
+		this.projectionRangeKnown = startAge != null && endAge != null;
+
 		for (var projectionType : ProjectionTypeCode.ACTUAL_PROJECTION_TYPES_LIST) {
 
 			if (this.startAgeByProjectionType.containsKey(projectionType)) {
@@ -282,6 +285,15 @@ public class PolygonProjectionState {
 			this.startAgeByProjectionType.put(projectionType, startAge);
 			this.endAgeByProjectionType.put(projectionType, endAge);
 		}
+	}
+
+	/**
+	 * @return false if the range given to {@link #setProjectionRange} lacks a start or end age, which is the case when
+	 *         the age of the stand is unknown and is needed to establish the range. VDYP7 neither projects such a
+	 *         polygon nor generates yield tables for any of its layers.
+	 */
+	public boolean isProjectionRangeKnown() {
+		return projectionRangeKnown;
 	}
 
 	public void updateProjectionRange(ProjectionTypeCode projectionType, Double startAge, Double endAge) {

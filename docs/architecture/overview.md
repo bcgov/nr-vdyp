@@ -247,6 +247,7 @@ flowchart TB
 - Helm charts: `app` (frontend, backend, batch, COMS, network policies, secrets), `nats`, `crunchy-postgres`, `liquibase`, and `api-gateway` (Kong configuration).
 - Network policies (`charts/app/templates/knp.yaml`) allow router ingress to the frontend, backend, COMS and batch, allow frontend to backend and backend to batch traffic in both directions, and restrict database access to named components.
 - Images are built and promoted as described in [the deployment runbook](../deployment-runbook.md). Liquibase changes are deployed separately with `.github/workflows/liquibase-ddl.yml`.
+- A stopping backend pod reports not ready but keeps serving requests for `VDYP_SHUTDOWN_DELAY` (10 seconds), then waits up to `VDYP_SHUTDOWN_TIMEOUT` (240 seconds, to cover the COMS read timeout) for in-flight requests. `backend.terminationGracePeriodSeconds` (260 seconds) must exceed the sum of both, and the Helm chart fails to render otherwise. The values are in `charts/app/values-<env>.yaml`.
 - Local development uses `docker-compose.yml`, which runs PostgreSQL, the three Liquibase migrations, MinIO, COMS, NATS, the backend, the batch service and the frontend.
 
 ## 8. Cross-cutting concerns

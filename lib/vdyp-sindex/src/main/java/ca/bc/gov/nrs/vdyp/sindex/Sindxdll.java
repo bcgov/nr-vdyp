@@ -9,13 +9,13 @@ import ca.bc.gov.nrs.vdyp.sindex.calculators.SiteClassCode2SiteIndex;
 import ca.bc.gov.nrs.vdyp.sindex.calculators.SiteIndex2Age;
 import ca.bc.gov.nrs.vdyp.sindex.calculators.SiteIndex2Height;
 import ca.bc.gov.nrs.vdyp.sindex.calculators.SiteIndex2HeightSmoothed;
-import ca.bc.gov.nrs.vdyp.sindex.enumerations.SiteIndexNames;
 import ca.bc.gov.nrs.vdyp.sindex.calculators.SiteIndexYears2BreastHeight;
 import ca.bc.gov.nrs.vdyp.sindex.calculators.SpecRMap;
 import ca.bc.gov.nrs.vdyp.sindex.enumerations.SiteIndexAgeType;
 import ca.bc.gov.nrs.vdyp.sindex.enumerations.SiteIndexEquation;
 import ca.bc.gov.nrs.vdyp.sindex.enumerations.SiteIndexEstablishmentType;
 import ca.bc.gov.nrs.vdyp.sindex.enumerations.SiteIndexEstimationType;
+import ca.bc.gov.nrs.vdyp.sindex.enumerations.SiteIndexNames;
 import ca.bc.gov.nrs.vdyp.sindex.enumerations.SiteIndexSpecies;
 import ca.bc.gov.nrs.vdyp.sindex.exceptions.AgeTypeErrorException;
 import ca.bc.gov.nrs.vdyp.sindex.exceptions.CodeErrorException;
@@ -3182,7 +3182,8 @@ public class Sindxdll {
 	 * @throws CurveErrorException when input curve is not a valid curve index for any species
 	 */
 	public static SiteIndexSpecies CurveToSpecies(SiteIndexEquation cuIndex) throws CurveErrorException {
-		if (cuIndex == null) {
+		// SI_NO_EQUATION has a negative index. Sindex_CurveToSpecies returns SI_ERR_CURVE for it.
+		if (cuIndex == null || cuIndex.n() < 0 || cuIndex.n() >= siCurveIntend.length) {
 			throw new CurveErrorException("Input curve is not a valid curve index for any species");
 		}
 

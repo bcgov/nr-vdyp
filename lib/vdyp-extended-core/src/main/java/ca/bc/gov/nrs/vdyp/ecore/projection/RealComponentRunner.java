@@ -319,7 +319,9 @@ public class RealComponentRunner implements ComponentRunner {
 				&& params.containsOption(ExecutionOption.DO_INCLUDE_PROJECTED_MOF_VOLUMES)
 				&& params.containsOption(ExecutionOption.DO_INCLUDE_PROJECTED_CFS_BIOMASS);
 
-		var tables = context.getYieldTables();
+		// vdyp7console.c line 2376: yield tables are generated only if V7Ext_ProjectStandByAge succeeded, but the
+		// Non-Forest Descriptor check that follows is always made.
+		var tables = state.isProjectionRangeKnown() ? context.getYieldTables() : List.<YieldTable>of();
 		for (YieldTable yieldTable : tables) {
 			boolean doGenerateDetailedTableHeader = true;
 

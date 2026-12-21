@@ -1,0 +1,86 @@
+h2. Summary
+
+This change deploys VDYP [[VERSION]].
+
+h2. Release details
+
+||Item||Value||
+|Release version|{{[[VERSION]]}}|
+|Release tag|{{[[RELEASE_TAG]]}} [[for example 1.3.1-rc.1 for TEST, 1.3.1 for PROD]]|
+|Source commit|{{[[12-character SHA]]}} [[merge commit of release/VERSION on main]]|
+|Previous version in [[ENVIRONMENT]]|{{[[PREVIOUS_VERSION]]}} (source commit {{[[12-character SHA]]}})|
+|Database changes|[[Liquibase changesets {{ID}}, {{ID}} | None]]|
+|NATS definition changes|[[None | list the streams or consumers that need a manual update]]|
+|New environment variables or secrets|[[None | list them]]|
+
+h2. Reference
+
+All steps follow the [VDYP deployment runbook|https://github.com/bcgov/nr-vdyp/blob/main/docs/deployment-runbook.md]:
+* [Responsibilities before release|https://github.com/bcgov/nr-vdyp/blob/main/docs/deployment-runbook.md#responsibilities-before-release]
+* [[TEST: [Release candidate to test|https://github.com/bcgov/nr-vdyp/blob/main/docs/deployment-runbook.md#release-candidate-to-test] | PROD: [Production release|https://github.com/bcgov/nr-vdyp/blob/main/docs/deployment-runbook.md#production-release]]]
+* [Database migrations|https://github.com/bcgov/nr-vdyp/blob/main/docs/deployment-runbook.md#database-migrations]
+* [Manual promotion and rollback|https://github.com/bcgov/nr-vdyp/blob/main/docs/deployment-runbook.md#manual-promotion-and-rollback]
+* [Troubleshooting|https://github.com/bcgov/nr-vdyp/blob/main/docs/deployment-runbook.md#troubleshooting]
+
+h2. Pre-deployment checks
+
+Source: [Responsibilities before release|https://github.com/bcgov/nr-vdyp/blob/main/docs/deployment-runbook.md#responsibilities-before-release].
+
+# Confirm that every value set in {{charts/app/values-dev.yaml}} has an equivalent in {{values-test.yaml}} and {{values-prod.yaml}}.
+# Confirm that every GitHub Actions environment variable and secret in the {{dev}} environment has an equivalent in the {{test}} and {{prod}} environments.
+# [[First candidate only:]] Create the branch {{release/[[VERSION]]}}.
+# [[First candidate only:]] On that branch, update the root {{pom.xml}} version to {{[[VERSION]]}}, then merge the branch to {{main}}. The merge builds all four images and deploys them to DEV.
+# The [Java CI with Maven and SonarCloud|https://github.com/bcgov/nr-vdyp/actions/workflows/maven.yml] run passes for the release merge commit.
+# The [Frontend CI with Node|https://github.com/bcgov/nr-vdyp/actions/workflows/frontend-ci.yml] run passes.
+# All four images (backend, frontend, batch, log-exporter) exist in GHCR under the 12-character SHA tag of the release merge commit.
+# No other Liquibase run or application deployment to [[ENVIRONMENT]] is in progress.
+# [[PROD only: The release candidate {{RC_TAG}} was deployed to TEST and accepted on [[date]] under [[TEST RFD link]].]]
+# [[PROD only: External production approval is complete.]]
+# [[PROD only: The images under the source SHA tag have not been rebuilt since testing.]]
+
+h2. Implementation steps
+
+Source: [[TEST: [Release candidate to test|https://github.com/bcgov/nr-vdyp/blob/main/docs/deployment-runbook.md#release-candidate-to-test] | PROD: [Production release|https://github.com/bcgov/nr-vdyp/blob/main/docs/deployment-runbook.md#production-release]]].
+
+# [[If there are database changes:]] Run the [Liquibase DDL application|https://github.com/bcgov/nr-vdyp/actions/workflows/liquibase-ddl.yml] workflow from the source commit, with target environment {{[[environment]]}} and {{TAG}} left as {{latest}}. Confirm that changesets [[IDs]] were applied. This must be done before the application is deployed, because the backend validates the schema at startup.
+# Create the Git tag {{[[RELEASE_TAG]]}} on the source commit.
+# [Draft a new GitHub Release|https://github.com/bcgov/nr-vdyp/releases/new] for {{[[RELEASE_TAG]]}} [[TEST: with *Set as a pre-release* selected | PROD: as a stable release, with *Set as a pre-release* cleared]], and publish it.
+# The [[TEST: [Deploy existing release candidate to test|https://github.com/bcgov/nr-vdyp/actions/workflows/prerelease.yml] | PROD: [Promote existing release to production|https://github.com/bcgov/nr-vdyp/actions/workflows/release.yml]]] workflow then runs on its own:
+#* It checks all four SHA-tagged images.
+#* It applies the {{[[RELEASE_TAG]]}} tag.
+#* It deploys the NATS and application charts to [[ENVIRONMENT]] with Helm.
+# Monitor the workflow, then confirm the Helm releases and pods in the [[ENVIRONMENT]] namespace. Confirm that the backend starts without schema validation errors.
+# [[If NATS definitions changed: Apply the stream or consumer changes manually, as described in [NATS|https://github.com/bcgov/nr-vdyp/blob/main/docs/deployment-runbook.md#nats].]]
+
+h2. Verification
+
+* The application footer and the About page show version [[VERSION]].
+* A single-polygon projection and a small batch projection complete successfully.
+* [[One line per user-visible change from the RFC that can be checked after deployment.]]
+* [[TEST: Business acceptance testing then begins on TEST. | PROD: Smoke testing is complete and the release is announced.]]
+
+h2. Data notes
+
+[[Remove this section if the release adds no columns or tables that are empty for existing records.]]
+* Records created before this deployment have no stored values for the new fields:
+** [[One line per new field, for example: Files uploaded before the deployment have a null estimated polygon count.]]
+* The new UI features therefore show complete values only for [[projections]] created after the deployment.
+
+h2. Impact and outage
+
+* [[ENVIRONMENT]] may be briefly unavailable during the Helm rollout.
+* [[Other environments are not affected.]]
+
+h2. Rollback
+
+# ONLY run these steps in the event that the atomic deploy was successful but a separate blocking issue is found during verification. A failed Helm deployment rolls itself back.
+# [[PROD only: Obtain the approval required for a production rollback.]]
+# Run [Promote existing commit images and deploy|https://github.com/bcgov/nr-vdyp/actions/workflows/promote-release.yml] with these inputs:
+#* {{source_sha}}: {{[[previous version 12-character SHA]]}}
+#* {{release_version}}: {{[[PREVIOUS_VERSION]]}}
+#* {{target_environment}}: {{[[environment]]}}
+# [[Database note: Liquibase changes are not rolled back by the pipeline. State whether the previous version still starts against the new schema, for example: The new columns are nullable or have defaults, so PREVIOUS_VERSION is expected to keep starting against the newer schema.]]
+
+h2. Risk
+
+[[Low | Medium | High]]. [[One or two sentences on why.]]

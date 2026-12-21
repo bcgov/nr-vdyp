@@ -36,6 +36,10 @@ public enum PolygonMessageKind {
 			"VRI Inventory Standard but {0} area value missing on {1} layer; will be estimated"
 	), //
 	LAYER_NOT_PROJECTED("both FORWARD and BACK not executed. A yield table will not be produced for this layer"), //
+	POLYGON_AGE_RANGE_UNKNOWN(
+			"unable to determine the age range of the projection because the age of the primary layer is unknown."
+					+ " Polygon not projected and no yield tables will be produced."
+	), //
 	LAYER_PERCENTAGES_TOO_INACCURATE(
 			"total percent is different from 100% by more than 1%; can't project (percent = {0})"
 	), //
@@ -54,6 +58,9 @@ public enum PolygonMessageKind {
 	), //
 	NO_PRIMARY_LAYER_SUPPLIED("no primary layer supplied in the input; choosing layer \"{0}\""), //
 	PRIMARY_LAYER_NOT_FOUND("Unable to locate a Primary Layer. Perhaps the Layer 1 attribute is blank or missing."), //
+	OTHER_VEGETATION_COVERAGE_EXCEEDS_100(
+			"other vegetation coverage percentages, in total, exceed 100%; ignoring the coverage supplied for {0}"
+	), //
 	NO_VIABLE_STAND_DESCRIPTION("stand description not possible after 80 years of projection. {0} return code: {1}"), //
 	MISSING_YEARS_TO_BREAST_HEIGHT("species missing years-to-breast-height value."), //
 	NO_LEADING_SPECIES("no leading site species could be found"), //
