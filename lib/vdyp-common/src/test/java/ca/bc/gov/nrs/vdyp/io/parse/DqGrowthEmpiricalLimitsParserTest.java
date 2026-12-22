@@ -49,4 +49,17 @@ public class DqGrowthEmpiricalLimitsParserTest {
 				containsString("Line 1: basal area group id 41 is out of range; expecting a value from 1 to 40")
 		);
 	}
+
+	@Test
+	void testLargestGroupIsAccepted() throws Exception {
+
+		var parser = new DqGrowthEmpiricalLimitsParser();
+
+		var is = TestUtils.makeInputStream(" 40  0.30997 -0.00717 -0.01070  0.38206  0.01038  0.00000  0.08  0.70");
+
+		assertThat(
+				parser.parse(is, new HashMap<>()).get(40),
+				contains(0.30997f, -0.00717f, -0.01070f, 0.38206f, 0.01038f, 0.00000f, 0.08f, 0.70f)
+		);
+	}
 }

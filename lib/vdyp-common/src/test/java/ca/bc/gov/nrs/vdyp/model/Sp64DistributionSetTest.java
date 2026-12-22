@@ -177,4 +177,15 @@ class Sp64DistributionSetTest {
 				)
 		);
 	}
+
+	@Test
+	void testEqualPercentagesAreAccepted() {
+		var first = new Sp64Distribution(1, aAlias, 50.0f);
+		var second = new Sp64Distribution(2, bAlias, 50.0f);
+
+		var set = new Sp64DistributionSet(2, List.of(first, second));
+
+		assertThat(set.getSpeciesDistribution(1), is(Optional.of(first)));
+		assertThat(set.getSpeciesDistribution(2), is(Optional.of(second)));
+	}
 }

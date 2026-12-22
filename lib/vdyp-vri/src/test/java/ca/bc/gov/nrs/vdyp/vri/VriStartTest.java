@@ -2403,6 +2403,28 @@ class VriStartTest {
 		}
 
 		@Test
+		void testEarliestYearPassesYearCheck() throws Exception {
+			TestUtils.populateControlMapBecReal(controlMap);
+
+			var poly = VriPolygon.build(pb -> {
+				pb.polygonIdentifier("TestPolygon", 1900);
+				pb.biogeoclimaticZone("IDF");
+				pb.controlMap(controlMap);
+				pb.yieldFactor(1.0f);
+				pb.mode(PolygonMode.YOUNG);
+			});
+
+			try (VriStart app = new VriStart()) {
+				app.init(dummyInput(), controlMap);
+
+				// The polygon has no layers, so the step after the year check fails
+				var ex = assertThrows(IllegalStateException.class, () -> app.processYoung(poly));
+
+				assertThat(ex, hasProperty("message", endsWith("does not have a primary layer")));
+			}
+		}
+
+		@Test
 		void testFindIncreaseForYoungModeF13() throws Exception {
 			final var control = EasyMock.createControl();
 
