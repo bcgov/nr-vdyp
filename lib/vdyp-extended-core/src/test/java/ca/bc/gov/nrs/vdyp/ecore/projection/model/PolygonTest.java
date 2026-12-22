@@ -344,6 +344,24 @@ public class PolygonTest {
 			assertThat(lines.subList(lines.indexOf("Layer Info:"), lines.size()), is(expected));
 		}
 
+		/** These ids are used since a HashMap iterates over them as "P", "1", which is not layer id order. */
+		@Test
+		void testLayersAreListedInLayerIdOrder() {
+			var polygon = new Polygon.Builder().featureId(1).build();
+			var layerP = addLayer(polygon, "P");
+			var layer1 = addLayer(polygon, "1");
+
+			var lines = detailedLines(polygon);
+			var layerInfo = lines.subList(lines.indexOf("Layer Info:") + 1, lines.size());
+
+			var firstLineOfLayer1 = "   " + layer1.toDetailedString().lines().findFirst().orElseThrow();
+			var firstLineOfLayerP = "   " + layerP.toDetailedString().lines().findFirst().orElseThrow();
+			assertThat(
+					layerInfo.stream().filter(l -> l.equals(firstLineOfLayer1) || l.equals(firstLineOfLayerP)).toList(),
+					is(List.of(firstLineOfLayer1, firstLineOfLayerP))
+			);
+		}
+
 		@Test
 		void testSelectedLayerIdsAreShown() {
 			var polygon = new Polygon.Builder().featureId(1).build();
