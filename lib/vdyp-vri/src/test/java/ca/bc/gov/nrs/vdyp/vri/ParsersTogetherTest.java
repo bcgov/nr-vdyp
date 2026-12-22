@@ -1,9 +1,16 @@
 package ca.bc.gov.nrs.vdyp.vri;
 
-import static ca.bc.gov.nrs.vdyp.test.VdypMatchers.*;
+import static ca.bc.gov.nrs.vdyp.test.VdypMatchers.causedBy;
 import static ca.bc.gov.nrs.vdyp.test.VdypMatchers.closeTo;
+import static ca.bc.gov.nrs.vdyp.test.VdypMatchers.notPresent;
+import static ca.bc.gov.nrs.vdyp.test.VdypMatchers.present;
 import static org.hamcrest.MatcherAssert.assertThat;
-import static org.hamcrest.Matchers.*;
+import static org.hamcrest.Matchers.allOf;
+import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.Matchers.hasProperty;
+import static org.hamcrest.Matchers.instanceOf;
+import static org.hamcrest.Matchers.is;
+import static org.hamcrest.Matchers.nullValue;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.io.ByteArrayOutputStream;
@@ -13,6 +20,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.NoSuchElementException;
 import java.util.Optional;
 
 import org.easymock.EasyMock;
@@ -354,6 +362,7 @@ class ParsersTogetherTest {
 				FatalProcessingException.class, () -> app.getPolygon(polyStream, layerStream, speciesStream, siteStream)
 		);
 		assertThat(ex, hasProperty("message", equalTo("Sites file has fewer records than polygon file.")));
+		assertThat(ex, causedBy(instanceOf(NoSuchElementException.class)));
 
 		app.close();
 	}
@@ -406,6 +415,7 @@ class ParsersTogetherTest {
 				FatalProcessingException.class, () -> app.getPolygon(polyStream, layerStream, speciesStream, siteStream)
 		);
 		assertThat(ex, hasProperty("message", equalTo("Species file has fewer records than polygon file.")));
+		assertThat(ex, causedBy(instanceOf(NoSuchElementException.class)));
 
 		app.close();
 	}
@@ -642,6 +652,7 @@ class ParsersTogetherTest {
 				FatalProcessingException.class, () -> app.getPolygon(polyStream, layerStream, speciesStream, siteStream)
 		);
 		assertThat(ex, hasProperty("message", equalTo("Layers file has fewer records than polygon file.")));
+		assertThat(ex, causedBy(instanceOf(NoSuchElementException.class)));
 
 		app.close();
 	}

@@ -1,6 +1,7 @@
 package ca.bc.gov.nrs.vdyp.io.parse;
 
 import static org.hamcrest.MatcherAssert.assertThat;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.io.InputStream;
 import java.util.HashMap;
@@ -11,6 +12,7 @@ import org.junit.jupiter.api.Test;
 
 import ca.bc.gov.nrs.vdyp.common.ControlKey;
 import ca.bc.gov.nrs.vdyp.io.parse.coe.UpperBoundsParser;
+import ca.bc.gov.nrs.vdyp.io.parse.common.ResourceParseException;
 import ca.bc.gov.nrs.vdyp.model.Coefficients;
 import ca.bc.gov.nrs.vdyp.test.TestUtils;
 
@@ -62,5 +64,20 @@ class UpperBoundsParserTest {
 
 		// Test that default are applied
 		assertThat(m.get(180), Matchers.contains(0.0f, 7.6f));
+	}
+
+	@Test
+	void testGroupOutOfRangeMessage() {
+		var parser = new UpperBoundsParser();
+		InputStream is = TestUtils.makeInputStream("181   74.78   76.10    AC");
+
+		var ex = assertThrows(ResourceParseException.class, () -> parser.parse(is, new HashMap<>()));
+
+		assertThat(
+				ex.getMessage(),
+				Matchers.containsString(
+						"Line 1: Basal Area Group Id 181 is out of range; expecting a value from 1 to 180"
+				)
+		);
 	}
 }

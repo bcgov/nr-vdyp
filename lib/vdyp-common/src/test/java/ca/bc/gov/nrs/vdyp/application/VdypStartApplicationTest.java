@@ -34,6 +34,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Consumer;
+import java.util.logging.Level;
 
 import org.easymock.Capture;
 import org.easymock.EasyMock;
@@ -84,6 +85,7 @@ import ca.bc.gov.nrs.vdyp.model.VdypLayer;
 import ca.bc.gov.nrs.vdyp.model.VdypPolygon;
 import ca.bc.gov.nrs.vdyp.model.VdypSpecies;
 import ca.bc.gov.nrs.vdyp.model.VolumeComputeMode;
+import ca.bc.gov.nrs.vdyp.test.LogCapture;
 import ca.bc.gov.nrs.vdyp.test.MockFileResolver;
 import ca.bc.gov.nrs.vdyp.test.TestUtils;
 
@@ -380,6 +382,49 @@ class VdypStartApplicationTest {
 			app.handleProcessing(stream);
 
 			control.verify();
+
+			app.close();
+		}
+
+		@Test
+		void testBypassedPolygonIsLoggedWithCause() throws Exception {
+
+			var control = EasyMock.createControl();
+			MockFileResolver resolver = dummyIo();
+
+			TestStartApplication app = EasyMock.partialMockBuilder(TestStartApplication.class)
+					.addMockedMethod("processPolygon").addMockedMethod("getVriWriter")
+					.withConstructor(controlMap, false).createMock(control);
+
+			TestPolygon badPoly = control.createMock(TestPolygon.class);
+			TestPolygon goodPoly = control.createMock(TestPolygon.class);
+			var cause = new BecMissingException();
+
+			EasyMock.expect(badPoly.getPolygonIdentifier()).andStubReturn(new PolygonIdentifier("badPoly", 2025));
+			EasyMock.expect(app.processPolygon(0, badPoly)).andThrow(cause);
+			EasyMock.expect(app.processPolygon(0, goodPoly)).andReturn(Optional.empty());
+
+			CombinedPolygonStream<TestPolygon> stream = control.createMock(CombinedPolygonStream.class);
+
+			EasyMock.expect(stream.hasNext()).andReturn(true);
+			EasyMock.expect(stream.next()).andReturn(badPoly);
+			EasyMock.expect(stream.hasNext()).andReturn(true);
+			EasyMock.expect(stream.hasNext()).andReturn(true);
+			EasyMock.expect(stream.next()).andReturn(goodPoly);
+			EasyMock.expect(stream.hasNext()).andStubReturn(false);
+
+			control.replay();
+
+			app.init(resolver, controlMap);
+
+			try (var log = new LogCapture(VdypStartApplication.class)) {
+				app.handleProcessing(stream);
+
+				assertThat(log.at(Level.WARNING), hasSize(1));
+				var warning = log.at(Level.WARNING).get(0);
+				assertThat(warning.getMessage(), is("Polygon badPoly              2025 bypassed"));
+				assertThat(warning.getThrown(), sameInstance(cause));
+			}
 
 			app.close();
 		}

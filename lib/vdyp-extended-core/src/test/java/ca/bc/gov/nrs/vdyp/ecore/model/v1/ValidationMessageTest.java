@@ -19,4 +19,11 @@ public class ValidationMessageTest {
 		assertTrue(m2.compareTo(m3) > 0);
 		assertTrue(m3.compareTo(m4) < 0);
 	}
+
+	@Test
+	void toStringPreservesUserData() {
+		var message = new ValidationMessage(ValidationMessageKind.UNRECOGNIZED_OUTPUT_FORMAT, "100% {x} it's");
+
+		assertTrue(message.toString().endsWith(" - 100% {x} it's is not a recognized output format"));
+	}
 }

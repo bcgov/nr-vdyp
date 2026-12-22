@@ -4,6 +4,7 @@ import static ca.bc.gov.nrs.vdyp.test.TestUtils.LAYER_CSV_HEADER_LINE;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.is;
+import static org.hamcrest.Matchers.matchesPattern;
 import static org.hamcrest.Matchers.nullValue;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
@@ -115,5 +116,20 @@ class HcsvLayerRecordBeanTest {
 	@Test
 	void testNaSpeciesCodeWithNonZeroPercentIsStillRejected() {
 		assertThrows(RuntimeException.class, () -> parseSpecies("PLI,60.0,FD,30.0,NA,10.0,,,,,,"));
+	}
+
+	@Test
+	void testIncreasingPercentageMessage() {
+		var failures = new CsvExceptionQueue("Layer");
+		String csv = LAYER_CSV_HEADER_LINE + "\n" + PREFIX + LAYER_FIELDS + "PLI,40.0,FD,60.0," + BLANK_SPECIES_3_TO_6
+				+ TRAILING_FIELDS;
+		HcsvLayerRecordBean.createHcsvLayerStream(failures, new ByteArrayInputStream(csv.getBytes())).parse();
+
+		assertThat(
+				failures.poll().messages().get(0).getMessage(),
+				matchesPattern(
+						"Polygon 13919428 Layer 1 - E ERROR_INVALIDSITEINFO - (: )?percent 60(\\.0+)? at index 2 is larger than a preceding percentage"
+				)
+		);
 	}
 }
