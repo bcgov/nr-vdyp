@@ -3,6 +3,7 @@ package ca.bc.gov.nrs.vdyp.ecore.model.v1;
 import java.io.Serializable;
 import java.text.MessageFormat;
 import java.util.Arrays;
+import java.util.Locale;
 
 import ca.bc.gov.nrs.vdyp.ecore.projection.model.PolygonMessage;
 import ca.bc.gov.nrs.vdyp.ecore.projection.model.enumerations.ReturnCode;
@@ -24,7 +25,7 @@ public class ValidationMessage implements Comparable<ValidationMessage>, Seriali
 		this.kind = kind;
 		this.args = args;
 
-		this.message = MessageFormat.format(kind.template, withoutGrouping(args));
+		this.message = new MessageFormat(kind.template, Locale.ROOT).format(withoutGrouping(args));
 	}
 
 	/** Years, identifiers and limits must not show a grouping comma. {@link #args} keeps the numbers for the API. */

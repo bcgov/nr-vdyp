@@ -1,5 +1,7 @@
 package ca.bc.gov.nrs.vdyp.ecore.model.v1;
 
+import java.util.Locale;
+
 /**
  * Renders the {@link String#format} templates of the message enumerations. Building a message must not fail or lose
  * information because of the type of an argument, so decimal conversions also accept null and whole numbers. Those
@@ -23,6 +25,7 @@ class MessageTemplate {
 				values[i] = number.doubleValue();
 			}
 		}
-		return String.format(nullSafeTemplate, values);
+		// The text must not depend on the locale of the machine
+		return String.format(Locale.ROOT, nullSafeTemplate, values);
 	}
 }
