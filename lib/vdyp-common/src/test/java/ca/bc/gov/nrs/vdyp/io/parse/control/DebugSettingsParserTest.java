@@ -2,6 +2,7 @@ package ca.bc.gov.nrs.vdyp.io.parse.control;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import org.hamcrest.Description;
 import org.hamcrest.Matcher;
@@ -129,6 +130,14 @@ public class DebugSettingsParserTest {
 				continue;
 			assertThat(result, debugFlag(i, is(0)));
 		}
+	}
+
+	@Test
+	void testNonIntegerValueMessage() {
+		var ex = assertThrows(ValueParseException.class, () -> parser.parse(" 1 X"));
+
+		assertThat(ex.getMessage(), is("Debug setting value \"X\" is not an integer"));
+		assertThat(ex.getValue(), is("X"));
 	}
 
 	// " 0 0 0 0 0 0 0 050 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0"
