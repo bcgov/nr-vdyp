@@ -242,9 +242,12 @@ flowchart TB
 ```
 
 - Environments are `dev`, `test` and `prod`, each with its own `values-<env>.yaml` in `charts/app`.
+- The backend readiness probe calls `/q/health/ready`, which includes the database check. The liveness probe calls `/q/health/live`, which has no dependency checks, so a slow dependency can remove a pod from the Service but does not restart it. Backend replicas prefer separate nodes but may share one.
+- The backend route sets `haproxy.router.openshift.io/timeout` from `backend.routeTimeout` (250 seconds), because the OpenShift router default of 30 seconds would end long projections and file transfers. This affects only clients of the route, such as the web application. The API gateway calls the backend Service directly and has its own read timeout in `charts/api-gateway/gw.yaml`.
 - Helm charts: `app` (frontend, backend, batch, COMS, network policies, secrets), `nats`, `crunchy-postgres`, `liquibase`, and `api-gateway` (Kong configuration).
 - Network policies (`charts/app/templates/knp.yaml`) allow router ingress to the frontend, backend, COMS and batch, allow frontend to backend and backend to batch traffic in both directions, and restrict database access to named components.
 - Images are built and promoted as described in [the deployment runbook](../deployment-runbook.md). Liquibase changes are deployed separately with `.github/workflows/liquibase-ddl.yml`.
+- A stopping backend pod reports not ready but keeps serving requests for `VDYP_SHUTDOWN_DELAY` (10 seconds), then waits up to `VDYP_SHUTDOWN_TIMEOUT` (240 seconds, to cover the COMS read timeout) for in-flight requests. `backend.terminationGracePeriodSeconds` (260 seconds) must exceed the sum of both, and the Helm chart fails to render otherwise. The values are in `charts/app/values-<env>.yaml`.
 - Local development uses `docker-compose.yml`, which runs PostgreSQL, the three Liquibase migrations, MinIO, COMS, NATS, the backend, the batch service and the frontend.
 
 ## 8. Cross-cutting concerns
@@ -257,7 +260,7 @@ flowchart TB
 | Persistence | PostgreSQL. Schemas owned by Liquibase; Hibernate validates the schema at startup. |
 | Messaging | NATS JetStream work queue for batch requests; core NATS subjects for stop and prioritize broadcasts. |
 | File storage | COMS and S3 for inputs and results; PVC for batch working folders. |
-| Observability | Logback logging; Quarkus health at `/q/health`; Spring Actuator with Prometheus metrics in batch; access logs exported by `log-exporter`. |
+| Observability | Logback logging; Quarkus health at `/q/health/ready` and `/q/health/live`; Spring Actuator with Prometheus metrics in batch; access logs exported by `log-exporter`. |
 | Native images | Backend and batch are built as GraalVM native images. Reflection registration (`@RegisterForReflection`, `VdypBackendReflectionConfiguration`) is required for classes serialized by Jackson. |
 | Quality gates | `mvn -Pcoverage package verify formatter:validate` and SonarCloud on every pull request; frontend lint, type check and Cypress tests; OWASP ZAP scan workflow. |
 

@@ -1,0 +1,391 @@
+{
+	"openapi": "3.0.3",
+	"info": {
+		"title": "Variable Density Yield Projection (VDYP) API",
+		"version": "8.0",
+		"description": "VDYP produces yield predictions for unmanaged British Columbia forest stands, for inventory and timber supply applications.\n\nSend a polygon file and a layer file in HCSV format, with projection parameters, and receive a ZIP file that holds the yield table.\n\nThe [VDYP API guide](https://github.com/bcgov/nr-vdyp/blob/main/docs/api/README.md) explains how to request an API key, prepare the input files and read the results. It includes examples in curl, Python and R.\n\n**Execute** does not work from this page, because the API does not accept requests from web pages on other sites. Use the examples in the guide instead.",
+		"contact": {
+			"name": "VDYP on GitHub",
+			"url": "https://github.com/bcgov/nr-vdyp"
+		},
+		"license": {
+			"name": "Apache License 2.0",
+			"url": "https://www.apache.org/licenses/LICENSE-2.0"
+		}
+	},
+	"externalDocs": {
+		"description": "VDYP API guide",
+		"url": "https://github.com/bcgov/nr-vdyp/blob/main/docs/api/README.md"
+	},
+	"servers": [
+		{
+			"url": "https://vdyp.api.gov.bc.ca",
+			"description": "Production"
+		}
+	],
+	"security": [
+		{
+			"apiKey": []
+		}
+	],
+	"tags": [
+		{
+			"name": "Projections",
+			"description": "Run VDYP projections."
+		}
+	],
+	"paths": {
+		"/api/v8/projection/hcsv": {
+			"post": {
+				"tags": [
+					"Projections"
+				],
+				"operationId": "runHcsvProjection",
+				"summary": "Run an HCSV projection",
+				"description": "Projects the polygons in the input files and returns the results as a ZIP file in the same response.\n\nSuccess returns status 201. A polygon that cannot be projected does not fail the request: the other polygons are still projected. Select the `doEnableErrorLogging` option and read `ErrorLog.txt` in the ZIP file to find polygons with problems.\n\nBy default, a request can hold up to 300 polygons. The gateway stops waiting after 125 seconds without a response. Split larger inputs into several requests.",
+				"parameters": [
+					{
+						"name": "trialRun",
+						"in": "query",
+						"description": "Set to `true` to check the parameters and input files without running the growth model. The yield table in the ZIP file is then empty.",
+						"schema": {
+							"type": "boolean",
+							"default": false
+						}
+					}
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"multipart/form-data": {
+							"schema": {
+								"$ref": "#/components/schemas/HcsvProjectionRequest"
+							},
+							"encoding": {
+								"Projection Parameters": {
+									"contentType": "application/json"
+								},
+								"HCSV-Polygon": {
+									"contentType": "text/csv"
+								},
+								"HCSV-Layers": {
+									"contentType": "text/csv"
+								}
+							}
+						}
+					}
+				},
+				"responses": {
+					"201": {
+						"description": "The projection ran. The body is a ZIP file that holds the yield table, the parameters used, and any logs and projection files you selected.",
+						"headers": {
+							"Content-Disposition": {
+								"description": "The suggested file name, for example `attachment;filename=\"vdyp-output-2026-01-31-18:30:00.zip\"`. The time is in UTC.",
+								"schema": {
+									"type": "string"
+								}
+							}
+						},
+						"content": {
+							"application/octet-stream": {
+								"schema": {
+									"type": "string",
+									"format": "binary"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "The request is not valid. When a parameter is not valid or the polygon file is too large, the body lists every problem found. When an input file is missing, the body is a text message instead.",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ValidationMessageList"
+								},
+								"example": {
+									"@type": "http://vdyp.nrs.gov.bc.ca/v8/validationMessageListResource",
+									"messages": [
+										{
+											"@type": "http://vdyp.nrs.gov.bc.ca/v8/validationMessageResource",
+											"kind": "MISSING_START_CRITERIA",
+											"message": "At least one of \"ageStart\" or \"yearStart\" must be given",
+											"messageTemplate": "At least one of \"ageStart\" or \"yearStart\" must be given",
+											"messageArguments": []
+										}
+									]
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "The API key is missing or not valid."
+					},
+					"500": {
+						"description": "The service could not complete the projection. The body is a message. A request without the `Projection Parameters` field also returns this status."
+					},
+					"504": {
+						"description": "The projection took longer than the gateway allows. Send fewer polygons in each request."
+					}
+				}
+			}
+		}
+	},
+	"components": {
+		"securitySchemes": {
+			"apiKey": {
+				"type": "apiKey",
+				"in": "header",
+				"name": "X-API-KEY",
+				"description": "The API key issued to you through the BC Government API Directory."
+			}
+		},
+		"schemas": {
+			"HcsvProjectionRequest": {
+				"type": "object",
+				"required": [
+					"Projection Parameters",
+					"HCSV-Polygon",
+					"HCSV-Layers"
+				],
+				"properties": {
+					"Projection Parameters": {
+						"$ref": "#/components/schemas/Parameters"
+					},
+					"HCSV-Polygon": {
+						"type": "string",
+						"format": "binary",
+						"description": "The polygon file: a CSV file with a header row, 43 columns and one row for each polygon."
+					},
+					"HCSV-Layers": {
+						"type": "string",
+						"format": "binary",
+						"description": "The layer file: a CSV file with a header row, at least 38 columns and one row for each layer."
+					}
+				}
+			},
+			"Parameters": {
+				"type": "object",
+				"description": "Controls how the projection runs and what the yield table includes. Give a start and an end for the yield table: `ageStart` or `yearStart`, and `ageEnd` or `yearEnd`. You can leave these out only when you use `forceYear`, `doForceReferenceYearInclusionInYieldTables` or `doForceCurrentYearInclusionInYieldTables`.",
+				"properties": {
+					"outputFormat": {
+						"type": "string",
+						"description": "The yield table format. `CSVYieldTable` returns `YieldTable.csv`, `YieldTable` returns formatted text in `YieldTable.txt`, and `TextReport` returns a report in `YieldReport.txt`.",
+						"enum": [
+							"CSVYieldTable",
+							"YieldTable",
+							"TextReport"
+						],
+						"default": "CSVYieldTable"
+					},
+					"ageStart": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 600,
+						"description": "The first total age in the yield table, in years."
+					},
+					"ageEnd": {
+						"type": "integer",
+						"minimum": 1,
+						"maximum": 2000,
+						"description": "The last total age in the yield table, in years."
+					},
+					"yearStart": {
+						"type": "integer",
+						"minimum": 1400,
+						"maximum": 3250,
+						"description": "The first calendar year in the yield table."
+					},
+					"yearEnd": {
+						"type": "integer",
+						"minimum": 1400,
+						"maximum": 3250,
+						"description": "The last calendar year in the yield table."
+					},
+					"ageIncrement": {
+						"type": "integer",
+						"minimum": 1,
+						"maximum": 350,
+						"default": 1,
+						"description": "The number of years between rows of the yield table."
+					},
+					"forceYear": {
+						"type": "integer",
+						"description": "A calendar year that the yield table must include."
+					},
+					"combineAgeYearRange": {
+						"type": "string",
+						"enum": [
+							"intersect"
+						],
+						"default": "intersect",
+						"description": "How an age range and a year range combine when you give both. Only `intersect` is supported."
+					},
+					"selectedExecutionOptions": {
+						"type": "array",
+						"description": "Options to turn on, in addition to the defaults. These options are on by default: `forwardGrowEnabled`, `doIncludeProjectionFiles`, `doIncludeFileHeader`, `doIncludeProjectionModeInYieldTable`, `doIncludeAgeRowsInYieldTable`, `doIncludeYearRowsInYieldTable`, `doSummarizeProjectionByLayer`, `doIncludeProjectedMOFVolumes` and `doIncludeColumnHeadersInYieldTable`.",
+						"items": {
+							"$ref": "#/components/schemas/ExecutionOption"
+						}
+					},
+					"excludedExecutionOptions": {
+						"type": "array",
+						"description": "Options to turn off, including options that are on by default. Ignored when `selectedExecutionOptions` is empty or missing.",
+						"items": {
+							"$ref": "#/components/schemas/ExecutionOption"
+						}
+					},
+					"utils": {
+						"type": "array",
+						"description": "The minimum diameter at breast height (DBH) reported for each species group. The default is `12.5+` for every group. Ignored when `doIncludeProjectedCFSBiomass` is on, which uses fixed limits.",
+						"items": {
+							"$ref": "#/components/schemas/UtilizationParameter"
+						}
+					},
+					"progressFrequency": {
+						"type": "string",
+						"default": "1000",
+						"description": "How often the progress log records progress: `never`, `polygon`, `mapsheet`, or a number of polygons."
+					},
+					"reportTitle": {
+						"type": "string",
+						"description": "The title shown in the text formats."
+					}
+				},
+				"example": {
+					"outputFormat": "CSVYieldTable",
+					"ageStart": 0,
+					"ageEnd": 250,
+					"ageIncrement": 25,
+					"selectedExecutionOptions": [
+						"forwardGrowEnabled",
+						"doEnableProgressLogging",
+						"doEnableErrorLogging"
+					],
+					"excludedExecutionOptions": [
+						"doIncludeProjectionFiles"
+					],
+					"utils": [
+						{
+							"speciesName": "PL",
+							"utilizationClass": "7.5+"
+						}
+					]
+				}
+			},
+			"ExecutionOption": {
+				"type": "string",
+				"description": "The options that callers use most often. The guide describes each one.",
+				"enum": [
+					"forwardGrowEnabled",
+					"backGrowEnabled",
+					"doIncludeProjectionFiles",
+					"doForceReferenceYearInclusionInYieldTables",
+					"doForceCurrentYearInclusionInYieldTables",
+					"doIncludeFileHeader",
+					"doIncludeProjectionModeInYieldTable",
+					"doIncludeAgeRowsInYieldTable",
+					"doIncludeYearRowsInYieldTable",
+					"doIncludePolygonRecordIdInYieldTable",
+					"doSummarizeProjectionByPolygon",
+					"doSummarizeProjectionByLayer",
+					"doIncludeSpeciesProjection",
+					"doIncludeProjectedMOFVolumes",
+					"doIncludeProjectedCFSBiomass",
+					"doIncludeColumnHeadersInYieldTable",
+					"doAllowBasalAreaAndTreesPerHectareValueSubstitution",
+					"doIncludeSecondarySpeciesDominantHeightInYieldTable",
+					"doEnableProgressLogging",
+					"doEnableErrorLogging",
+					"reportIncludeWholeStemVolume",
+					"reportIncludeCloseUtilizationVolume",
+					"reportIncludeNetDecayVolume",
+					"reportIncludeNDWasteVolume",
+					"reportIncludeNDWasteBrkgVolume",
+					"reportIncludeVolumeMAI",
+					"reportIncludeCulminationValues"
+				]
+			},
+			"UtilizationParameter": {
+				"type": "object",
+				"required": [
+					"speciesName",
+					"utilizationClass"
+				],
+				"properties": {
+					"speciesName": {
+						"type": "string",
+						"description": "The species group.",
+						"enum": [
+							"AC",
+							"AT",
+							"B",
+							"C",
+							"D",
+							"E",
+							"F",
+							"H",
+							"L",
+							"MB",
+							"PA",
+							"PL",
+							"PW",
+							"PY",
+							"S",
+							"Y"
+						]
+					},
+					"utilizationClass": {
+						"type": "string",
+						"description": "The minimum DBH, in centimetres.",
+						"enum": [
+							"4.0+",
+							"7.5+",
+							"12.5+",
+							"17.5+",
+							"22.5+"
+						]
+					}
+				}
+			},
+			"ValidationMessageList": {
+				"type": "object",
+				"properties": {
+					"@type": {
+						"type": "string"
+					},
+					"messages": {
+						"type": "array",
+						"items": {
+							"$ref": "#/components/schemas/ValidationMessage"
+						}
+					}
+				}
+			},
+			"ValidationMessage": {
+				"type": "object",
+				"properties": {
+					"@type": {
+						"type": "string"
+					},
+					"kind": {
+						"type": "string",
+						"description": "The kind of problem, for example `INTEGER_VALUE_TOO_HIGH`."
+					},
+					"message": {
+						"type": "string",
+						"description": "The problem, in words."
+					},
+					"messageTemplate": {
+						"type": "string",
+						"description": "The message before its arguments are filled in."
+					},
+					"messageArguments": {
+						"type": "array",
+						"description": "The values that fill in the template.",
+						"items": {}
+					}
+				}
+			}
+		}
+	}
+}

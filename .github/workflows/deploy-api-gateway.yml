@@ -10,14 +10,34 @@ on:
           - dev
           - test
           - prod
+      DRY_RUN:
+        description: Compare with the live gateway only. Clear to publish.
+        type: boolean
+        default: true
+      PUBLISH_PRODUCT:
+        description: Also apply product.yaml (ignored for a dry run).
+        type: boolean
+        default: false
   workflow_call:
     inputs:
       TARGET_ENVIRONMENT:
         type: string
         required: true
+      DRY_RUN:
+        type: boolean
+        default: true
+      PUBLISH_PRODUCT:
+        type: boolean
+        default: false
 
 permissions:
   contents: read
+
+# The default shell does not set pipefail, which would hide gwa failures behind tee.
+defaults:
+  run:
+    shell: bash
+
 jobs:
   publish:
     runs-on: ubuntu-latest
@@ -28,11 +48,15 @@ jobs:
 
       - name: Get GWA Command Line
         run: |
+          # Update the checksum, from checksums.txt in the release, whenever the version changes.
           GWA_CLI_VERSION=v3.1.1
-          curl --proto "=https" -L -O https://github.com/bcgov/gwa-cli/releases/download/${GWA_CLI_VERSION}/gwa_Linux_x86_64.tgz
+          GWA_CLI_SHA256=93fc6ae529536b0b3ca7dd23f63b5d0a561ef1156c3134be35f87ef42f2dd697
+          curl --fail --proto "=https" -L -O https://github.com/bcgov/gwa-cli/releases/download/${GWA_CLI_VERSION}/gwa_Linux_x86_64.tgz
+          echo "${GWA_CLI_SHA256}  gwa_Linux_x86_64.tgz" | sha256sum --check
           tar -xf gwa_Linux_x86_64.tgz
-      
-      - name: Get environment url component
+          pwd >> "$GITHUB_PATH"
+
+      - name: Get environment url component and title
         id: get-url-environment-component
         env:
           TARGET_ENVIRONMENT: ${{inputs.TARGET_ENVIRONMENT}}
@@ -41,8 +65,10 @@ jobs:
           if [[ $TARGET_ENVIRONMENT == "prod" ]]
           then
             echo "ENV_URL_COMPONENT=" >> $GITHUB_OUTPUT
+            echo "API_TITLE=Variable Density Yield Projection API" >> $GITHUB_OUTPUT
           else
             echo "ENV_URL_COMPONENT=.$TARGET_ENVIRONMENT" >> $GITHUB_OUTPUT
+            echo "API_TITLE=Variable Density Yield Projection (VDYP) - ${TARGET_ENVIRONMENT^^}" >> $GITHUB_OUTPUT
           fi
 
       - name: Replace tokens in gateway yaml
@@ -53,20 +79,71 @@ jobs:
           GATEWAY_ID: ${{vars.GATEWAY_ID}}
           TARGET_ENV: ${{inputs.TARGET_ENVIRONMENT}}
           ENV_URL_COMPONENT: ${{ steps.get-url-environment-component.outputs.ENV_URL_COMPONENT }}
+          API_TITLE: ${{ steps.get-url-environment-component.outputs.API_TITLE }}
 
-      - name: Apply Gateway Configuration
+      - name: Log in to the gateway
         env:
           GWA_CLIENT_ID: ${{ secrets.GWA_CLIENT_ID }}
           GWA_CLIENT_SECRET: ${{ secrets.GWA_CLIENT_SECRET }}
+          GATEWAY_ID: ${{ vars.GATEWAY_ID }}
         run: |
-          export PATH=`pwd`:$PATH
-
-          cd charts/api-gateway
-
           gwa login \
-          --client-id=$GWA_CLIENT_ID \
-          --client-secret=$GWA_CLIENT_SECRET
-          gwa config set gateway ${{ vars.GATEWAY_ID }}
+          --client-id="$GWA_CLIENT_ID" \
+          --client-secret="$GWA_CLIENT_SECRET"
+          gwa config set gateway "$GATEWAY_ID"
 
-          gwa pg gw.yaml -D
-          gwa apply -i product.yaml
+      # gwa can print an upgrade notice before the JSON, so keep only the JSON array line.
+      - name: Record live products
+        id: products-before
+        run: |
+          gwa get products --json | grep '^\[' | jq -S . | tee "$RUNNER_TEMP/products-before.json"
+          echo "--- Rendered product.yaml"
+          cat charts/api-gateway/product.yaml
+
+      # The gateway service compares gw.yaml with the live Kong configuration. Nothing is changed.
+      - name: Compare gateway configuration
+        working-directory: charts/api-gateway
+        run: |
+          gwa pg gw.yaml --dry-run | tee "$RUNNER_TEMP/gateway-diff.txt"
+          {
+            echo "### Gateway configuration changes (${{ inputs.DRY_RUN && 'dry run' || 'before publishing' }})"
+            echo '```'
+            cat "$RUNNER_TEMP/gateway-diff.txt"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Publish gateway configuration
+        if: ${{ !inputs.DRY_RUN }}
+        working-directory: charts/api-gateway
+        run: gwa pg gw.yaml
+
+      # gwa apply exits with 0 even when a resource fails, so check its "n/n Published" summary.
+      - name: Publish product
+        if: ${{ !inputs.DRY_RUN && inputs.PUBLISH_PRODUCT }}
+        working-directory: charts/api-gateway
+        run: |
+          gwa apply -i product.yaml | tee "$RUNNER_TEMP/product-apply.txt"
+          if ! grep -qE '^([0-9]+)/\1 Published' "$RUNNER_TEMP/product-apply.txt"
+          then
+            echo "::error::One or more product resources were not published."
+            exit 1
+          fi
+
+      # Also runs after a failed publish, which may have been partly applied.
+      - name: Check product active status is unchanged
+        if: ${{ !cancelled() && !inputs.DRY_RUN && steps.products-before.outcome == 'success' }}
+        run: |
+          cd "$RUNNER_TEMP"
+          gwa get products --json | grep '^\[' | jq -S . > products-after.json
+          diff -u products-before.json products-after.json || true
+
+          # Product environments that existed before and are now missing or have a different active value.
+          changed=$(jq -n -r --slurpfile before products-before.json --slurpfile after products-after.json '
+            def active: [.[0][] | .name as $product | .environments[]? | {product: $product, environment: .name, active}];
+            ($before | active) - ($after | active) | .[] | "\(.product) / \(.environment): active was \(.active)"')
+          if [[ -n $changed ]]
+          then
+            echo "::error::Product active status changed. Restore it in the API Services Portal."
+            echo "$changed"
+            exit 1
+          fi

@@ -28,7 +28,8 @@ cleanup of unchanged source files after verified upload, described below.
 
 The dev, test and prod chart values enable Quarkus HTTP access logs. Completed
 HTTP requests are recorded, including authentication/authorization rejections
-(401/403) and health probes. Each record contains the remote address,
+(401/403). Requests to the probe paths `/q/health/ready` and `/q/health/live` are
+not recorded, whatever their method or status. Each record contains the remote address,
 authenticated principal (or `-`), timestamp and timezone, method, URL path,
 protocol, response status, response size and the `X-Forwarded-For` in lieu of ip.
 
