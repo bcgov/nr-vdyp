@@ -2,7 +2,6 @@ package ca.bc.gov.nrs.vdyp.io.parse.coe;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.text.MessageFormat;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -10,6 +9,7 @@ import java.util.NoSuchElementException;
 
 import ca.bc.gov.nrs.vdyp.common.ControlKey;
 import ca.bc.gov.nrs.vdyp.common.HoldFirst;
+import ca.bc.gov.nrs.vdyp.common.Utils;
 import ca.bc.gov.nrs.vdyp.io.parse.common.LineParser;
 import ca.bc.gov.nrs.vdyp.io.parse.common.ResourceParseException;
 import ca.bc.gov.nrs.vdyp.io.parse.control.ControlMapSubResourceParser;
@@ -92,7 +92,10 @@ public class BySpeciesDqCoefficientParser implements ControlMapSubResourceParser
 						coe = coeIt.next();
 					} catch (NoSuchElementException ex) {
 						throw new ValueParseException(
-								MessageFormat.format("Line {0}: expected {1} coefficients", lineNumber, NUM_SPECIES), ex
+								Integer.toString(specCoefficients.size()),
+								String.format(
+										"Line %s: expected %d coefficients", Utils.optNa(lineNumber), NUM_SPECIES
+								), ex
 						);
 					}
 				}

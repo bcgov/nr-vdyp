@@ -2,7 +2,6 @@ package ca.bc.gov.nrs.vdyp.io.parse.coe;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.text.MessageFormat;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -67,9 +66,10 @@ public class DqGrowthEmpiricalLimitsParser implements ControlMapSubResourceParse
 
 			if (basalAreaGroupId < 1 || basalAreaGroupId > MAX_BASAL_AREA_GROUP_ID) {
 				throw new ValueParseException(
-						MessageFormat.format(
-								"Line {0}: basal area group id {1} is out of range; expecting a value from 1 to {2}",
-								lineNumber, basalAreaGroupId, MAX_BASAL_AREA_GROUP_ID
+						Integer.toString(basalAreaGroupId),
+						String.format(
+								"Line %s: basal area group id %d is out of range; expecting a value from 1 to %d",
+								Utils.optNa(lineNumber), basalAreaGroupId, MAX_BASAL_AREA_GROUP_ID
 						)
 				);
 			}

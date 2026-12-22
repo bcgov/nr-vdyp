@@ -2,7 +2,6 @@ package ca.bc.gov.nrs.vdyp.ecore.projection.output;
 
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
-import java.text.MessageFormat;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -24,10 +23,7 @@ public class MessageLog implements IMessageLog {
 	@Override
 	public void addMessage(String message, Object... arguments) {
 		if (arguments.length > 0) {
-			for (int i = 0; i < arguments.length; i++) {
-				arguments[i] = arguments[i] == null ? "null" : arguments[i].toString();
-			}
-			message = MessageFormat.format(message, arguments);
+			message = String.format(message, arguments);
 		}
 		messages.add(message);
 		logger.atLevel(loggerLevel).log(loggerLevel + " message: " + message);

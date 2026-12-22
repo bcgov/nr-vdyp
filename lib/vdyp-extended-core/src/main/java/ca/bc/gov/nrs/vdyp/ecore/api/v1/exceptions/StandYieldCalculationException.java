@@ -1,7 +1,5 @@
 package ca.bc.gov.nrs.vdyp.ecore.api.v1.exceptions;
 
-import java.text.MessageFormat;
-
 import ca.bc.gov.nrs.vdyp.ecore.model.v1.StandYieldMessageKind;
 
 /**
@@ -22,7 +20,7 @@ public class StandYieldCalculationException extends AbstractProjectionRequestExc
 	}
 
 	public StandYieldCalculationException(StandYieldMessageKind template, Object... args) {
-		super(MessageFormat.format(template.template, args).toString());
+		super(template.format(args));
 	}
 
 	public StandYieldCalculationException(long featureId, Exception cause) {
@@ -30,7 +28,7 @@ public class StandYieldCalculationException extends AbstractProjectionRequestExc
 	}
 
 	public StandYieldCalculationException(long featureId, StandYieldMessageKind template, Object... args) {
-		super(withContext(buildContextPrefix(featureId), MessageFormat.format(template.template, args)));
+		super(withContext(buildContextPrefix(featureId), template.format(args)));
 	}
 
 	public StandYieldCalculationException(long featureId, String layerId, Exception cause) {
@@ -40,18 +38,13 @@ public class StandYieldCalculationException extends AbstractProjectionRequestExc
 	public StandYieldCalculationException(
 			long featureId, String layerId, String speciesCode, StandYieldMessageKind template, Object... args
 	) {
-		super(
-				withContext(
-						buildContextPrefix(featureId, layerId, speciesCode),
-						MessageFormat.format(template.template, args)
-				)
-		);
+		super(withContext(buildContextPrefix(featureId, layerId, speciesCode), template.format(args)));
 	}
 
 	public StandYieldCalculationException(
 			long featureId, String layerId, StandYieldMessageKind template, Object... args
 	) {
-		super(withContext(buildContextPrefix(featureId, layerId), MessageFormat.format(template.template, args)));
+		super(withContext(buildContextPrefix(featureId, layerId), template.format(args)));
 	}
 
 	private static String buildCauseMessage(Exception cause) {

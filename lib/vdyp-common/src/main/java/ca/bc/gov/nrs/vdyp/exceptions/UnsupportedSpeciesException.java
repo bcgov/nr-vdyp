@@ -1,6 +1,5 @@
 package ca.bc.gov.nrs.vdyp.exceptions;
 
-import java.text.MessageFormat;
 import java.util.Optional;
 
 import ca.bc.gov.nrs.vdyp.application.VdypApplicationIdentifier;
@@ -12,12 +11,12 @@ public class UnsupportedSpeciesException extends StandProcessingException {
 
 	private static final long serialVersionUID = 5267990153323800885L;
 
-	static final String TEMPLATE = "Unexpected species {0}";
+	static final String TEMPLATE = "Unexpected species %s";
 
 	private final String species;
 
 	public UnsupportedSpeciesException(String species, Throwable cause) {
-		super(MessageFormat.format(TEMPLATE, species), cause);
+		super(String.format(TEMPLATE, species), cause);
 		this.species = species;
 	}
 
@@ -31,7 +30,7 @@ public class UnsupportedSpeciesException extends StandProcessingException {
 	}
 
 	public UnsupportedSpeciesException(String species) {
-		super(MessageFormat.format(TEMPLATE, species));
+		super(String.format(TEMPLATE, species));
 		this.species = species;
 	}
 

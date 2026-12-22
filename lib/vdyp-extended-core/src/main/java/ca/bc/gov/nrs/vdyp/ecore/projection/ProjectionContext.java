@@ -151,7 +151,7 @@ public class ProjectionContext {
 
 	public void startRun() {
 
-		getProgressLog().addMessage("{0}: starting projection (type {1})", projectionId, getRequestKind());
+		getProgressLog().addMessage("%s: starting projection (type %s)", projectionId, getRequestKind());
 
 		startTime_ms = System.currentTimeMillis();
 
@@ -162,7 +162,7 @@ public class ProjectionContext {
 			}
 		} catch (YieldTableGenerationException e) {
 			errorLog.addMessage(
-					"Encountered error starting the generation of this projection''s yield table{0}",
+					"Encountered error starting the generation of this projection's yield table%s",
 					e.getMessage() != null ? ": " + e.getMessage() : ""
 			);
 		}
@@ -214,7 +214,7 @@ public class ProjectionContext {
 				}
 			} catch (YieldTableGenerationException e) {
 				errorLog.addMessage(
-						"Encountered error starting the generation of this projection''s yield table{0}",
+						"Encountered error starting the generation of this projection's yield table%s",
 						e.getMessage() != null ? ": " + e.getMessage() : ""
 				);
 			}
@@ -222,7 +222,7 @@ public class ProjectionContext {
 			long endTime_ms = System.currentTimeMillis();
 
 			getProgressLog().addMessage(
-					"{0}: completing projection (type {1}); duration: {2}ms", projectionId, getRequestKind(),
+					"%s: completing projection (type %s); duration: %dms", projectionId, getRequestKind(),
 					endTime_ms - startTime_ms
 			);
 		} finally {

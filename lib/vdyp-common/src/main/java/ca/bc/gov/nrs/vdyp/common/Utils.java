@@ -2,6 +2,7 @@ package ca.bc.gov.nrs.vdyp.common;
 
 import java.io.Closeable;
 import java.io.IOException;
+import java.text.NumberFormat;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
@@ -10,6 +11,7 @@ import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -508,6 +510,17 @@ public class Utils {
 	 */
 	public static <T> String optPretty(Optional<T> value, Function<T, String> stringify) {
 		return (String) optNa(value.map(stringify));
+	}
+
+	/**
+	 * Render a number for a human-readable message, with grouping, at most three decimals and no trailing zeros. Use a
+	 * plain <code>%d</code> or <code>%s</code> for identifiers and years, which must not be grouped.
+	 *
+	 * @param value the number to render
+	 * @return as described
+	 */
+	public static String formatNumber(Number value) {
+		return NumberFormat.getNumberInstance(Locale.ROOT).format(value);
 	}
 
 	/**

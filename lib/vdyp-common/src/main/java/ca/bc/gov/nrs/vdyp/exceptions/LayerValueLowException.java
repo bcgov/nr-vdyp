@@ -1,11 +1,11 @@
 package ca.bc.gov.nrs.vdyp.exceptions;
 
-import java.text.MessageFormat;
 import java.util.Optional;
 import java.util.function.Function;
 
 import javax.annotation.Nullable;
 
+import ca.bc.gov.nrs.vdyp.common.Utils;
 import ca.bc.gov.nrs.vdyp.model.LayerType;
 
 /**
@@ -17,8 +17,8 @@ public abstract class LayerValueLowException extends LayerValidationException {
 
 	private static final long serialVersionUID = -7583524977329450918L;
 
-	static final String TEMPLATE_LOW = "{0} of {1} was lower than expected {2}";
-	static final String TEMPLATE_MISSING = "Required {0} was missing";
+	static final String TEMPLATE_LOW = "%s of %s was lower than expected %s";
+	static final String TEMPLATE_MISSING = "Required %s was missing";
 
 	@Nullable
 	private final Number value;
@@ -29,8 +29,9 @@ public abstract class LayerValueLowException extends LayerValidationException {
 		if (threshold.isEmpty() && !value.isEmpty()) {
 			throw new IllegalArgumentException("If value is present, threshold must be present");
 		}
-		return value.map(v -> MessageFormat.format(TEMPLATE_LOW, name, v, threshold.get()))
-				.orElse(MessageFormat.format(TEMPLATE_MISSING, name));
+		return value
+				.map(v -> String.format(TEMPLATE_LOW, name, Utils.formatNumber(v), Utils.formatNumber(threshold.get())))
+				.orElse(String.format(TEMPLATE_MISSING, name));
 	}
 
 	protected LayerValueLowException(RuntimeProcessingException cause, Class<? extends LayerValueLowException> klazz) {

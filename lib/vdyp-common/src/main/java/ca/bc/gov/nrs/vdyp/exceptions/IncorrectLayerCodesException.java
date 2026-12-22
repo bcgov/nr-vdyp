@@ -1,6 +1,5 @@
 package ca.bc.gov.nrs.vdyp.exceptions;
 
-import java.text.MessageFormat;
 import java.util.Optional;
 
 import ca.bc.gov.nrs.vdyp.application.VdypApplicationIdentifier;
@@ -10,14 +9,14 @@ import ca.bc.gov.nrs.vdyp.application.VdypApplicationIdentifier;
  */
 public class IncorrectLayerCodesException extends StandProcessingException {
 	private static final long serialVersionUID = -8897339909560075564L;
-	static final String TEMPLATE = "Invalid layer code {0}";
+	static final String TEMPLATE = "Invalid layer code %s";
 
 	public IncorrectLayerCodesException(RuntimeProcessingException cause) {
 		super(unwrap(cause, IncorrectLayerCodesException.class).getMessage(), cause);
 	}
 
 	public IncorrectLayerCodesException(String code) {
-		super(MessageFormat.format(TEMPLATE, code));
+		super(String.format(TEMPLATE, code));
 	}
 
 	@Override
