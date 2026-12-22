@@ -53,6 +53,10 @@ public enum InventoryStandard {
 		return is;
 	}
 
+	public InventoryStandardCode getCode() {
+		return code;
+	}
+
 	public static InventoryStandard getDefault() {
 		return VRI;
 	}
