@@ -744,7 +744,7 @@ public class FipStart extends VdypStartApplication<FipPolygon, FipLayer, FipSpec
 			if (!spec.getPolygonIdentifier().equals(polygon.getPolygonIdentifier())) {
 				throw fatalError(
 						"Record in species file contains species for polygon %s when expecting one for %s.",
-						layer.getPolygonIdentifier(), polygon.getPolygonIdentifier()
+						spec.getPolygonIdentifier(), polygon.getPolygonIdentifier()
 				);
 			}
 			if (Objects.isNull(layer)) {
