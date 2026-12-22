@@ -50,8 +50,7 @@ public class ValidationMessage implements Comparable<ValidationMessage>, Seriali
 
 	@Override
 	public String toString() {
-		return "- " + MessageSeverityCode.ERROR + " " + ReturnCode.ERROR_INVALIDSITEINFO + " - "
-				+ MessageFormat.format(message, args);
+		return "- " + MessageSeverityCode.ERROR + " " + ReturnCode.ERROR_INVALIDSITEINFO + " - " + message;
 	}
 
 	@Override

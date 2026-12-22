@@ -1,6 +1,5 @@
 package ca.bc.gov.nrs.vdyp.si32.bec;
 
-import java.text.MessageFormat;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -137,8 +136,8 @@ public class BecZoneMethods {
 	static {
 		if (mofBiomassCoeffs.length != SP0Name.size()) {
 			throw new IllegalStateException(
-					MessageFormat.format(
-							"mofBiomassCoeffs does not contain one row for each of the {0} BEC Zones", BecZone.size()
+					String.format(
+							"mofBiomassCoeffs does not contain one row for each of the %d SP0 Names", SP0Name.size()
 					)
 			);
 		}
@@ -146,9 +145,9 @@ public class BecZoneMethods {
 		for (int i = 0; i < mofBiomassCoeffs.length; i++) {
 			if (mofBiomassCoeffs[i].length != BecZone.size()) {
 				throw new IllegalStateException(
-						MessageFormat.format(
-								"mofBiomassCoeffs {} does not contain one entry for each of the {0} SP0 Zones", i,
-								SP0Name.size()
+						String.format(
+								"mofBiomassCoeffs %d does not contain one entry for each of the %d BEC Zones", i,
+								BecZone.size()
 						)
 				);
 			}

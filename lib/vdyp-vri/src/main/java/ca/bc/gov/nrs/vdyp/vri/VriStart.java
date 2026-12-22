@@ -681,10 +681,10 @@ public class VriStart extends VdypStartApplication<VriPolygon, VriLayer, VriSpec
 		);
 	}
 
-	static final String MINIMUM_DIAMETER_BASE_MESSAGE = "Quadratic mean diameter {0} cm was lower than {1} cm";
-	static final String MINIMUM_DIAMETER_WARN_MESSAGE = MINIMUM_DIAMETER_BASE_MESSAGE
-			+ ", raising tree density to {2} trees/ha";
-	static final String MINIMUM_DIAMETER_FAIL_MESSAGE = MINIMUM_DIAMETER_BASE_MESSAGE + ".";
+	/** SLF4J template */
+	static final String MINIMUM_DIAMETER_WARN_MESSAGE = "Quadratic mean diameter {} cm was lower than {} cm, raising tree density to {} trees/ha";
+	/** MessageFormat template */
+	static final String MINIMUM_DIAMETER_FAIL_MESSAGE = "Quadratic mean diameter {0} cm was lower than {1} cm.";
 
 	private VeteranResult enforceMinimumDiameter(Float baseArea, Float treesPerHectare)
 			throws FatalProcessingException {

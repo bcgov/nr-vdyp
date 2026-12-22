@@ -113,8 +113,8 @@ public class CompVarAdjustments {
 		}
 
 		throw new IllegalArgumentException(
-				MessageFormat.format(
-						"getValue({}, {}) - combination of UtilizationClass and UtilizationClassVariable is invalid",
+				String.format(
+						"getValue(%s, %s) - combination of UtilizationClass and UtilizationClassVariable is invalid",
 						uc, v
 				)
 		);

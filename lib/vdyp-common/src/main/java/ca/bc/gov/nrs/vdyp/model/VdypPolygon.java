@@ -1,7 +1,6 @@
 package ca.bc.gov.nrs.vdyp.model;
 
 import java.io.IOException;
-import java.text.MessageFormat;
 import java.util.Optional;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -114,9 +113,9 @@ public class VdypPolygon extends BaseVdypPolygon<VdypLayer, Float, VdypSpecies, 
 	public void setTargetYear(int year) {
 		if (targetYear.isPresent()) {
 			throw new IllegalStateException(
-					MessageFormat.format(
-							"Polygon {} has already had a target year ({}) assigned", this.getPolygonIdentifier(),
-							this.getTargetYear()
+					String.format(
+							"Polygon %s has already had a target year (%d) assigned", this.getPolygonIdentifier(),
+							this.targetYear.get()
 					)
 			);
 		} else {

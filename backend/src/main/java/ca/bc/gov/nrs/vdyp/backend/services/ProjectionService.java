@@ -9,7 +9,6 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
-import java.text.MessageFormat;
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
@@ -277,7 +276,7 @@ public class ProjectionService {
 			serializedParametersText = objectMapper.writerWithDefaultPrettyPrinter().writeValueAsString(params);
 			logger.info(serializedParametersText);
 		} catch (JsonProcessingException e) {
-			logger.warn(MessageFormat.format("{0}: unable to log parameters JSON", projectionId), e);
+			logger.warn("{}: unable to log parameters JSON", projectionId, e);
 		}
 
 		Response response;

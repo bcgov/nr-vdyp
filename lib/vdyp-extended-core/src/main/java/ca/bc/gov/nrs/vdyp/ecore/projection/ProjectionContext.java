@@ -162,7 +162,7 @@ public class ProjectionContext {
 			}
 		} catch (YieldTableGenerationException e) {
 			errorLog.addMessage(
-					"Encountered error starting the generation of this projection's yield table{}",
+					"Encountered error starting the generation of this projection''s yield table{0}",
 					e.getMessage() != null ? ": " + e.getMessage() : ""
 			);
 		}
@@ -214,7 +214,7 @@ public class ProjectionContext {
 				}
 			} catch (YieldTableGenerationException e) {
 				errorLog.addMessage(
-						"Encountered error starting the generation of this projection's yield table{}",
+						"Encountered error starting the generation of this projection''s yield table{0}",
 						e.getMessage() != null ? ": " + e.getMessage() : ""
 				);
 			}

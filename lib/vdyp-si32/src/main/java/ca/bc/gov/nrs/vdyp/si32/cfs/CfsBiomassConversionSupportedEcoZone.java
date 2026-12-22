@@ -1,11 +1,9 @@
 package ca.bc.gov.nrs.vdyp.si32.cfs;
 
-import java.text.MessageFormat;
-
-import ca.bc.gov.nrs.vdyp.sindex.EnumIterator;
 import ca.bc.gov.nrs.vdyp.si32.bec.BecZone;
 import ca.bc.gov.nrs.vdyp.si32.bec.BecZoneMethods;
 import ca.bc.gov.nrs.vdyp.si32.enumerations.SI32Enum;
+import ca.bc.gov.nrs.vdyp.sindex.EnumIterator;
 
 /**
  * Lists indices to Eco Zone conversion factors for the supported CFS Biomass conversion factors.
@@ -124,9 +122,7 @@ public enum CfsBiomassConversionSupportedEcoZone implements SI32Enum<CfsBiomassC
 	public int getOffset() {
 		if (this.equals(UNKNOWN)) {
 			throw new UnsupportedOperationException(
-					MessageFormat.format(
-							"Cannot call getIndex on {0} as it's not a standard member of the enumeration", this
-					)
+					String.format("Cannot call getIndex on %s as it's not a standard member of the enumeration", this)
 			);
 		}
 

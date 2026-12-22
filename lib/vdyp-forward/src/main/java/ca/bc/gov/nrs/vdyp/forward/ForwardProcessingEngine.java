@@ -1254,11 +1254,12 @@ public class ForwardProcessingEngine extends ProcessingEngine<ForwardProcessingS
 
 		if (mc == null) {
 			throw new ProcessingException(
-					MessageFormat.format(
+					String.format(
 							"primaryQuadMeanDiameterGrowthCoefficients do not exist"
-									+ " for stratum number {0}, call growQuadMeanDiameterForPrimarySpecies("
-									+ "{1}, {2}, {3}, {4}, {5})",
-							quadMeanDiameter.start(), quadMeanDiameter.delta(), pspDqStart, lhStart, pspLhStart
+									+ " for stratum number %d, call growQuadMeanDiameterForPrimarySpecies("
+									+ "%s, %s, %s, %s, %s)",
+							pspStratumNumber, quadMeanDiameter.start(), quadMeanDiameter.delta(), pspDqStart, lhStart,
+							pspLhStart
 					)
 			);
 		}
@@ -2403,8 +2404,8 @@ public class ForwardProcessingEngine extends ProcessingEngine<ForwardProcessingS
 
 		if (speciesNames.length != percentages.length) {
 			throw new IllegalArgumentException(
-					MessageFormat.format(
-							"the length of speciesNames ({}) must match that of percentages ({}) but it doesn't",
+					String.format(
+							"the length of speciesNames (%d) must match that of percentages (%d) but it doesn't",
 							speciesNames.length, percentages.length
 					)
 			);

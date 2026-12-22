@@ -1,9 +1,7 @@
 package ca.bc.gov.nrs.vdyp.si32.cfs;
 
-import java.text.MessageFormat;
-
-import ca.bc.gov.nrs.vdyp.sindex.EnumIterator;
 import ca.bc.gov.nrs.vdyp.si32.enumerations.SI32Enum;
+import ca.bc.gov.nrs.vdyp.sindex.EnumIterator;
 
 /**
  * Lists the indices for species supported by the CFS Biomass conversion process.
@@ -103,9 +101,7 @@ public enum CfsBiomassConversionSupportedSpecies implements SI32Enum<CfsBiomassC
 	public int getOffset() {
 		if (this.equals(UNKNOWN)) {
 			throw new UnsupportedOperationException(
-					MessageFormat.format(
-							"Cannot call getIndex on {0} as it's not a standard member of the enumeration", this
-					)
+					String.format("Cannot call getIndex on %s as it's not a standard member of the enumeration", this)
 			);
 		}
 
@@ -116,8 +112,7 @@ public enum CfsBiomassConversionSupportedSpecies implements SI32Enum<CfsBiomassC
 	public String getText() {
 		if (this.equals(UNKNOWN)) {
 			throw new UnsupportedOperationException(
-					MessageFormat
-							.format("Cannot call getText on {0} as it's not a standard member of the enumeration", this)
+					String.format("Cannot call getText on %s as it's not a standard member of the enumeration", this)
 			);
 		}
 

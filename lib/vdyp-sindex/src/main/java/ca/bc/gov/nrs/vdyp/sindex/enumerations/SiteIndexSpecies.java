@@ -1,6 +1,5 @@
 package ca.bc.gov.nrs.vdyp.sindex.enumerations;
 
-import java.text.MessageFormat;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -215,7 +214,7 @@ public enum SiteIndexSpecies {
 		}
 
 		if (e == null) {
-			throw new IllegalArgumentException(MessageFormat.format("Index {0} doesn't exist in SiteIndexSpecies", n));
+			throw new IllegalArgumentException(String.format("Index %d doesn't exist in SiteIndexSpecies", n));
 		} else {
 			return e;
 		}
