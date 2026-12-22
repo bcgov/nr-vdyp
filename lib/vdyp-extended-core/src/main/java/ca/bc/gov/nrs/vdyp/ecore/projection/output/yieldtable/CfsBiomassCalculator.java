@@ -200,8 +200,8 @@ public class CfsBiomassCalculator {
 		double sum = propStemwood + propBark + propBranches + propFoliage;
 		if (propStemwood < 0 || propBark < 0 || propBranches < 0 || propFoliage < 0) {
 			logger.warn(
-					PolygonMessageKind.CFS_BIO_NOT_ALL_PROP_CALCULATED.getTemplate(), propStemwood, propBark,
-					propBranches, propFoliage
+					"Not all CFS Biomass Proportions could be calculated. Proportions: Stemwood: {}, Bark: {}, Branches: {}, Foliage: {}",
+					propStemwood, propBark, propBranches, propFoliage
 			);
 			polygon.addMessage(
 					builder -> builder.details(
