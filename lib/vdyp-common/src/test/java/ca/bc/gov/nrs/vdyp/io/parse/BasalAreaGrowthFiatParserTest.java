@@ -126,4 +126,17 @@ class BasalAreaGrowthFiatParserTest {
 				)
 		);
 	}
+
+	@Test
+	void testUnrecognizedRegionMessage() {
+
+		var parser = new BasalAreaGrowthFiatParser();
+
+		var is = TestUtils.makeInputStream("  3     1   .02   100   .01   200     0     0     0   100   150   1.0");
+
+		assertThat(
+				assertThrows(ResourceParseLineException.class, () -> parser.parse(is, new HashMap<>())).getMessage(),
+				Matchers.containsString("Line 1: region id 3 is not recognized; the value must be 1 or 2")
+		);
+	}
 }

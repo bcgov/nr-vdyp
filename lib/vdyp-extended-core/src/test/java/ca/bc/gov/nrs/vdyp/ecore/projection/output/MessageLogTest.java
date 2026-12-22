@@ -22,4 +22,18 @@ class MessageLogTest {
 
 		assertThat(content(), is("100% of {} and {0} aren't %s\n"));
 	}
+
+	@Test
+	void testArgumentsAreRendered() throws IOException {
+		unit.addMessage("%s: 100%% complete (type %s)", "TestProjectionId", 13919428);
+
+		assertThat(content(), is("TestProjectionId: 100% complete (type 13919428)\n"));
+	}
+
+	@Test
+	void testNullArgumentIsRendered() throws IOException {
+		unit.addMessage("%s: starting", (Object) null);
+
+		assertThat(content(), is("null: starting\n"));
+	}
 }
