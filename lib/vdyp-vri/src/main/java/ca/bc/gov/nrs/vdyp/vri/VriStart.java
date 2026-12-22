@@ -150,21 +150,21 @@ public class VriStart extends VdypStartApplication<VriPolygon, VriLayer, VriSpec
 		try {
 			sites = new LinkedList<>(siteStream.next());
 		} catch (NoSuchElementException ex) {
-			throw fatalError("Sites file has fewer records than polygon file.", ex);
+			throw causedFatalError("Sites file has fewer records than polygon file.", ex);
 		}
 
 		Collection<VriSpecies> species;
 		try {
 			species = speciesStream.next();
 		} catch (NoSuchElementException ex) {
-			throw fatalError("Species file has fewer records than polygon file.", ex);
+			throw causedFatalError("Species file has fewer records than polygon file.", ex);
 		}
 
 		Map<LayerType, VriLayer.Builder> layersBuilders;
 		try {
 			layersBuilders = layerStream.next();
 		} catch (NoSuchElementException ex) {
-			throw fatalError("Layers file has fewer records than polygon file.", ex);
+			throw causedFatalError("Layers file has fewer records than polygon file.", ex);
 		}
 
 		for (final var spec : species) {
