@@ -72,6 +72,5 @@ public class PolygonObjectTest {
 		assertTrue(polygon1.compareTo(polygon2) == 0);
 
 		assertEquals(Long.valueOf(polygon1.getFeatureId()).toString(), polygon1.toString());
-		assertEquals(Long.valueOf(polygon1.getFeatureId()).toString(), polygon1.toDetailedString());
 	}
 }

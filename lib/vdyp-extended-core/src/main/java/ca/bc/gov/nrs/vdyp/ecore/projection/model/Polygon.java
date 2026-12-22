@@ -2,9 +2,12 @@ package ca.bc.gov.nrs.vdyp.ecore.projection.model;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Consumer;
 
@@ -40,6 +43,9 @@ import ca.bc.gov.nrs.vdyp.sindex.Reference;
 public class Polygon implements Comparable<Polygon> {
 
 	private static Logger logger = LoggerFactory.getLogger(Polygon.class);
+
+	/** The district of a polygon whose district is not known */
+	private static final String UNKNOWN_DISTRICT = "UNK";
 
 	// BUSINESS KEY - all fields required.
 
@@ -181,7 +187,7 @@ public class Polygon implements Comparable<Polygon> {
 	private Polygon() {
 
 		featureId = 0;
-		district = "UNK";
+		district = UNKNOWN_DISTRICT;
 		mapSheet = "TESTMAP";
 		mapQuad = "0";
 		mapSubQuad = "0";
@@ -2040,8 +2046,112 @@ public class Polygon implements Comparable<Polygon> {
 		return Long.toString(featureId);
 	}
 
+	/**
+	 * Produce a multi-line description of this polygon, one attribute per line, followed by the description of each of
+	 * its layers.
+	 * <p>
+	 * equivalent to: vdyp7intdebug.c - V7Ext_LogPolygonDescriptor
+	 * <p>
+	 * Differences from VDYP7: the SP0 reporting levels, the processing state and the return codes and processing
+	 * results of each projection type are omitted since they are not held by this class; the feature id, CFS Eco Zone,
+	 * region, dead stockable percentage, year of death, whether projection is allowed (overall and by projection type)
+	 * and the selected layers are included; absent values are shown as "N/A" or, within the polygon identifier, as
+	 * "UNK" for the district and "Unknown" for the other parts; and each layer is described by
+	 * {@link Layer#toDetailedString()}, in order of layer id.
+	 *
+	 * @return the detailed description of this polygon
+	 */
 	public String toDetailedString() {
-		// TODO: elaborate, in the manner of V7Ext_LogLayerDescriptor
-		return toString();
+		var sb = new StringBuilder();
+
+		sb.append("Polygon ").append(toString());
+
+		appendDetail(
+				sb, "Polygon Identifier",
+				quoted(
+						String.join(
+								" ", district == null ? UNKNOWN_DISTRICT : district, identifierText(mapSheet),
+								identifierText(mapQuad), identifierText(mapSubQuad), identifierNumber(polygonNumber),
+								identifierNumber(getMeasurementYear())
+						)
+				)
+		);
+		appendDetail(sb, "Inventory Standard", quotedWithCode(inventoryStandard, inventoryStandard.getCode()));
+		appendDetail(
+				sb, "Layer Summarization Mode",
+				// the ordinals match the values of V7ExtLayerSummarizationMode
+				quotedWithCode(layerSummarizationMode, layerSummarizationMode.ordinal())
+		);
+		appendDetail(sb, "Forest Inventory Zone", quoted(forestInventoryZone));
+		appendDetail(sb, "BEC Zone", quoted(becZone));
+		appendDetail(sb, "Non-Forest Descriptor", quoted(nonProductiveDescriptor));
+		appendDetail(sb, "Percent Stockable Land", quoted(percentStockable));
+		appendDetail(sb, "Yield Factor", quoted(yieldFactor));
+
+		appendDetail(sb, "Feature ID", quoted(Long.toString(featureId)));
+		appendDetail(sb, "CFS Eco Zone", quotedWithCode(cfsEcoZone, cfsEcoZone.getCode()));
+		appendDetail(sb, "Is Coastal", quoted(yesNo(isCoastal)));
+		appendDetail(sb, "Percent Stockable Dead", quoted(percentStockableDead));
+		appendDetail(sb, "Year of Death", quoted(Objects.toString(yearOfDeath, null)));
+
+		appendDetail(sb, "Allow Projection", quoted(yesNo(doAllowProjection)));
+		for (ProjectionTypeCode t : ProjectionTypeCode.ACTUAL_PROJECTION_TYPES_LIST) {
+			appendDetail(sb, "Allow " + t.name + " Projection", quoted(yesNo(doAllowProjectionOfType(t))));
+		}
+
+		appendDetail(sb, "Primary Layer", quotedLayerId(primaryLayer));
+		appendDetail(sb, "Veteran Layer", quotedLayerId(veteranLayer));
+		appendDetail(sb, "Residual Layer", quotedLayerId(residualLayer));
+		appendDetail(sb, "Regeneration Layer", quotedLayerId(regenerationLayer));
+		appendDetail(sb, "Dead Layer", quotedLayerId(deadLayer));
+		appendDetail(sb, "Rank 1 Layer", quotedLayerId(rank1Layer));
+
+		appendLine(sb, "Layer Info:");
+		layers.values().stream().sorted(Comparator.comparing(Layer::getLayerId)).forEach(layer -> {
+			layer.toDetailedString().lines().forEach(line -> appendLine(sb, "   " + line));
+			appendLine(sb, "");
+		});
+
+		appendLine(sb, "End of Polygon Descriptor.");
+
+		return sb.toString();
+	}
+
+	private static void appendLine(StringBuilder sb, String line) {
+		sb.append(System.lineSeparator()).append(line);
+	}
+
+	private static void appendDetail(StringBuilder sb, String label, String value) {
+		appendLine(sb, String.format(Locale.ROOT, "%32s: %s", label, value));
+	}
+
+	/** Quote a value as VDYP7 does, showing a missing value as "N/A". */
+	private static String quoted(String value) {
+		return "'" + (value == null ? "N/A" : value) + "'";
+	}
+
+	/** Quote a number, to two decimal places, as VDYP7 does, showing a missing value as "N/A". */
+	private static String quoted(Double value) {
+		return quoted(value == null ? null : String.format(Locale.ROOT, "%.2f", value));
+	}
+
+	private static String quotedWithCode(Enum<?> value, Object code) {
+		return quoted(value.name()) + " (" + code + ")";
+	}
+
+	private static String quotedLayerId(Layer layer) {
+		return quoted(layer == null ? "None" : layer.getLayerId());
+	}
+
+	private static String identifierText(String value) {
+		return value == null ? "Unknown" : value;
+	}
+
+	private static String identifierNumber(Number value) {
+		return identifierText(value == null ? null : String.format(Locale.ROOT, "%04d", value));
+	}
+
+	private static String yesNo(boolean value) {
+		return value ? "Yes" : "No";
 	}
 }

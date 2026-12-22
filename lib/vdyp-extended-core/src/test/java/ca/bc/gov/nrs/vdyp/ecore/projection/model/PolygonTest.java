@@ -6,12 +6,14 @@ import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.aMapWithSize;
 import static org.hamcrest.Matchers.allOf;
 import static org.hamcrest.Matchers.closeTo;
+import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasProperty;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.iterableWithSize;
 import static org.hamcrest.Matchers.nullValue;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
@@ -221,6 +223,208 @@ public class PolygonTest {
 			if (type != NonVegetationTypeCode.ExposedSoil) {
 				assertThat(nonVegetationTypes.get(type).nonVegCoverPercent(), is(0));
 			}
+		}
+	}
+
+	@Nested
+	class ToDetailedString {
+
+		private static String line(String label, String value) {
+			return String.format("%32s: %s", label, value);
+		}
+
+		private static List<String> detailedLines(Polygon polygon) {
+			return polygon.toDetailedString().lines().toList();
+		}
+
+		private static Layer addLayer(Polygon polygon, String layerId) {
+			var layer = new Layer.Builder().polygon(polygon).layerId(layerId).build();
+			polygon.getLayers().put(layerId, layer);
+			return layer;
+		}
+
+		@Test
+		void testDefaultPolygonShowsHeaderAndDefaults() {
+			var polygon = new Polygon.Builder().build();
+
+			assertThat(
+					detailedLines(polygon), is(
+							List.of(
+									"Polygon 0", //
+									line("Polygon Identifier", "'UNK TESTMAP 0 0 0000 0000'"), //
+									line("Inventory Standard", "'VRI' (V)"), //
+									line("Layer Summarization Mode", "'Unknown' (0)"), //
+									line("Forest Inventory Zone", "'N/A'"), //
+									line("BEC Zone", "''"), //
+									line("Non-Forest Descriptor", "'N/A'"), //
+									line("Percent Stockable Land", "'N/A'"), //
+									line("Yield Factor", "'1.00'"), //
+									line("Feature ID", "'0'"), //
+									line("CFS Eco Zone", "'Unknown' (-9)"), //
+									line("Is Coastal", "'No'"), //
+									line("Percent Stockable Dead", "'N/A'"), //
+									line("Year of Death", "'N/A'"), //
+									line("Allow Projection", "'Yes'"), //
+									line("Allow Primary Projection", "'Yes'"), //
+									line("Allow Veteran Projection", "'Yes'"), //
+									line("Allow Residual Projection", "'Yes'"), //
+									line("Allow Regeneration Projection", "'Yes'"), //
+									line("Allow Dead Projection", "'Yes'"), //
+									line("Primary Layer", "'None'"), //
+									line("Veteran Layer", "'None'"), //
+									line("Residual Layer", "'None'"), //
+									line("Regeneration Layer", "'None'"), //
+									line("Dead Layer", "'None'"), //
+									line("Rank 1 Layer", "'None'"), //
+									"Layer Info:", //
+									"End of Polygon Descriptor."
+							)
+					)
+			);
+		}
+
+		@Test
+		void testPopulatedPolygonShowsAllAttributes() {
+			var polygon = new Polygon.Builder() //
+					.featureId(13919428L) //
+					.polygonNumber(94833422L) //
+					.district("DCR") //
+					.mapSheet("093C090") //
+					.mapQuad("1") //
+					.mapSubQuad("2") //
+					.inventoryStandard(InventoryStandard.FIP) //
+					.layerSummarizationMode(LayerSummarizationModeCode.TwoLayer) //
+					.referenceYear(2000) //
+					.yearOfDeath(2010) //
+					.isCoastal(true) //
+					.forestInventoryZone("C") //
+					.becZone("CWH") //
+					.cfsEcoZone(CfsEcoZoneCode.MontaneCordillera) //
+					.nonProductiveDescriptor("NSR") //
+					.percentStockable(85.456) //
+					.percentStockableDead(12.344) //
+					.yieldFactor(0.956) //
+					.build();
+
+			var lines = detailedLines(polygon);
+
+			assertThat(lines.get(0), is("Polygon 13919428"));
+			// The year is the measurement year: the later of the reference year and the year of death
+			assertThat(lines, hasItem(line("Polygon Identifier", "'DCR 093C090 1 2 94833422 2010'")));
+			assertThat(lines, hasItem(line("Inventory Standard", "'FIP' (F)")));
+			assertThat(lines, hasItem(line("Layer Summarization Mode", "'TwoLayer' (2)")));
+			assertThat(lines, hasItem(line("Forest Inventory Zone", "'C'")));
+			assertThat(lines, hasItem(line("BEC Zone", "'CWH'")));
+			assertThat(lines, hasItem(line("Non-Forest Descriptor", "'NSR'")));
+			assertThat(lines, hasItem(line("Percent Stockable Land", "'85.46'")));
+			assertThat(lines, hasItem(line("Yield Factor", "'0.96'")));
+			assertThat(lines, hasItem(line("Feature ID", "'13919428'")));
+			assertThat(lines, hasItem(line("CFS Eco Zone", "'MontaneCordillera' (14)")));
+			assertThat(lines, hasItem(line("Is Coastal", "'Yes'")));
+			assertThat(lines, hasItem(line("Percent Stockable Dead", "'12.34'")));
+			assertThat(lines, hasItem(line("Year of Death", "'2010'")));
+		}
+
+		@Test
+		void testLayerInfoUsesLayerDetailedStringIndented() {
+			var polygon = new Polygon.Builder().featureId(1).build();
+			var layer2 = addLayer(polygon, "2");
+			var layer1 = addLayer(polygon, "1");
+
+			var expected = new ArrayList<String>();
+			expected.add("Layer Info:");
+			for (var layer : List.of(layer1, layer2)) {
+				layer.toDetailedString().lines().map(l -> "   " + l).forEach(expected::add);
+				expected.add("");
+			}
+			expected.add("End of Polygon Descriptor.");
+
+			var lines = detailedLines(polygon);
+			assertThat(lines, hasItem("Layer Info:"));
+			assertThat(lines.subList(lines.indexOf("Layer Info:"), lines.size()), is(expected));
+		}
+
+		/** These ids are used since a HashMap iterates over them as "P", "1", which is not layer id order. */
+		@Test
+		void testLayersAreListedInLayerIdOrder() {
+			var polygon = new Polygon.Builder().featureId(1).build();
+			var layerP = addLayer(polygon, "P");
+			var layer1 = addLayer(polygon, "1");
+
+			var lines = detailedLines(polygon);
+			var layerInfo = lines.subList(lines.indexOf("Layer Info:") + 1, lines.size());
+
+			var firstLineOfLayer1 = "   " + layer1.toDetailedString().lines().findFirst().orElseThrow();
+			var firstLineOfLayerP = "   " + layerP.toDetailedString().lines().findFirst().orElseThrow();
+			assertThat(
+					layerInfo.stream().filter(l -> l.equals(firstLineOfLayer1) || l.equals(firstLineOfLayerP)).toList(),
+					is(List.of(firstLineOfLayer1, firstLineOfLayerP))
+			);
+		}
+
+		@Test
+		void testSelectedLayerIdsAreShown() {
+			var polygon = new Polygon.Builder().featureId(1).build();
+			var layer1 = addLayer(polygon, "1");
+			var layer2 = addLayer(polygon, "2");
+			polygon.setPrimaryLayer(layer1);
+			polygon.setVeteranLayer(layer2);
+			polygon.setRank1Layer(layer1);
+
+			var lines = detailedLines(polygon);
+
+			assertThat(lines, hasItem(line("Primary Layer", "'1'")));
+			assertThat(lines, hasItem(line("Veteran Layer", "'2'")));
+			assertThat(lines, hasItem(line("Residual Layer", "'None'")));
+			assertThat(lines, hasItem(line("Regeneration Layer", "'None'")));
+			assertThat(lines, hasItem(line("Dead Layer", "'None'")));
+			assertThat(lines, hasItem(line("Rank 1 Layer", "'1'")));
+		}
+
+		@Test
+		void testPolygonNumberAndYearAreZeroPadded() {
+			var polygon = new Polygon.Builder().polygonNumber(7L).referenceYear(987).build();
+
+			assertThat(detailedLines(polygon), hasItem(line("Polygon Identifier", "'UNK TESTMAP 0 0 0007 0987'")));
+		}
+
+		@Test
+		void testNullPolygonNumberAndReferenceYearShowUnknown() {
+			var polygon = new Polygon.Builder().polygonNumber(null).referenceYear(null).build();
+
+			assertThat(
+					detailedLines(polygon), hasItem(line("Polygon Identifier", "'UNK TESTMAP 0 0 Unknown Unknown'"))
+			);
+		}
+
+		/** The district is never available in HCSV input. */
+		@Test
+		void testNullDistrictShowsUnk() {
+			var polygon = new Polygon.Builder().district(null).build();
+
+			assertThat(detailedLines(polygon), hasItem(line("Polygon Identifier", "'UNK TESTMAP 0 0 0000 0000'")));
+		}
+
+		@Test
+		void testDisabledProjectionTypeShowsNo() {
+			var polygon = new Polygon.Builder().build();
+			polygon.disableProjectionsOfType(ProjectionTypeCode.PRIMARY);
+
+			var lines = detailedLines(polygon);
+
+			assertThat(lines, hasItem(line("Allow Projection", "'Yes'")));
+			assertThat(lines, hasItem(line("Allow Primary Projection", "'No'")));
+			assertThat(lines, hasItem(line("Allow Veteran Projection", "'Yes'")));
+			assertThat(lines, hasItem(line("Allow Residual Projection", "'Yes'")));
+			assertThat(lines, hasItem(line("Allow Regeneration Projection", "'Yes'")));
+			assertThat(lines, hasItem(line("Allow Dead Projection", "'Yes'")));
+		}
+
+		@Test
+		void testDisallowedProjectionShowsNo() {
+			var polygon = new Polygon.Builder().doAllowProjection(false).build();
+
+			assertThat(detailedLines(polygon), hasItem(line("Allow Projection", "'No'")));
 		}
 	}
 
