@@ -54,7 +54,7 @@ public class FipControlParser extends StartApplicationControlParser<FipDebugSett
 							.addArgument(minima.get(MINIMUM_HEIGHT)) //
 							.addArgument(minima.get(MINIMUM_BASE_AREA)) //
 							.addArgument(minima.get(MINIMUM_FULLY_STOCKED_AREA)) //
-							.addArgument(minima.get(MINIMUM_VETERAN_HEIGHT));
+							.addArgument(minima.get(MINIMUM_VETERAN_HEIGHT)).log();
 				}
 		);
 	}

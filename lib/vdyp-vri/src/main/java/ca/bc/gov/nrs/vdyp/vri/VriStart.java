@@ -697,7 +697,8 @@ public class VriStart extends VdypStartApplication<VriPolygon, VriLayer, VriSpec
 				);
 			}
 			treesPerHectare = BaseAreaTreeDensityDiameter.treesPerHectare(baseArea, VETERAN_MIN_DQ);
-			log.atWarn().setMessage(MINIMUM_DIAMETER_WARN_MESSAGE).addArgument(treesPerHectare);
+			log.atWarn().setMessage(MINIMUM_DIAMETER_WARN_MESSAGE).addArgument(quadMeanDiameter)
+					.addArgument(VETERAN_MIN_DQ).addArgument(treesPerHectare).log();
 			lowDq = true;
 		}
 		return new VeteranResult(treesPerHectare, lowDq);
@@ -846,7 +847,7 @@ public class VriStart extends VdypStartApplication<VriPolygon, VriLayer, VriSpec
 			break;
 
 		case DONT_PROCESS:
-			log.atDebug().setMessage("Skipping validation for ignored polygon");
+			log.atDebug().setMessage("Skipping validation for ignored polygon").log();
 			// Do Nothing
 			break;
 		}

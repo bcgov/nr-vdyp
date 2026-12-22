@@ -185,7 +185,7 @@ public class ComputationMethods {
 
 			log.atDebug().setMessage("Working with species {}  LH: {}  DQ: {}  BA: {}  TPH: {}")
 					.addArgument(spec.getClass()).addArgument(loreyHeightSpec).addArgument(quadMeanDiameterSpec)
-					.addArgument(baseAreaSpec).addArgument(treesPerHectareSpec);
+					.addArgument(baseAreaSpec).addArgument(treesPerHectareSpec).log();
 
 			if (volumeComputeMode == VolumeComputeMode.BY_UTIL_WITH_WHOLE_STEM_BY_SPEC) {
 				log.atDebug().log("Estimating tree volume");
@@ -1016,7 +1016,7 @@ public class ComputationMethods {
 		}
 
 		log.atWarn().setMessage("Could not find exact solution for quadratic mean diameter.  Using inexact estimate.")
-				.setCause(ex);
+				.setCause(ex).log();
 
 	}
 
@@ -1054,7 +1054,7 @@ public class ComputationMethods {
 
 			if (currentF * lastF <= 0) {
 				var newInterval = new Interval(Math.min(currentX, lastX), Math.max(currentX, lastX));
-				log.atInfo().setMessage("Looking for root in range {}").addArgument(interval);
+				log.atDebug().setMessage("Looking for root in range {}").addArgument(newInterval).log();
 				return newInterval;
 			}
 

@@ -249,7 +249,7 @@ public class FipStart extends VdypStartApplication<FipPolygon, FipLayer, FipSpec
 
 		log.atInfo().addArgument(fipLayerPrimary.getStockingClass()).addArgument(factor).setMessage(
 				"Foregoing Primary Layer has stocking class {} Yield values will be multiplied by {}  before being written to output file."
-		);
+		).log();
 	}
 
 	VdypPolygon createVdypPolygon(FipPolygon fipPolygon, Map<LayerType, VdypLayer> processedLayers)

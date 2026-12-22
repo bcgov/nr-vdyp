@@ -73,7 +73,7 @@ public abstract class ProcessingControlParser extends BaseControlParser<Processi
 						.addArgument(minima.get(MINIMUM_HEIGHT)) //
 						.addArgument(minima.get(MINIMUM_BASE_AREA)) //
 						.addArgument(minima.get(MINIMUM_PREDICTED_BASE_AREA)) //
-						.addArgument(minima.get(MINIMUM_VETERAN_HEIGHT))
+						.addArgument(minima.get(MINIMUM_VETERAN_HEIGHT)).log()
 		);
 	}
 

@@ -206,7 +206,7 @@ public interface DebugSettings {
 	 */
 	public static <T> T logDefaultForUnknown(Logger logger, String name, int value, T defaultValue) {
 		logger.atWarn().setMessage("Unknown {} of {}, using default of {}").addArgument(name).addArgument(value)
-				.addArgument(defaultValue);
+				.addArgument(defaultValue).log();
 		return defaultValue;
 	}
 }

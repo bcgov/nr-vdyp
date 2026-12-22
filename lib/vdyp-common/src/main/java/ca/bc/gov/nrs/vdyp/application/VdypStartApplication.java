@@ -748,9 +748,6 @@ public abstract class VdypStartApplication<P extends BaseVdypPolygon<L, Optional
 					polygonsWritten++;
 				}
 
-				log.atInfo().setMessage("Read {} polygons and wrote {}").addArgument(polygonsRead)
-						.addArgument(polygonsWritten);
-
 			} catch (StandProcessingException ex) {
 
 				if (!combinedStream.hasNext()) {
@@ -759,10 +756,13 @@ public abstract class VdypStartApplication<P extends BaseVdypPolygon<L, Optional
 
 				// Otherwise log a warning and move on to the next one.
 
-				log.atWarn().setMessage("Polygon {} bypassed").addArgument(polygon.getPolygonIdentifier()).setCause(ex);
+				log.atWarn().setMessage("Polygon {} bypassed").addArgument(polygon.getPolygonIdentifier()).setCause(ex)
+						.log();
 			}
 
 		}
+
+		log.atInfo().setMessage("Wrote {} polygons").addArgument(polygonsWritten).log();
 	}
 
 	/**
