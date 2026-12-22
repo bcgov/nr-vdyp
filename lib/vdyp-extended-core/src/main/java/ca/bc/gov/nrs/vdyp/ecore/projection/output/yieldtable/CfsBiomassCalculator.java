@@ -212,7 +212,7 @@ public class CfsBiomassCalculator {
 			);
 
 		} else if (Math.abs(1.0 - sum) > 1.0E-5) {
-			logger.error(PolygonMessageKind.CFS_BIO_PROP_DO_NOT_SUM_TO_ONE.getTemplate(), sum);
+			logger.error("CFS Biomass Proportions sum to {} not 1.0.", sum);
 			polygon.addMessage(
 					builder -> builder.details(
 							ReturnCode.SUCCESS, MessageSeverityCode.WARNING,

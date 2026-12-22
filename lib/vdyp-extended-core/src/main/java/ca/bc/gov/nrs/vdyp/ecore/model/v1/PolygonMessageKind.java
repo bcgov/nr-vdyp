@@ -41,7 +41,7 @@ public enum PolygonMessageKind {
 					+ " Polygon not projected and no yield tables will be produced."
 	), //
 	LAYER_PERCENTAGES_TOO_INACCURATE(
-			"total percent is different from 100% by more than 1%; can't project (percent = {0})"
+			"total percent is different from 100% by more than 1%; can''t project (percent = {0})"
 	), //
 	LAYER_STOCKABILITY_EXCEEDS_POLYGON_STOCKABILITY(
 			"the stockability percentage \"{0}\" of layer exceeds that of the polygon \"{1}\""
@@ -71,7 +71,9 @@ public enum PolygonMessageKind {
 	NO_PROJECTED_DATA("projected data for {0} was not generated at stand age {1} (Calendar year {2,number,#})", 0), //
 	NO_PROJECTED_DATA_NO_YEAR("projected data for {0} was not generated at stand age {1}", 0), //
 	SPECIES_TOO_SHORT("Height \"{0}\" at stand age \"{1}\" is too short to generate yields for species \"{2}\"", 2), //
-	POLYGON_ALREADY_HAS_RANK_ONE_LAYER("Polygon {0}: Rank ''1'' Layer was already encountered (Layer: ''{1}'')"),
+	POLYGON_ALREADY_HAS_RANK_ONE_LAYER(
+			"Polygon {0,number,#}: Rank ''1'' Layer was already encountered (Layer: ''{1}'')"
+	), //
 	PREDICATED_BASAL_AREA_TOO_SMALL("predicted basal area too small to be used. {0} return code: {1}"), //
 	REASSIGNED_HEIGHT("based on estimated site index of {0}, recomputed input height at age {1} to be {2}"), //
 	UNRECOGNIZED_GROWTH_MODEL("attempt to process an unrecognized growth model {0}"), //
@@ -79,7 +81,7 @@ public enum PolygonMessageKind {
 	CFS_BIO_NOT_ALL_PROP_CALCULATED(
 			"Not all CFS Biomass Proportions could be calculated. Proportions: Stemwood: {0}, Bark: {1}, Branches: {2}, Foliage: {3}"
 	), //
-	CFS_BIO_PROP_DO_NOT_SUM_TO_ONE("CFS Biomass Proportions sum to {} not 1.0."), //
+	CFS_BIO_PROP_DO_NOT_SUM_TO_ONE("CFS Biomass Proportions sum to {0} not 1.0."), //
 	CANNOT_PROJECT_BEYOND_MAX("Unable to Project Stand forward beyond \"{0}\" years from stand reference age."), //
 	CANNOT_PROJECT_BACK_BEYOND_MAX("Unable to Project Stand backward beyond \"{0}\" years from stand reference age."), //
 	ERROR_PROJECTING_FORWARD(

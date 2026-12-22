@@ -1653,8 +1653,7 @@ public class EstimationMethods {
 			}
 			break;
 		case LENIENT:
-			log.atWarn().setMessage("Estimated basal area {} is too low.").addArgument(baseArea)
-					.addArgument(MINIMUM_BASAL_AREA).log();
+			log.atWarn().setMessage("Estimated basal area {} is too low.").addArgument(baseArea).log();
 			break;
 		case STRICT:
 			Utils.throwIfPresent(
