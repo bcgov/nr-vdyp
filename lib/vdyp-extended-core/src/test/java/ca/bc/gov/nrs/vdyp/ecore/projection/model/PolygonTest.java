@@ -379,6 +379,14 @@ public class PolygonTest {
 			);
 		}
 
+		/** The district is never available in HCSV input. */
+		@Test
+		void testNullDistrictShowsUnk() {
+			var polygon = new Polygon.Builder().district(null).build();
+
+			assertThat(detailedLines(polygon), hasItem(line("Polygon Identifier", "'UNK TESTMAP 0 0 0000 0000'")));
+		}
+
 		@Test
 		void testDisabledProjectionTypeShowsNo() {
 			var polygon = new Polygon.Builder().build();
