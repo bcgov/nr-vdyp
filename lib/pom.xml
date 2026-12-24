@@ -19,6 +19,9 @@
 
 		<maven.compiler.release>17</maven.compiler.release>
 
+		<!-- Build number written to each module's metadata; CI can set it with -Dvdyp.build.number=... -->
+		<vdyp.build.number>0</vdyp.build.number>
+
 		<project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
 
 		<skipTests>false</skipTests>
@@ -43,6 +46,38 @@
 	<build>
 
 		<plugins>
+
+			<!--
+				Write each module's compile time metadata to META-INF/vdyp/<artifactId>/component.properties from
+				the single template in lib/metadata. The module version is the module's own POM version, so a module
+				is given its own version by setting <version> in its POM. Read by VdypComponent and logged by
+				ApplicationMetadata (port of VDYP7 Console_LogMetadata).
+			-->
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-resources-plugin</artifactId>
+				<executions>
+					<execution>
+						<id>vdyp-component-metadata</id>
+						<phase>process-resources</phase>
+						<goals>
+							<goal>copy-resources</goal>
+						</goals>
+						<configuration>
+							<outputDirectory>${project.build.outputDirectory}/META-INF/vdyp/${project.artifactId}</outputDirectory>
+							<resources>
+								<resource>
+									<directory>${project.basedir}/../metadata</directory>
+									<filtering>true</filtering>
+									<includes>
+										<include>component.properties</include>
+									</includes>
+								</resource>
+							</resources>
+						</configuration>
+					</execution>
+				</executions>
+			</plugin>
 
 			<plugin>
 				<groupId>net.revelc.code.formatter</groupId>

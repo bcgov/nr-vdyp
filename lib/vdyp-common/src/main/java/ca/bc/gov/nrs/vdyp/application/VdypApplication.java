@@ -35,7 +35,8 @@ import ca.bc.gov.nrs.vdyp.model.NonFipDebugSettings;
  * Base class of all VDYP applications.
  *
  * <p>
- * Expects <tt>application.properties</tt> to be on the class path.
+ * Reports the version of its own module, read from META-INF/vdyp/&lt;module&gt;/component.properties (see
+ * {@link VdypComponent#moduleResourceName(String)}).
  *
  * @author Michael Junkin, Vivid Solutions
  * @author Kevin Smith, Vivid Solutions
@@ -49,6 +50,21 @@ public abstract class VdypApplication<D extends DebugSettings> extends VdypCompo
 
 	@SuppressWarnings("unused")
 	private static final Logger logger = LoggerFactory.getLogger(VdypApplication.class);
+
+	/**
+	 * An application that reports the version of vdyp-common.
+	 */
+	protected VdypApplication() {
+		super();
+	}
+
+	/**
+	 * @param moduleName the module (artifact) that contains the application, for example vdyp-forward, whose version
+	 *                   the application reports
+	 */
+	protected VdypApplication(String moduleName) {
+		super(moduleResourceName(moduleName));
+	}
 
 	public abstract VdypApplicationIdentifier getId();
 

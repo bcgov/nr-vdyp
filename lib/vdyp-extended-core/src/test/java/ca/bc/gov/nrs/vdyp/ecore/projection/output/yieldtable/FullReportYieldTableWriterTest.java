@@ -18,6 +18,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
+import ca.bc.gov.nrs.vdyp.application.VdypComponent;
 import ca.bc.gov.nrs.vdyp.ecore.api.v1.exceptions.YieldTableGenerationException;
 import ca.bc.gov.nrs.vdyp.ecore.model.v1.MessageSeverityCode;
 import ca.bc.gov.nrs.vdyp.ecore.model.v1.Parameters;
@@ -39,6 +40,18 @@ import ca.bc.gov.nrs.vdyp.ecore.projection.model.enumerations.ProjectionTypeCode
 import ca.bc.gov.nrs.vdyp.ecore.projection.model.enumerations.ReturnCode;
 
 class FullReportYieldTableWriterTest {
+	@Test
+	void tablePropertyVersionsComeFromTheModuleBuildMetadata() {
+		// The versions are the POM versions of the modules (major.minor.incremental), not a fixed value.
+		assertThat(
+				FullReportYieldTableWriter.ModuleVersions.EXTENDED_CORE,
+				is(new VdypComponent(VdypComponent.moduleResourceName("vdyp-extended-core")).getVersionNumber())
+		);
+		assertTrue(FullReportYieldTableWriter.ModuleVersions.EXTENDED_CORE.matches("\\d+\\.\\d+\\.\\d+"));
+		assertTrue(FullReportYieldTableWriter.ModuleVersions.SI32.matches("\\d+\\.\\d+\\.\\d+"));
+		assertThat(FullReportYieldTableWriter.ModuleVersions.EXTENDED_CORE, not("8.0.0"));
+	}
+
 	@Test
 	void processingMessagesAreInformationNotesAlongsidePolygonMessages() throws Exception {
 		var polygon = new Polygon.Builder().featureId(1).inventoryStandard(InventoryStandard.FIP)
