@@ -1,0 +1,37 @@
+# Domains that the devcontainer may connect to, on ports 22 and 443 only.
+# One domain per line. Each entry also allows all of its subdomains, so list the most specific name that works.
+# Rebuild the container after a change. See "Network access" in README.md.
+
+# Source control
+github.com
+githubusercontent.com
+
+# Maven dependencies
+repo.maven.apache.org
+repo1.maven.org
+
+# npm dependencies and the Cypress binary
+registry.npmjs.org
+download.cypress.io
+cdn.cypress.io
+
+# Sign-in and API gateway keys for the backend and batch services
+dev.loginproxy.gov.bc.ca
+aps-jwks-upstream-jwt-api-gov-bc-ca.test.api.gov.bc.ca
+
+# VS Code server and extensions
+update.code.visualstudio.com
+vscode.download.prss.microsoft.com
+marketplace.visualstudio.com
+gallery.vsassets.io
+gallerycdn.vsassets.io
+vscode-unpkg.net
+
+# Claude Code
+anthropic.com
+claude.ai
+claude.com
+
+# VSCodium extensions (Open VSX)
+open-vsx.org
+openvsx.eclipsecontent.org

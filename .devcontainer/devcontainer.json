@@ -1,0 +1,42 @@
+// See README.md in this directory for prerequisites and usage.
+{
+	"name": "nr-vdyp",
+	// The root file comes first, so relative paths in both files resolve from the repository root.
+	"dockerComposeFile": ["../docker-compose.yml", "docker-compose.yml"],
+	"service": "workspace",
+	"runServices": ["vdyp-liquibase", "batch-liquibase", "s3", "minio-init", "coms", "nats", "nats-init"],
+	"workspaceFolder": "/workspaces/nr-vdyp",
+	"remoteUser": "vscode",
+	"shutdownAction": "stopCompose",
+	"features": {
+		// Testcontainers and Quarkus Dev Services need a Docker engine.
+		"ghcr.io/devcontainers/features/docker-outside-of-docker:1": {}
+	},
+	"postCreateCommand": "npm ci --prefix frontend",
+	"forwardPorts": [5173, 8080, 8081, "db:5432", "coms:3000", "s3:9000", "s3:9001"],
+	"portsAttributes": {
+		"5173": { "label": "Frontend (Vite)", "requireLocalPort": true },
+		"8080": { "label": "Backend", "requireLocalPort": true },
+		"8081": { "label": "Batch service" },
+		"db:5432": { "label": "PostgreSQL" },
+		"coms:3000": { "label": "COMS" },
+		"s3:9000": { "label": "MinIO API" },
+		"s3:9001": { "label": "MinIO console" }
+	},
+	"customizations": {
+		"vscode": {
+			"extensions": [
+				"vscjava.vscode-java-pack",
+				"redhat.vscode-quarkus",
+				"vmware.vscode-spring-boot",
+				"Vue.volar",
+				"dbaeumer.vscode-eslint",
+				"esbenp.prettier-vscode",
+				"EditorConfig.EditorConfig"
+			],
+			"settings": {
+				"java.format.settings.url": "buildtools/src/main/resources/eclipse/formatter.xml"
+			}
+		}
+	}
+}

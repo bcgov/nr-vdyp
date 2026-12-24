@@ -1,0 +1,3 @@
+# These run on Linux, including from a Windows checkout mounted in a container.
+*.sh text eol=lf
+mvnw text eol=lf

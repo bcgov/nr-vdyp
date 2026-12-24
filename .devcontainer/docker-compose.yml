@@ -1,0 +1,48 @@
+# Combined with ../docker-compose.yml by devcontainer.json. Paths are relative to the repository root.
+#
+# The separate project name keeps these containers and volumes apart from the stack that
+# `docker compose up` starts. Published ports and fixed container names are removed so that
+# both can exist at once. VS Code forwards the ports instead.
+name: nr-vdyp-devcontainer
+
+services:
+  workspace:
+    build:
+      context: ./.devcontainer
+    # Runs as root to set up the firewall. VS Code then connects as the vscode user.
+    command: ["/usr/local/sbin/init-firewall.sh", "sleep", "infinity"]
+    cap_add:
+      - NET_ADMIN
+    init: true
+    volumes:
+      - .:/workspaces/nr-vdyp
+      - maven-cache:/home/vscode/.m2
+      # Keeps Linux packages apart from any that the host installed.
+      - frontend-node-modules:/workspaces/nr-vdyp/frontend/node_modules
+    environment:
+      # Testcontainers starts sibling containers, whose ports are published on the Docker host.
+      TESTCONTAINERS_HOST_OVERRIDE: host.docker.internal
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    networks:
+      default:
+        # The services run from source here, so their usual host names must resolve to this container.
+        aliases:
+          - vdyp-backend
+          - vdyp-batch
+
+  db:
+    ports: !reset []
+  s3:
+    container_name: !reset null
+    ports: !reset []
+  coms:
+    ports: !reset []
+  nats:
+    ports: !reset []
+  nats-init:
+    container_name: !reset null
+
+volumes:
+  maven-cache:
+  frontend-node-modules:
