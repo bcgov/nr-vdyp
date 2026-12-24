@@ -2,7 +2,10 @@ package ca.bc.gov.nrs.vdyp.ecore.projection.model;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.closeTo;
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.endsWith;
 import static org.hamcrest.Matchers.is;
+import static org.hamcrest.Matchers.startsWith;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.util.List;
@@ -377,4 +380,96 @@ class SpeciesTest {
 		}
 	}
 
+	/** VDYP-596: Species.toDetailedString(), in the manner of VDYP7 V7Int_LogStandComponent. */
+	@Nested
+	class ToDetailedString {
+
+		Polygon polygon;
+		Layer layer;
+
+		@BeforeEach
+		void setup() {
+			polygon = new Polygon.Builder().build();
+			layer = new Layer.Builder().polygon(polygon).layerId("1").build();
+		}
+
+		Stand addStand(String sp0Code) {
+			var stand = new Stand.Builder().layer(layer).sp0Code(sp0Code).build();
+			var speciesGroup = new Species.Builder().stand(stand).speciesCode(sp0Code).speciesPercent(0).build();
+			stand.addSpeciesGroup(speciesGroup, layer.getSp0sAsSupplied().size());
+			layer.addStand(stand);
+			return stand;
+		}
+
+		Species addSp64(Stand stand, String sp64Code, double percent) {
+			var species = new Species.Builder().stand(stand).speciesCode(sp64Code).speciesPercent(percent).build();
+			stand.addSp64(species);
+			return species;
+		}
+
+		@Test
+		void testFormatsAllValues() {
+			var stand = addStand("PL");
+			var species = new Species.Builder().stand(stand).speciesCode("PL").speciesPercent(60.0).totalAge(80.0)
+					.dominantHeight(21.5).siteCurve(SiteIndexEquation.SI_PLI_THROWER).build();
+
+			assertThat(species.toDetailedString(), startsWith("PL  60.0%, Age 80.0  , Ht 21.5 , SC 45 "));
+		}
+
+		@Test
+		void testSpeciesGroupCodeUsesSp0Width() {
+			var plStand = addStand("PL");
+			addSp64(plStand, "PL", 60.0);
+			var fStand = addStand("F");
+			addSp64(fStand, "FD", 40.0);
+
+			assertThat(plStand.getSpeciesGroup().toDetailedString(), startsWith("PL 60.0%, "));
+			assertThat(fStand.getSpeciesGroup().toDetailedString(), startsWith("F  40.0%, "));
+		}
+
+		@Test
+		void testShowsMissingValues() {
+			var stand = addStand("F");
+			var species = addSp64(stand, "FD", 40.0);
+
+			assertThat(species.toDetailedString(), startsWith("FD  40.0%, Age N/A   , Ht N/A  , SC -4 "));
+		}
+
+		@Test
+		void testIncludesSiteIndexAndBreastHeightValues() {
+			var stand = addStand("PL");
+			var species = new Species.Builder().stand(stand).speciesCode("PL").speciesPercent(60.0).siteIndex(18.75)
+					.ageAtBreastHeight(72.5).yearsToBreastHeight(7.5).build();
+
+			assertThat(species.toDetailedString(), containsString(", SI 18.75, BHA 72.5  , YTBH 7.5 , "));
+		}
+
+		@Test
+		void testIncludesSuppliedValues() {
+			var stand = addStand("PL");
+			var species = new Species.Builder().stand(stand).speciesCode("PL").speciesPercent(60.0).totalAge(80.0)
+					.dominantHeight(21.5).siteIndex(18.75).build();
+
+			// The first values set are the supplied values; later changes leave them unchanged.
+			species.setTotalAge(85.0);
+			species.setDominantHeight(22.0);
+			species.setSiteIndex(19.0);
+
+			var description = species.toDetailedString();
+
+			assertThat(description, startsWith("PL  60.0%, Age 85.0  , Ht 22.0 , "));
+			assertThat(description, endsWith(", Supplied Age 80.0, Ht 21.5, SI 18.75"));
+		}
+
+		@Test
+		void testShowsNotAvailableForMissingFullerValues() {
+			var stand = addStand("F");
+			var species = addSp64(stand, "FD", 40.0);
+
+			assertThat(
+					species.toDetailedString(),
+					endsWith(", SI N/A, BHA N/A   , YTBH N/A , Supplied Age N/A, Ht N/A, SI N/A")
+			);
+		}
+	}
 }

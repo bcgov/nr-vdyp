@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.TreeSet;
 
 import ca.bc.gov.nrs.vdyp.si32.site.SiteTool;
@@ -216,5 +217,29 @@ public class Stand implements Comparable<Stand> {
 	@Override
 	public String toString() {
 		return layer.toString() + ":" + sp0Code;
+	}
+
+	/**
+	 * Produce a one-line description of this species group and its SP64 species, the latter in order of decreasing
+	 * percent.
+	 * <p>
+	 * equivalent to: vdyp7intdebug.c - V7Int_LogStandComponent. The line number and indent that VDYP7 prints are added
+	 * by the caller.
+	 *
+	 * @return the detailed description of this stand
+	 */
+	public String toDetailedString() {
+		if (sp0 == null) {
+			return String.format(Locale.ROOT, "%-2s  Not a part of the stand.", sp0Code);
+		}
+
+		var sb = new StringBuilder(sp0.toDetailedString());
+		sb.append(" --> SP64 Composition:  ");
+
+		for (Species sp64 : getSpeciesByPercent()) {
+			sb.append(sp64.toDetailedString()).append("    ");
+		}
+
+		return sb.toString().stripTrailing();
 	}
 }

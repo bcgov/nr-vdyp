@@ -378,5 +378,49 @@
 				</plugins>
 			</build>
 		</profile>
+		<profile>
+			<!-- Mutation testing with PIT. Run with: mvn -Pmutation -pl <module> test-compile org.pitest:pitest-maven:mutationCoverage -->
+			<id>mutation</id>
+			<build>
+				<plugins>
+					<plugin>
+						<groupId>org.pitest</groupId>
+						<artifactId>pitest-maven</artifactId>
+						<version>1.17.4</version>
+						<dependencies>
+							<dependency>
+								<groupId>org.pitest</groupId>
+								<artifactId>pitest-junit5-plugin</artifactId>
+								<version>1.2.1</version>
+								<!-- Let PIT add the junit-platform-launcher that matches the project's JUnit version -->
+								<exclusions>
+									<exclusion>
+										<groupId>org.junit.platform</groupId>
+										<artifactId>*</artifactId>
+									</exclusion>
+								</exclusions>
+							</dependency>
+						</dependencies>
+						<configuration>
+							<targetClasses>
+								<param>ca.bc.gov.nrs.vdyp.*</param>
+							</targetClasses>
+							<targetTests>
+								<param>ca.bc.gov.nrs.vdyp.*</param>
+							</targetTests>
+							<excludedTestClasses>
+								<param>**.IT*</param>
+							</excludedTestClasses>
+							<outputFormats>
+								<param>HTML</param>
+								<param>XML</param>
+							</outputFormats>
+							<timestampedReports>false</timestampedReports>
+							<threads>4</threads>
+						</configuration>
+					</plugin>
+				</plugins>
+			</build>
+		</profile>
 	</profiles>
 </project>

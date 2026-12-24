@@ -8,7 +8,9 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 
 import org.slf4j.Logger;
@@ -1478,8 +1480,163 @@ public class Layer implements Comparable<Layer> {
 		return polygon.toString() + ":" + this.getLayerId();
 	}
 
+	/**
+	 * Produce a multi-line description of this layer, one attribute per line.
+	 * <p>
+	 * equivalent to: vdyp7intdebug.c - V7Int_LogLayerDescriptor, together with V7Int_LogStandComponent for the species
+	 * composition and V7Int_LogSiteSpeciesOrdering for the site species.
+	 * <p>
+	 * Differences from VDYP7: the "Contains Data" line is omitted since a Layer instance always contains data; only the
+	 * species groups present in the layer are listed in the species composition; projection types are given by name;
+	 * the dead layer details (whether the layer is dead and its year of death) are included; absent values are shown as
+	 * "N/A"; and each species composition line is {@link Stand#toDetailedString()}, which includes the fuller species
+	 * details.
+	 *
+	 * @return the detailed description of this layer
+	 */
 	public String toDetailedString() {
-		// TODO: elaborate, in the manner of V7Ext_LogLayerDescriptor
-		return toString();
+		var sb = new StringBuilder();
+
+		sb.append("Layer ").append(toString());
+
+		appendDetail(sb, "Include in Projection", quoted(yesNo(doIncludeWithProjection)));
+		appendDetail(sb, "Assigned Projection Type", projectionTypeName(assignedProjectionType));
+		appendDetail(sb, "Layer ID", quoted(layerId));
+		appendDetail(sb, "Processed as Layer", quoted(projectionTypeName(vdyp7LayerCode)));
+		appendDetail(sb, "Rank Code", quoted(rankCode));
+		appendDetail(sb, "Non-Forest Descriptor", quoted(nonForestDescriptor));
+		appendDetail(sb, "Suppress Proj. Per HA Yields", yesNo(doSuppressPerHAYields));
+		appendDetail(sb, "Crown Closure", quoted("%.2f%%", crownClosure));
+		appendDetail(sb, "Basal Area", quoted("%.2f", basalArea));
+		appendDetail(sb, "Trees per Hectare", quoted("%.2f", treesPerHectare));
+		appendDetail(
+				sb, "Estimated SI Spcs", quoted(estimatedSiteIndexSpecies == null ? "None" : estimatedSiteIndexSpecies)
+		);
+		appendDetail(sb, "Estimated SI", quoted("%.2f", estimatedSiteIndex));
+		appendDetail(sb, "Measured Util Level", quoted("%.1f", measuredUtilizationLevel));
+		appendDetail(sb, "Is Dead Layer", quoted(yesNo(isDeadLayer)));
+		appendDetail(sb, "Year of Death", quoted(Objects.toString(yearOfDeath, null)));
+		appendDetail(sb, "Age at Death", quoted("%.1f", ageAtDeath));
+
+		// V7Int_LogStandComponent, for each species group in the layer
+		appendDetail(sb, "Species Composition", "");
+		int standNumber = 1;
+		for (Stand stand : getSp0sByName()) {
+			// Layer adds the indent and number; the stand describes itself
+			sb.append(System.lineSeparator())
+					.append(String.format(Locale.ROOT, "%34s%2d. %s", "", standNumber++, stand.toDetailedString()));
+		}
+
+		appendDetail(sb, "SP64 by Name", describeSpeciesPercents(getSp64sByName()));
+		appendDetail(sb, "SP64 by Percent", describeSpeciesPercents(getSp64sByPercent()));
+		appendDetail(
+				sb, "SP0 by Percent",
+				describeSpeciesPercents(getSp0sByPercent().stream().map(Stand::getSpeciesGroup).toList())
+		);
+
+		logDetailedSpeciesDetails(sb);
+
+		return sb.toString();
+	}
+
+	private void logDetailedSpeciesDetails(StringBuilder sb) {
+		// V7Int_LogSiteSpeciesOrdering
+		if (siteSpecies == null) {
+			sb.append(System.lineSeparator()).append("<<NULL Site Species Ordering>>");
+		} else {
+			appendDetail(sb, "Number of Site Species", Integer.toString(siteSpecies.size()));
+
+			if (siteSpecies.isEmpty()) {
+				appendDetail(sb, "Site Species SP0s", "<<No Site Species Defined>>");
+				appendDetail(sb, "Site Species SP64s", "<<No Site Species Defined>>");
+			} else {
+				var logSp0s = new StringBuilder();
+				var logSp64s = new StringBuilder();
+
+				for (int i = 0; i < siteSpecies.size(); i++) {
+					SiteSpecies s = siteSpecies.get(i);
+					String separator = (i + 1) < siteSpecies.size() ? ", " : "";
+
+					Stand stand = s.getStand();
+					List<Species> standSp64s = stand == null ? List.of() : stand.getSpeciesByPercent();
+
+					if (stand != null) {
+						logSp0s.append(
+								String.format(
+										Locale.ROOT, "%-3s (%4.1f%%)%s", stand.getSp0Code(), s.getTotalSpeciesPercent(),
+										separator
+								)
+						);
+					} else {
+						logSp0s.append(String.format(Locale.ROOT, "<<SP0  %d Missing>>", i + 1));
+					}
+
+					// VDYP7 reports the leading SP64 of the site species' SP0
+					if (!standSp64s.isEmpty()) {
+						logSp64s.append(
+								String.format(
+										Locale.ROOT, "%-3s (%4.1f%%)%s", standSp64s.get(0).getSpeciesCode(),
+										s.getTotalSpeciesPercent(), separator
+								)
+						);
+					} else {
+						logSp64s.append(String.format(Locale.ROOT, "<<SP64 %d Missing>>", i + 1));
+					}
+				}
+
+				appendDetail(sb, "Site Species SP0s", logSp0s.toString());
+				appendDetail(sb, "Site Species SP64s", logSp64s.toString());
+			}
+		}
+	}
+
+	private static final String NOT_AVAILABLE = "N/A";
+
+	private static void appendDetail(StringBuilder sb, String label, String value) {
+		sb.append(System.lineSeparator()).append(String.format(Locale.ROOT, "%32s: %s", label, value));
+	}
+
+	/**
+	 * Quote a value as VDYP7 does, showing a missing value as "N/A".
+	 */
+	private static String quoted(String value) {
+		return "'" + (value == null ? NOT_AVAILABLE : value) + "'";
+	}
+
+	/**
+	 * Format a number with the given format (applied to its double value) and quote it as VDYP7 does, showing a missing
+	 * value as "N/A".
+	 */
+	private static String quoted(String format, Number value) {
+		return quoted(value == null ? null : formatNumber(format, value));
+	}
+
+	private static String yesNo(Boolean value) {
+		if (value == null) {
+			return NOT_AVAILABLE;
+		}
+		return value ? "Yes" : "No";
+	}
+
+	private static String projectionTypeName(ProjectionTypeCode projectionType) {
+		return projectionType == null ? "None" : projectionType.name;
+	}
+
+	private static String formatNumber(String format, Number value) {
+		return String.format(Locale.ROOT, format, value.doubleValue());
+	}
+
+	private static String describeSpeciesPercents(List<Species> species) {
+		var sb = new StringBuilder();
+		for (int i = 0; i < species.size(); i++) {
+			Species s = species.get(i);
+			sb.append(
+					String.format(
+							Locale.ROOT, "%-3s (%.1f%%)%s", s.getSpeciesCode(), s.getSpeciesPercent(),
+							(i + 1) < species.size() ? ", " : ""
+					)
+			);
+		}
+		return sb.toString();
 	}
 }
