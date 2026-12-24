@@ -252,7 +252,7 @@ public abstract class VdypApplication<D extends DebugSettings> extends VdypCompo
 			return PROCESSING_ERROR;
 		} catch (Throwable e) {
 			// Error or a RuntimeException, or an exception while closing the app
-			logger.atError().setCause(e).setMessage("Error");
+			logger.atError().setCause(e).setMessage("Error").log();
 			return OTHER_ERROR;
 		}
 		return SUCCESS;

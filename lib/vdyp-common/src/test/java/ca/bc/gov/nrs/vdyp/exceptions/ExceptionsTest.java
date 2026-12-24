@@ -136,4 +136,22 @@ class ExceptionsTest {
 		assertThat(thrown, hasProperty("suppressed", array(sameInstance(wrapper))));
 	}
 
+	@Test
+	void testLowValueRequiresThreshold() {
+		var value = Optional.of(0.5f);
+		Optional<Float> threshold = Optional.empty();
+
+		var ex = assertThrows(
+				IllegalArgumentException.class, () -> new BaseAreaLowException(LayerType.PRIMARY, value, threshold)
+		);
+
+		assertThat(ex, hasProperty("message", equalTo("If value is present, threshold must be present")));
+	}
+
+	@Test
+	void testMissingValueNeedsNoThreshold() {
+		var ex = new BaseAreaLowException(LayerType.PRIMARY, Optional.empty(), Optional.empty());
+
+		assertThat(ex, hasProperty("message", equalTo("Required Basal area was missing")));
+	}
 }

@@ -1,6 +1,5 @@
 package ca.bc.gov.nrs.vdyp.si32.vdyp;
 
-import java.text.MessageFormat;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -59,9 +58,9 @@ public class SpeciesTable {
 		int index = speciesTable.size();
 		if (index != SP64Name.forText(item.codeName()).ordinal()) {
 			throw new IllegalStateException(
-					MessageFormat.format(
-							"enumSP64Name's ordinal value for {0}"
-									+ " does not match the index the species will be placed in SpeciesTable {1}",
+					String.format(
+							"enumSP64Name's ordinal value for %s"
+									+ " does not match the index the species will be placed in SpeciesTable %d",
 							item.codeName(), index
 					)
 			);

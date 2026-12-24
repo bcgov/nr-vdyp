@@ -1,9 +1,13 @@
 package ca.bc.gov.nrs.vdyp.io.parse.value;
 
-import static ca.bc.gov.nrs.vdyp.test.VdypMatchers.*;
 import static ca.bc.gov.nrs.vdyp.test.VdypMatchers.closeTo;
+import static ca.bc.gov.nrs.vdyp.test.VdypMatchers.notPresent;
+import static ca.bc.gov.nrs.vdyp.test.VdypMatchers.present;
 import static org.hamcrest.MatcherAssert.assertThat;
-import static org.hamcrest.Matchers.*;
+import static org.hamcrest.Matchers.aMapWithSize;
+import static org.hamcrest.Matchers.hasEntry;
+import static org.hamcrest.Matchers.hasProperty;
+import static org.hamcrest.Matchers.is;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.util.HashMap;
@@ -327,6 +331,24 @@ class ValueParserTest {
 		@ValueSource(strings = { "", "   ", "bad value", "-true", "-false", "+true", "+false" })
 		void testPermissiveInvalid(String toParse) throws ValueParseException {
 			assertThrows(ValueParseException.class, () -> ValueParser.LOGICAL_PERMISSIVE.parse(toParse));
+		}
+
+		@Test
+		void testLogicalZeroOneInvalidMessage() {
+			var ex = assertThrows(ValueParseException.class, () -> ValueParser.LOGICAL_0_1.parse("2"));
+			assertThat(ex, hasProperty("message", is("Logical value is not 0 or 1")));
+		}
+
+		@Test
+		void testPermissiveBlankMessage() {
+			var ex = assertThrows(ValueParseException.class, () -> ValueParser.LOGICAL_PERMISSIVE.parse("  "));
+			assertThat(ex, hasProperty("message", is("Boolean value is blank")));
+		}
+
+		@Test
+		void testPermissiveUnexpectedValueMessage() {
+			var ex = assertThrows(ValueParseException.class, () -> ValueParser.LOGICAL_PERMISSIVE.parse("bad value"));
+			assertThat(ex, hasProperty("message", is("Unexpected value when expecting a boolean: \"bad value\"")));
 		}
 	}
 

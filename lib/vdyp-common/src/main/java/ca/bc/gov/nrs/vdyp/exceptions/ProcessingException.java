@@ -1,6 +1,5 @@
 package ca.bc.gov.nrs.vdyp.exceptions;
 
-import java.text.MessageFormat;
 import java.util.Optional;
 
 /**
@@ -26,7 +25,7 @@ public class ProcessingException extends Exception {
 	}
 
 	public ProcessingException(String message, int errorNumber) {
-		super(MessageFormat.format("{0} ({1})", message, errorNumber));
+		super(String.format("%s (%d)", message, errorNumber));
 		this.errorNumber = Optional.of(errorNumber);
 	}
 

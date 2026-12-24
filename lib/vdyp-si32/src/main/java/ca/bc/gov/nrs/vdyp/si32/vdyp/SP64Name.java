@@ -1,9 +1,7 @@
 package ca.bc.gov.nrs.vdyp.si32.vdyp;
 
-import java.text.MessageFormat;
-
-import ca.bc.gov.nrs.vdyp.sindex.EnumIterator;
 import ca.bc.gov.nrs.vdyp.si32.enumerations.SI32Enum;
+import ca.bc.gov.nrs.vdyp.sindex.EnumIterator;
 
 /**
  * An enumeration holding each of the valid SP64 Species supported by VDYP. The index value <b>must</b> match the index
@@ -172,9 +170,7 @@ public enum SP64Name implements SI32Enum<SP64Name> {
 	public int getOffset() {
 		if (this.equals(UNKNOWN)) {
 			throw new UnsupportedOperationException(
-					MessageFormat.format(
-							"Cannot call getIndex on {0} as it's not a standard member of the enumeration", this
-					)
+					String.format("Cannot call getIndex on %s as it's not a standard member of the enumeration", this)
 			);
 		}
 

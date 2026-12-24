@@ -1,6 +1,5 @@
 package ca.bc.gov.nrs.vdyp.exceptions;
 
-import java.text.MessageFormat;
 import java.util.Optional;
 
 import ca.bc.gov.nrs.vdyp.application.VdypApplicationIdentifier;
@@ -19,11 +18,11 @@ public class LayerSpeciesDoNotSumTo100PercentException extends LayerValidationEx
 	static final String TEMPLATE = "Species in layer do not summ to 100%";
 
 	LayerSpeciesDoNotSumTo100PercentException(LayerType layer, Throwable cause) {
-		super(layer, MessageFormat.format(TEMPLATE, layer), cause);
+		super(layer, TEMPLATE, cause);
 	}
 
 	public LayerSpeciesDoNotSumTo100PercentException(LayerType layer) {
-		super(layer, MessageFormat.format(TEMPLATE, layer));
+		super(layer, TEMPLATE);
 	}
 
 	public LayerSpeciesDoNotSumTo100PercentException(RuntimeProcessingException cause) {

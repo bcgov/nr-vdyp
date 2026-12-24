@@ -2,11 +2,11 @@ package ca.bc.gov.nrs.vdyp.io.parse.coe.base;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.text.MessageFormat;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import ca.bc.gov.nrs.vdyp.common.Utils;
 import ca.bc.gov.nrs.vdyp.io.parse.common.LineParser;
 import ca.bc.gov.nrs.vdyp.io.parse.common.ResourceParseException;
 import ca.bc.gov.nrs.vdyp.io.parse.control.ControlMapSubResourceParser;
@@ -67,9 +67,10 @@ public abstract class PrimarySpeciesGrowthParser
 
 			if (basalAreaGroupId < 1 || basalAreaGroupId > MAX_BASAL_AREA_GROUP_NUMBER) {
 				throw new ValueParseException(
-						MessageFormat.format(
-								"Line {0}: basal area group id {1} is out of range; expecting a value from 1 to {2}",
-								lineNumber, basalAreaGroupId, MAX_BASAL_AREA_GROUP_NUMBER
+						Integer.toString(basalAreaGroupId),
+						String.format(
+								"Line %s: basal area group id %d is out of range; expecting a value from 1 to %d",
+								Utils.optNa(lineNumber), basalAreaGroupId, MAX_BASAL_AREA_GROUP_NUMBER
 						)
 				);
 			}

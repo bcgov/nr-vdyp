@@ -1,8 +1,14 @@
 package ca.bc.gov.nrs.vdyp.model;
 
 import static org.hamcrest.MatcherAssert.assertThat;
-import static org.hamcrest.Matchers.*;
-import static org.junit.jupiter.api.Assertions.*;
+import static org.hamcrest.Matchers.is;
+import static org.hamcrest.Matchers.isA;
+import static org.hamcrest.Matchers.matchesPattern;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
 import java.util.Optional;
@@ -156,5 +162,30 @@ class Sp64DistributionSetTest {
 			var set6 = new Sp64DistributionSet(4, List.of(sd1, sd5));
 			assertThat(set5.compareTo(set6), is(1));
 		}
+	}
+
+	@Test
+	void testIncreasingPercentageMessageReportsBothPercentages() {
+		var distributions = List.of(new Sp64Distribution(1, cAlias, 20.0f), new Sp64Distribution(2, bAlias, 30.0f));
+
+		var ex = assertThrows(IllegalArgumentException.class, () -> new Sp64DistributionSet(2, distributions));
+
+		assertThat(
+				ex.getMessage(),
+				matchesPattern(
+						".*The percentage of index 2 is 30(\\.0+)? and is greater than 20(\\.0+)?, that of a species distribution with a lower index"
+				)
+		);
+	}
+
+	@Test
+	void testEqualPercentagesAreAccepted() {
+		var first = new Sp64Distribution(1, aAlias, 50.0f);
+		var second = new Sp64Distribution(2, bAlias, 50.0f);
+
+		var set = new Sp64DistributionSet(2, List.of(first, second));
+
+		assertThat(set.getSpeciesDistribution(1), is(Optional.of(first)));
+		assertThat(set.getSpeciesDistribution(2), is(Optional.of(second)));
 	}
 }

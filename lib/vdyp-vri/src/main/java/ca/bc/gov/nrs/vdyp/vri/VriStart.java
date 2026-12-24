@@ -150,21 +150,21 @@ public class VriStart extends VdypStartApplication<VriPolygon, VriLayer, VriSpec
 		try {
 			sites = new LinkedList<>(siteStream.next());
 		} catch (NoSuchElementException ex) {
-			throw fatalError("Sites file has fewer records than polygon file.", ex);
+			throw causedFatalError("Sites file has fewer records than polygon file.", ex);
 		}
 
 		Collection<VriSpecies> species;
 		try {
 			species = speciesStream.next();
 		} catch (NoSuchElementException ex) {
-			throw fatalError("Species file has fewer records than polygon file.", ex);
+			throw causedFatalError("Species file has fewer records than polygon file.", ex);
 		}
 
 		Map<LayerType, VriLayer.Builder> layersBuilders;
 		try {
 			layersBuilders = layerStream.next();
 		} catch (NoSuchElementException ex) {
-			throw fatalError("Layers file has fewer records than polygon file.", ex);
+			throw causedFatalError("Layers file has fewer records than polygon file.", ex);
 		}
 
 		for (final var spec : species) {
@@ -180,13 +180,13 @@ public class VriStart extends VdypStartApplication<VriPolygon, VriLayer, VriSpec
 			// Validate that species belong to the correct polygon
 			if (!specWithSite.getPolygonIdentifier().equals(polygon.getPolygonIdentifier())) {
 				throw fatalError(
-						"Record in species file contains species for polygon {0} when expecting one for {1}.",
+						"Record in species file contains species for polygon %s when expecting one for %s.",
 						specWithSite.getPolygonIdentifier(), polygon.getPolygonIdentifier()
 				);
 			}
 			if (Objects.isNull(layerBuilder)) {
 				throw fatalError(
-						"Species entry references layer {0} of polygon {1} but it is not present.",
+						"Species entry references layer %s of polygon %s but it is not present.",
 						specWithSite.getLayerType(), polygon.getPolygonIdentifier()
 				);
 			}
@@ -196,8 +196,8 @@ public class VriStart extends VdypStartApplication<VriPolygon, VriLayer, VriSpec
 			var specNames = sites.stream().map(site -> site.getSiteGenus()).collect(Collectors.joining(", "));
 			var layerType = sites.iterator().next().getLayerType();
 			throw fatalError(
-					"Site entries reference species {0} of layer {1} of polygon {2} but they are not present.",
-					specNames, layerType, polygon.getPolygonIdentifier()
+					"Site entries reference species %s of layer %s of polygon %s but they are not present.", specNames,
+					layerType, polygon.getPolygonIdentifier()
 			);
 		}
 
@@ -209,7 +209,7 @@ public class VriStart extends VdypStartApplication<VriPolygon, VriLayer, VriSpec
 		for (var layer : layers.values()) {
 			if (!layer.getPolygonIdentifier().equals(polygon.getPolygonIdentifier())) {
 				throw fatalError(
-						"Record in layer file contains layer for polygon {0} when expecting one for {1}.",
+						"Record in layer file contains layer for polygon %s when expecting one for %s.",
 						layer.getPolygonIdentifier(), polygon.getPolygonIdentifier()
 				);
 			}
@@ -466,7 +466,8 @@ public class VriStart extends VdypStartApplication<VriPolygon, VriLayer, VriSpec
 			var computed = resultVeteranLayer.getTreesPerHectareByUtilization().getAll();
 			if (FloatMath.abs(input - computed) / input > 0.0005) {
 				throw fatalError(
-						"Computed tree density sum {0} trees/ha did not match input {1} trees/ha", computed, input
+						"Computed tree density sum %s trees/ha did not match input %s trees/ha",
+						Utils.formatNumber(computed), Utils.formatNumber(input)
 				);
 			}
 
@@ -681,10 +682,10 @@ public class VriStart extends VdypStartApplication<VriPolygon, VriLayer, VriSpec
 		);
 	}
 
-	static final String MINIMUM_DIAMETER_BASE_MESSAGE = "Quadratic mean diameter {0} cm was lower than {1} cm";
-	static final String MINIMUM_DIAMETER_WARN_MESSAGE = MINIMUM_DIAMETER_BASE_MESSAGE
-			+ ", raising tree density to {2} trees/ha";
-	static final String MINIMUM_DIAMETER_FAIL_MESSAGE = MINIMUM_DIAMETER_BASE_MESSAGE + ".";
+	/** SLF4J template */
+	static final String MINIMUM_DIAMETER_WARN_MESSAGE = "Quadratic mean diameter {} cm was lower than {} cm, raising tree density to {} trees/ha";
+	/** MessageFormat template */
+	static final String MINIMUM_DIAMETER_FAIL_MESSAGE = "Quadratic mean diameter {0} cm was lower than {1} cm.";
 
 	private VeteranResult enforceMinimumDiameter(Float baseArea, Float treesPerHectare)
 			throws FatalProcessingException {
@@ -697,7 +698,8 @@ public class VriStart extends VdypStartApplication<VriPolygon, VriLayer, VriSpec
 				);
 			}
 			treesPerHectare = BaseAreaTreeDensityDiameter.treesPerHectare(baseArea, VETERAN_MIN_DQ);
-			log.atWarn().setMessage(MINIMUM_DIAMETER_WARN_MESSAGE).addArgument(treesPerHectare);
+			log.atWarn().setMessage(MINIMUM_DIAMETER_WARN_MESSAGE).addArgument(quadMeanDiameter)
+					.addArgument(VETERAN_MIN_DQ).addArgument(treesPerHectare).log();
 			lowDq = true;
 		}
 		return new VeteranResult(treesPerHectare, lowDq);
@@ -846,7 +848,7 @@ public class VriStart extends VdypStartApplication<VriPolygon, VriLayer, VriSpec
 			break;
 
 		case DONT_PROCESS:
-			log.atDebug().setMessage("Skipping validation for ignored polygon");
+			log.atDebug().setMessage("Skipping validation for ignored polygon").log();
 			// Do Nothing
 			break;
 		}
@@ -958,7 +960,7 @@ public class VriStart extends VdypStartApplication<VriPolygon, VriLayer, VriSpec
 		int year = polygonIdentifier.getYear();
 
 		if (year < 1900) {
-			throw fatalError("Year for YOUNG stand should be at least 1900 but was {0,number,####}", year);
+			throw fatalError("Year for YOUNG stand should be at least 1900 but was %d", year);
 		}
 
 		var bec = poly.getBiogeoclimaticZone();

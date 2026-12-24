@@ -344,7 +344,7 @@ public abstract class VdypStartApplication<P extends BaseVdypPolygon<L, Optional
 	}
 
 	/**
-	 * Create a FatalProcessingException with its message created using {@link MessageFormat.format}
+	 * Create a FatalProcessingException with its message created using {@link String#format}
 	 *
 	 * @param template message template
 	 * @param values   objects to format
@@ -352,11 +352,11 @@ public abstract class VdypStartApplication<P extends BaseVdypPolygon<L, Optional
 	 */
 	protected static FatalProcessingException fatalError(String template, Object... values) {
 
-		return new FatalProcessingException(MessageFormat.format(template, values));
+		return new FatalProcessingException(String.format(template, values));
 	}
 
 	/**
-	 * Create a FatalProcessingException with its message created using {@link MessageFormat.format}
+	 * Create a FatalProcessingException with its message created using {@link String#format}
 	 *
 	 * @param template message template
 	 * @param cause    the cause of the exception
@@ -748,9 +748,6 @@ public abstract class VdypStartApplication<P extends BaseVdypPolygon<L, Optional
 					polygonsWritten++;
 				}
 
-				log.atInfo().setMessage("Read {} polygons and wrote {}").addArgument(polygonsRead)
-						.addArgument(polygonsWritten);
-
 			} catch (StandProcessingException ex) {
 
 				if (!combinedStream.hasNext()) {
@@ -759,10 +756,13 @@ public abstract class VdypStartApplication<P extends BaseVdypPolygon<L, Optional
 
 				// Otherwise log a warning and move on to the next one.
 
-				log.atWarn().setMessage("Polygon {} bypassed").addArgument(polygon.getPolygonIdentifier()).setCause(ex);
+				log.atWarn().setMessage("Polygon {} bypassed").addArgument(polygon.getPolygonIdentifier()).setCause(ex)
+						.log();
 			}
 
 		}
+
+		log.atInfo().setMessage("Wrote {} polygons").addArgument(polygonsWritten).log();
 	}
 
 	/**

@@ -1124,7 +1124,7 @@ public class Polygon implements Comparable<Polygon> {
 
 			logger.debug(
 					"{}: stocking potential: unconstrained stocking potential (lP1): {}; final stocking potential (p1): {}",
-					lP1, p1
+					this, lP1, p1
 			);
 		}
 
@@ -1983,7 +1983,8 @@ public class Polygon implements Comparable<Polygon> {
 		} else {
 			selectedVeteranLayer = getVeteranLayer();
 			logger.debug(
-					"{}: layer {} was already identified as a veteran layer: '{}'", this, getVeteranLayer().getLayerId()
+					"{}: layer {} was already identified as a veteran layer: '{}'", this,
+					getVeteranLayer().getLayerId(), getVeteranLayer()
 			);
 		}
 		if (!checkVeteranSpecies(selectedVeteranLayer)) {

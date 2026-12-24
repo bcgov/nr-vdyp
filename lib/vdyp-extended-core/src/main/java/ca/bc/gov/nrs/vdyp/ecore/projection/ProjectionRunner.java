@@ -197,7 +197,7 @@ public class ProjectionRunner implements Closeable {
 
 			if (!ProgressFrequency.NEVER.equals(context.getParams().getProgressFrequency())) {
 				context.getProgressLog().addMessage(
-						"Processing summary: {0} polygons processed + {1} skipped = {2} seen", nPolygonsProcessed,
+						"Processing summary: %d polygons processed + %d skipped = %d seen", nPolygonsProcessed,
 						nPolygonsSkipped, nPolygonsProcessed + nPolygonsSkipped
 				);
 			}

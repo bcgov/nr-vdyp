@@ -200,8 +200,8 @@ public class CfsBiomassCalculator {
 		double sum = propStemwood + propBark + propBranches + propFoliage;
 		if (propStemwood < 0 || propBark < 0 || propBranches < 0 || propFoliage < 0) {
 			logger.warn(
-					PolygonMessageKind.CFS_BIO_NOT_ALL_PROP_CALCULATED.getTemplate(), propStemwood, propBark,
-					propBranches, propFoliage
+					"Not all CFS Biomass Proportions could be calculated. Proportions: Stemwood: {}, Bark: {}, Branches: {}, Foliage: {}",
+					propStemwood, propBark, propBranches, propFoliage
 			);
 			polygon.addMessage(
 					builder -> builder.details(
@@ -212,7 +212,7 @@ public class CfsBiomassCalculator {
 			);
 
 		} else if (Math.abs(1.0 - sum) > 1.0E-5) {
-			logger.error(PolygonMessageKind.CFS_BIO_PROP_DO_NOT_SUM_TO_ONE.getTemplate(), sum);
+			logger.error("CFS Biomass Proportions sum to {} not 1.0.", sum);
 			polygon.addMessage(
 					builder -> builder.details(
 							ReturnCode.SUCCESS, MessageSeverityCode.WARNING,

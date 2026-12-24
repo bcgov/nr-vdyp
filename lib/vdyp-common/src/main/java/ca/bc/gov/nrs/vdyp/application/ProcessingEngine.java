@@ -261,9 +261,7 @@ public abstract class ProcessingEngine<S extends ProcessingState<L>, L extends L
 			double mappedSiteIndex = convertSiteIndexBetweenCurves(siteCurve1, siteIndex, siteCurve2);
 			return Optional.of((float) mappedSiteIndex);
 		} catch (NoAnswerException e) {
-			logger.warn(
-					MessageFormat.format("there is no conversion between curves {0} and {1}.", siteCurve1, siteCurve2)
-			);
+			logger.warn("there is no conversion between curves {} and {}.", siteCurve1, siteCurve2);
 			return Optional.empty();
 		} catch (CurveErrorException | SpeciesErrorException e) {
 			throw new ProcessingException(
@@ -1761,7 +1759,7 @@ public abstract class ProcessingEngine<S extends ProcessingState<L>, L extends L
 				double yearsToBreastHeight = SiteTool.yearsToBreastHeight(curve, siteIndex);
 				bank.yearsToBreastHeight[i] = (float) yearsToBreastHeight;
 			} catch (CommonCalculatorException e) {
-				logger.warn(MessageFormat.format("Unable to determine yearsToBreastHeight of species {0}", i), e);
+				logger.warn("Unable to determine yearsToBreastHeight of species {}", i, e);
 			}
 		}
 	}

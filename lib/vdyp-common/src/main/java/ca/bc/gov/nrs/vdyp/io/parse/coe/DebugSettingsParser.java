@@ -37,7 +37,9 @@ public abstract class DebugSettingsParser<S extends DebugSettings> implements Va
 			try {
 				debugSettingsValues.add(Integer.parseInt(settingText));
 			} catch (NumberFormatException e) {
-				throw new ValueParseException("Debug setting value \"" + settingText + "\" is not an integer");
+				throw new ValueParseException(
+						settingText, "Debug setting value \"" + settingText + "\" is not an integer", e
+				);
 			}
 
 			string = string.substring(2);

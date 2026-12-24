@@ -545,4 +545,42 @@ public class ProjectionRunnerTest {
 		assertEquals(0, unit.getLastRunPolygonsSkipped());
 	}
 
+	private static String progressLogOfTwoPolygonsOneSkipped(ProgressFrequency.FrequencyKind frequency)
+			throws Exception {
+		var parameters = new Parameters().ageStart(0).ageEnd(100).progressFrequency(frequency)
+				.addSelectedExecutionOptionsItem(Parameters.ExecutionOption.DO_ENABLE_PROGRESS_LOGGING);
+		try (var runner = new ProjectionRunner(ProjectionRequestKind.HCSV, "TEST", parameters, false)) {
+			runner.run(
+					Map.of(
+							ParameterNames.HCSV_POLYGON_INPUT_DATA,
+							TestUtils.makeInputStream(
+									TestUtils.POLYGON_CSV_HEADER_LINE,
+									"13919428,093C090,94833422,DQU,UNK,UNK,V,UNK,0.6,10,3,HE,35,8,,MS,14,50.0,1.000,,V,T,U,TC,SP,2013,2013,60.0,,,,,,,,,,TC,100,,,,",
+									"13919429,093C090,94833422,DQU,UNK,UNK,Z,UNK,0.6,10,3,HE,35,8,,MS,14,50.0,1.000,,V,T,U,TC,SP,2013,2013,60.0,,,,,,,,,,TC,100,,,,"
+							), ParameterNames.HCSV_LAYERS_INPUT_DATA,
+							TestUtils.makeInputStream(
+									TestUtils.LAYER_CSV_HEADER_LINE,
+									"13919428,14321066,093C090,94833422,1,P,,1,,,,20,10,300,PLI,100.00,,,,,,,,,,,180,18.00,,,,,,,,,,"
+							)
+					), new StubComponentRunner()
+			);
+			return new String(runner.getProgressStream().readAllBytes());
+		}
+	}
+
+	@Test
+	void testProgressLogHasSummary() throws Exception {
+		assertThat(
+				progressLogOfTwoPolygonsOneSkipped(ProgressFrequency.FrequencyKind.POLYGON),
+				containsString("Processing summary: 1 polygons processed + 1 skipped = 2 seen")
+		);
+	}
+
+	@Test
+	void testProgressLogHasNoSummaryWhenFrequencyIsNever() throws Exception {
+		assertThat(
+				progressLogOfTwoPolygonsOneSkipped(ProgressFrequency.FrequencyKind.NEVER),
+				not(containsString("Processing summary"))
+		);
+	}
 }

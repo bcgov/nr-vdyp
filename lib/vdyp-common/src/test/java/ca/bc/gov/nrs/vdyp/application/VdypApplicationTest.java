@@ -2,7 +2,9 @@ package ca.bc.gov.nrs.vdyp.application;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.hasProperty;
 import static org.hamcrest.Matchers.is;
+import static org.hamcrest.Matchers.sameInstance;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -12,6 +14,7 @@ import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.logging.Level;
 
 import org.easymock.EasyMock;
 import org.junit.jupiter.api.Nested;
@@ -22,6 +25,7 @@ import ca.bc.gov.nrs.vdyp.common.VdypApplicationInitializationException;
 import ca.bc.gov.nrs.vdyp.common.VdypApplicationProcessingException;
 import ca.bc.gov.nrs.vdyp.io.parse.common.ResourceParseException;
 import ca.bc.gov.nrs.vdyp.io.parse.control.BaseControlParser;
+import ca.bc.gov.nrs.vdyp.test.LogCapture;
 import ca.bc.gov.nrs.vdyp.test.TestUtils;
 
 public class VdypApplicationTest {
@@ -211,6 +215,22 @@ public class VdypApplicationTest {
 			assertThat("exit code", result, is(-1));
 
 			EasyMock.verify(app);
+		}
+
+		@Test
+		void testUnexpectedErrorIsLoggedWithCause() throws Exception {
+			VdypApplication<?> app = EasyMock.createNiceMock(VdypApplication.class);
+			var cause = new IllegalStateException("Test failure");
+			app.doMain("test.ctl");
+			EasyMock.expectLastCall().andThrow(cause).once();
+			EasyMock.replay(app);
+
+			try (var log = new LogCapture(VdypApplication.class)) {
+				var result = VdypApplication.doRunApp(() -> app, "test.ctl");
+
+				assertThat("exit code", result, is(-1));
+				assertThat(log.at(Level.SEVERE), contains(hasProperty("thrown", sameInstance(cause))));
+			}
 		}
 
 		@Test

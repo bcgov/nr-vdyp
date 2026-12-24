@@ -909,4 +909,24 @@ class ForwardProcessingEngineTest {
 			);
 		}
 	}
+
+	@Nested
+	class CombinePercentages {
+
+		@Test
+		void testLengthMismatchMessage() {
+			var speciesNames = new String[] { "A", "B", "C" };
+			var combinationGroup = List.of("A", "B");
+			var percentages = new float[] { 60f, 40f };
+
+			var ex = assertThrows(
+					IllegalArgumentException.class,
+					() -> ForwardProcessingEngine.combinePercentages(speciesNames, combinationGroup, percentages)
+			);
+
+			assertEquals(
+					"the length of speciesNames (3) must match that of percentages (2) but it doesn't", ex.getMessage()
+			);
+		}
+	}
 }

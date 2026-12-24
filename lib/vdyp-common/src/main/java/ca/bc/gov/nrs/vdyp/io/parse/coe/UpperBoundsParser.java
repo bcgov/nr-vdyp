@@ -2,7 +2,6 @@ package ca.bc.gov.nrs.vdyp.io.parse.coe;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.text.MessageFormat;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.regex.Pattern;
@@ -80,9 +79,10 @@ public class UpperBoundsParser implements ControlMapSubResourceParser<Map<Intege
 
 			if (baGroupId < FIRST_BA_GROUP_ID || baGroupId >= LAST_BA_GROUP_ID) {
 				throw new ValueParseException(
-						MessageFormat.format(
-								"Line {0}: Basal Area Group Id {0} is out of range; expecting a value from 1 to {1}",
-								lineNumber, baGroupId, LAST_BA_GROUP_ID
+						Integer.toString(baGroupId),
+						String.format(
+								"Line %s: Basal Area Group Id %d is out of range; expecting a value from 1 to %d",
+								lineNumber.map(i -> Integer.toString(i)).orElse("N/A"), baGroupId, LAST_BA_GROUP_ID
 						)
 				);
 			}

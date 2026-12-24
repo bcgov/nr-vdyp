@@ -3,6 +3,7 @@ package ca.bc.gov.nrs.vdyp.ecore.model.v1;
 import java.io.Serializable;
 import java.text.MessageFormat;
 import java.util.Arrays;
+import java.util.Locale;
 
 import ca.bc.gov.nrs.vdyp.ecore.projection.model.PolygonMessage;
 import ca.bc.gov.nrs.vdyp.ecore.projection.model.enumerations.ReturnCode;
@@ -24,7 +25,14 @@ public class ValidationMessage implements Comparable<ValidationMessage>, Seriali
 		this.kind = kind;
 		this.args = args;
 
-		this.message = MessageFormat.format(kind.template, args);
+		this.message = new MessageFormat(kind.template, Locale.ROOT).format(withoutGrouping(args));
+	}
+
+	/** Years, identifiers and limits must not show a grouping comma. {@link #args} keeps the numbers for the API. */
+	private static Object[] withoutGrouping(Object[] args) {
+		return Arrays.stream(args).map(
+				arg -> arg instanceof Integer || arg instanceof Long || arg instanceof Short ? arg.toString() : arg
+		).toArray();
 	}
 
 	public ValidationMessage(PolygonMessage polygonMessage) {
@@ -50,8 +58,7 @@ public class ValidationMessage implements Comparable<ValidationMessage>, Seriali
 
 	@Override
 	public String toString() {
-		return "- " + MessageSeverityCode.ERROR + " " + ReturnCode.ERROR_INVALIDSITEINFO + " - "
-				+ MessageFormat.format(message, args);
+		return "- " + MessageSeverityCode.ERROR + " " + ReturnCode.ERROR_INVALIDSITEINFO + " - " + message;
 	}
 
 	@Override
@@ -91,7 +98,7 @@ public class ValidationMessage implements Comparable<ValidationMessage>, Seriali
 
 	public String getErrorLogMessage(String contextPrefix) {
 		String prefix = contextPrefix != null ? contextPrefix : "";
-		String formattedMessage = MessageFormat.format(kind.template, args);
+		String formattedMessage = message;
 
 		if (!prefix.isEmpty() && formattedMessage.startsWith(prefix)) {
 			formattedMessage = formattedMessage.substring(prefix.length());

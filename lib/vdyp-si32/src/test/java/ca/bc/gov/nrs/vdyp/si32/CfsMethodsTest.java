@@ -7,6 +7,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 
 import ca.bc.gov.nrs.vdyp.si32.cfs.CfsBiomassConversionCoefficientsDead;
 import ca.bc.gov.nrs.vdyp.si32.cfs.CfsBiomassConversionCoefficientsForGenus;
@@ -202,5 +204,17 @@ class CfsMethodsTest {
 		CfsBiomassConversionSupportedSpecies species = SiteTool.lcl_MoFSP64ToCFSSpecies("BL");
 		assertThat(species.getIndex(), is(6));
 		assertThat(species.getText(), is("BL"));
+	}
+
+	@Test
+	void testCfsTreeGenusOffset() {
+		assertThat(CfsTreeGenus.SPRUCE.getOffset(), equalTo(0));
+		assertThat(CfsTreeGenus.UNSPECIFIED_BROAD_LEAVES.getOffset(), equalTo(12));
+	}
+
+	@ParameterizedTest
+	@EnumSource(value = CfsTreeGenus.class, names = { "UNKNOWN", "NOT_APPLICABLE", "MISSING_VALUE" })
+	void testCfsTreeGenusOffsetOfNonStandardMember(CfsTreeGenus genus) {
+		assertThrows(UnsupportedOperationException.class, genus::getOffset);
 	}
 }

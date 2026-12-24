@@ -249,7 +249,7 @@ public class FipStart extends VdypStartApplication<FipPolygon, FipLayer, FipSpec
 
 		log.atInfo().addArgument(fipLayerPrimary.getStockingClass()).addArgument(factor).setMessage(
 				"Foregoing Primary Layer has stocking class {} Yield values will be multiplied by {}  before being written to output file."
-		);
+		).log();
 	}
 
 	VdypPolygon createVdypPolygon(FipPolygon fipPolygon, Map<LayerType, VdypLayer> processedLayers)
@@ -731,7 +731,7 @@ public class FipStart extends VdypStartApplication<FipPolygon, FipLayer, FipSpec
 		for (var layer : layers.values()) {
 			if (!layer.getPolygonIdentifier().equals(polygon.getPolygonIdentifier())) {
 				throw fatalError(
-						"Record in layer file contains layer for polygon {0} when expecting one for {1}.",
+						"Record in layer file contains layer for polygon %s when expecting one for %s.",
 						layer.getPolygonIdentifier(), polygon.getPolygonIdentifier()
 				);
 			}
@@ -743,13 +743,13 @@ public class FipStart extends VdypStartApplication<FipPolygon, FipLayer, FipSpec
 			// Validate that species belong to the correct polygon
 			if (!spec.getPolygonIdentifier().equals(polygon.getPolygonIdentifier())) {
 				throw fatalError(
-						"Record in species file contains species for polygon {0} when expecting one for {1}.",
-						layer.getPolygonIdentifier(), polygon.getPolygonIdentifier()
+						"Record in species file contains species for polygon %s when expecting one for %s.",
+						spec.getPolygonIdentifier(), polygon.getPolygonIdentifier()
 				);
 			}
 			if (Objects.isNull(layer)) {
 				throw fatalError(
-						"Species entry references layer of type \"{0}\" of polygon {1} but it is not present.",
+						"Species entry references layer of type \"%s\" of polygon %s but it is not present.",
 						spec.getLayerType(), polygon.getPolygonIdentifier()
 				);
 			}

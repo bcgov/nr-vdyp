@@ -39,6 +39,7 @@ import ca.bc.gov.nrs.vdyp.application.VdypStartApplication;
 import ca.bc.gov.nrs.vdyp.common.ControlKey;
 import ca.bc.gov.nrs.vdyp.common.Utils;
 import ca.bc.gov.nrs.vdyp.common.VdypApplicationInitializationException;
+import ca.bc.gov.nrs.vdyp.exceptions.FatalProcessingException;
 import ca.bc.gov.nrs.vdyp.exceptions.HeightLowException;
 import ca.bc.gov.nrs.vdyp.exceptions.LayerMissingException;
 import ca.bc.gov.nrs.vdyp.exceptions.LayerSpeciesDoNotSumTo100PercentException;
@@ -3582,6 +3583,92 @@ class FipStartTest {
 
 		controlMap.put(key, streamFactory);
 		return stream;
+	}
+
+	@Nested
+	class GetPolygon {
+
+		private final PolygonIdentifier polygonId = new PolygonIdentifier("Test", 2024);
+		private final PolygonIdentifier wrongId = new PolygonIdentifier("Wrong", 2000);
+
+		private FatalProcessingException getPolygonFails(FipLayer layer, FipSpecies species) throws Exception {
+			var polygonStream = new MockStreamingParser<FipPolygon>();
+			var layerStream = new MockStreamingParser<Map<LayerType, FipLayer>>();
+			var speciesStream = new MockStreamingParser<Collection<FipSpecies>>();
+			polygonStream.addValue(getTestPolygon(polygonId, TestUtils.valid()));
+			layerStream.addValue(layerMap(layer));
+			speciesStream.addValue(List.of(species));
+
+			try (var app = new FipStart()) {
+				return assertThrows(
+						FatalProcessingException.class, () -> app.getPolygon(polygonStream, layerStream, speciesStream)
+				);
+			}
+		}
+
+		@Test
+		void testLayerForWrongPolygon() throws Exception {
+			var ex = getPolygonFails(
+					getTestPrimaryLayer(wrongId, TestUtils.valid(), TestUtils.valid()),
+					getTestSpecies(polygonId, LayerType.PRIMARY, TestUtils.valid())
+			);
+
+			assertThat(
+					ex.getMessage(),
+					is(
+							"Record in layer file contains layer for polygon " + wrongId + " when expecting one for "
+									+ polygonId + "."
+					)
+			);
+		}
+
+		@Test
+		void testSpeciesForWrongPolygon() throws Exception {
+			var ex = getPolygonFails(
+					getTestPrimaryLayer(polygonId, TestUtils.valid(), TestUtils.valid()),
+					getTestSpecies(wrongId, LayerType.PRIMARY, TestUtils.valid())
+			);
+
+			assertThat(
+					ex.getMessage(),
+					is(
+							"Record in species file contains species for polygon " + wrongId
+									+ " when expecting one for " + polygonId + "."
+					)
+			);
+		}
+
+		@Test
+		void testSpeciesForWrongPolygonAndMissingLayer() throws Exception {
+			var ex = getPolygonFails(
+					getTestPrimaryLayer(polygonId, TestUtils.valid(), TestUtils.valid()),
+					getTestSpecies(wrongId, LayerType.VETERAN, TestUtils.valid())
+			);
+
+			assertThat(
+					ex.getMessage(),
+					is(
+							"Record in species file contains species for polygon " + wrongId
+									+ " when expecting one for " + polygonId + "."
+					)
+			);
+		}
+
+		@Test
+		void testSpeciesForMissingLayer() throws Exception {
+			var ex = getPolygonFails(
+					getTestPrimaryLayer(polygonId, TestUtils.valid(), TestUtils.valid()),
+					getTestSpecies(polygonId, LayerType.VETERAN, TestUtils.valid())
+			);
+
+			assertThat(
+					ex.getMessage(),
+					is(
+							"Species entry references layer of type \"VETERAN\" of polygon " + polygonId
+									+ " but it is not present."
+					)
+			);
+		}
 	}
 
 	private static void expectAllClosed(MockStreamingParser<?>... toClose) {

@@ -1,6 +1,5 @@
 package ca.bc.gov.nrs.vdyp.si32.vdyp;
 
-import java.text.MessageFormat;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -380,11 +379,7 @@ public class VdypMethods {
 						countedCurve[curve.n()] = true;
 					}
 				} catch (CommonCalculatorException e) {
-					logger.warn(
-							MessageFormat.format(
-									"CommonCalculatorException during evaluation of species {0}, fiz {2}", sp64Name, fiz
-							)
-					);
+					logger.warn("CommonCalculatorException during evaluation of species {}, fiz {}", sp64Name, fiz);
 				}
 			}
 		}

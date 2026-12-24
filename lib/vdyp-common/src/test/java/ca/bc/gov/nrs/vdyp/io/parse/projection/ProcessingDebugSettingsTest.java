@@ -57,4 +57,17 @@ class ProcessingDebugSettingsTest {
 
 		MatcherAssert.assertThat(fs.getFillInValues(), is(new Integer[] { 100, 101, 102, 103, 104, 105, 106, 107 }));
 	}
+
+	@Test
+	void testUnknownValuesUseDefaults() {
+		ProcessingDebugSettings fs = new ProcessingDebugSettings(new Integer[] { 9, 0, 9, 0, 0, 9, 0, 9 });
+
+		MatcherAssert.assertThat(fs.getSpeciesDynamics(), is(ProcessingDebugSettings.SpeciesDynamics.FULL));
+		MatcherAssert.assertThat(fs.getBasalAreaGrowthModel(), is(ProcessingDebugSettings.GrowthModel.FIAT));
+		MatcherAssert
+				.assertThat(fs.getQuadraticMeanDiameterGrowthModel(), is(ProcessingDebugSettings.GrowthModel.FIAT));
+		MatcherAssert.assertThat(
+				fs.getLoreyHeightChangeStrategy(), is(ProcessingDebugSettings.LoreyHeightChangeStrategy.NORMAL)
+		);
+	}
 }

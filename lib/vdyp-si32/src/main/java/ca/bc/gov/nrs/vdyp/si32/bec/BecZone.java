@@ -1,6 +1,5 @@
 package ca.bc.gov.nrs.vdyp.si32.bec;
 
-import java.text.MessageFormat;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -61,9 +60,7 @@ public enum BecZone implements SI32Enum<BecZone> {
 	public int getOffset() {
 		if (this.equals(UNKNOWN)) {
 			throw new UnsupportedOperationException(
-					MessageFormat.format(
-							"Cannot call getIndex on {0} as it's not a standard member of the enumeration", this
-					)
+					String.format("Cannot call getIndex on %s as it's not a standard member of the enumeration", this)
 			);
 		}
 

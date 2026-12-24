@@ -1,9 +1,7 @@
 package ca.bc.gov.nrs.vdyp.si32.vdyp;
 
-import java.text.MessageFormat;
-
-import ca.bc.gov.nrs.vdyp.sindex.EnumIterator;
 import ca.bc.gov.nrs.vdyp.si32.enumerations.SI32Enum;
+import ca.bc.gov.nrs.vdyp.sindex.EnumIterator;
 
 /**
  * An enumeration holding each of the valid SP0 genera known to VDYP7.
@@ -43,9 +41,7 @@ public enum SP0Name implements SI32Enum<SP0Name> {
 	public int getOffset() {
 		if (this.equals(UNKNOWN)) {
 			throw new UnsupportedOperationException(
-					MessageFormat.format(
-							"Cannot call getOffset on {0} as it's not a standard member of the enumeration", this
-					)
+					String.format("Cannot call getOffset on %s as it's not a standard member of the enumeration", this)
 			);
 		}
 

@@ -855,7 +855,7 @@ public class Layer implements Comparable<Layer> {
 					getPolygon().addMessage(
 							builder -> builder.species(leadingSp64).details(
 									ReturnCode.SUCCESS, MessageSeverityCode.WARNING,
-									PolygonMessageKind.USING_DEFAULT_CC, Double.valueOf(crownClosure),
+									PolygonMessageKind.USING_DEFAULT_CC, crownClosure,
 									getPolygon().getIsCoastal() ? "Coast" : "Interior"
 							)
 					);

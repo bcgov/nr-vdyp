@@ -2,7 +2,6 @@ package ca.bc.gov.nrs.vdyp.io.parse.coe.base;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.text.MessageFormat;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -44,9 +43,10 @@ public abstract class GrowthFiatParser implements ControlMapSubResourceParser<Ma
 
 			if (regionId != 1 && regionId != 2) {
 				throw new ValueParseException(
-						MessageFormat.format(
-								"Line {0}: region id {1} is not recognized; the value must be 1 or 2", lineNumber,
-								regionId
+						Integer.toString(regionId),
+						String.format(
+								"Line %s: region id %d is not recognized; the value must be 1 or 2",
+								Utils.optNa(lineNumber), regionId
 						)
 				);
 			}

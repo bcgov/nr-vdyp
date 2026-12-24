@@ -1,6 +1,5 @@
 package ca.bc.gov.nrs.vdyp.exceptions;
 
-import java.text.MessageFormat;
 import java.util.Optional;
 
 import javax.annotation.Nullable;
@@ -18,13 +17,13 @@ public class UnsupportedModeException extends StandProcessingException {
 
 	private static final long serialVersionUID = 5267990153323800885L;
 
-	static final String TEMPLATE = "Mode {0} is not supported.";
+	static final String TEMPLATE = "Mode %s is not supported.";
 
 	@Nullable
 	private final PolygonMode mode;
 
 	public UnsupportedModeException(Optional<PolygonMode> mode) {
-		super(MessageFormat.format(TEMPLATE, Utils.optNa(mode)));
+		super(String.format(TEMPLATE, Utils.optNa(mode)));
 		this.mode = mode.orElse(null);
 	}
 

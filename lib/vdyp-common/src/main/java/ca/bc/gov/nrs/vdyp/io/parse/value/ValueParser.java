@@ -228,7 +228,7 @@ public interface ValueParser<T> extends ControlledValueParser<T> {
 		else if (v == 1)
 			return true;
 		else
-			throw new ValueParseException("Logical value is not 0 or 1");
+			throw new ValueParseException(s, "Logical value is not 0 or 1");
 	};
 
 	/**
@@ -244,7 +244,7 @@ public interface ValueParser<T> extends ControlledValueParser<T> {
 
 		final var trimmed = s.trim().toLowerCase();
 		if (trimmed.isEmpty()) {
-			throw new ValueParseException("Boolean value is blank");
+			throw new ValueParseException(s, "Boolean value is blank");
 		}
 		int firstChar = trimmed.charAt(0);
 		switch (firstChar) {
@@ -255,7 +255,7 @@ public interface ValueParser<T> extends ControlledValueParser<T> {
 		case 'n', 'f':
 			return false;
 		default:
-			throw new ValueParseException("Unexpected value when expecting a boolean: \"" + trimmed + "\"");
+			throw new ValueParseException(s, "Unexpected value when expecting a boolean: \"" + trimmed + "\"");
 		}
 	};
 

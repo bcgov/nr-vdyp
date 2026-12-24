@@ -451,21 +451,21 @@ public class EstimationMethods {
 	) throws ProcessingException {
 		log.atTrace().setMessage("Estimate DQ by utilization class for {} in BEC {}.  DQ for all >{} is {}")
 				.addArgument(genus).addArgument(bec.getName()).addArgument(UtilizationClass.U75TO125.lowBound)
-				.addArgument(quadMeanDiameterUtil.getAll());
+				.addArgument(quadMeanDiameterUtil.getAll()).log();
 
 		var coeMap = controlMap.getQuadMeanDiameterUtilizationComponentMap();
 
 		float quadMeanDiameter07 = quadMeanDiameterUtil.getAll();
 
 		for (var uc : UtilizationClass.UTIL_CLASSES) {
-			log.atDebug().setMessage("For util level {}").addArgument(uc.className);
+			log.atDebug().setMessage("For util level {}").addArgument(uc.className).log();
 			var coe = coeMap.get(uc.index, genus, bec.getGrowthBec().getAlias());
 
 			float a0 = coe.getCoe(1);
 			float a1 = coe.getCoe(2);
 			float a2 = coe.getCoe(3);
 
-			log.atDebug().setMessage("a0={}, a1={}, a3={}").addArgument(a0).addArgument(a1).addArgument(a2);
+			log.atDebug().setMessage("a0={}, a1={}, a2={}").addArgument(a0).addArgument(a1).addArgument(a2).log();
 
 			float logit;
 
@@ -476,7 +476,7 @@ public class EstimationMethods {
 				} else {
 					log.atDebug().setMessage("DQ = {} + a0 * (1 - exp(a1 / a0*(DQ07 - {}) ))**a2' )")
 							.addArgument(UtilizationClass.U75TO125.lowBound)
-							.addArgument(UtilizationClass.U75TO125.lowBound);
+							.addArgument(UtilizationClass.U75TO125.lowBound).log();
 
 					logit = a1 / a0 * (quadMeanDiameter07 - UtilizationClass.U75TO125.lowBound);
 
@@ -492,7 +492,7 @@ public class EstimationMethods {
 			case U125TO175, U175TO225:
 				log.atDebug().setMessage(
 						"LOGIT = a0 + a1*(SQ07 / 7.5)**a2,  DQ = (12.5 or 17.5) + 5 * exp(LOGIT) / (1 + exp(LOGIT))"
-				);
+				).log();
 				logit = a0 + a1 * pow(quadMeanDiameter07 / UtilizationClass.U75TO125.lowBound, a2);
 
 				quadMeanDiameterUtil.setCoe(uc.index, uc.lowBound + 5f * exponentRatio(logit));
@@ -502,7 +502,7 @@ public class EstimationMethods {
 
 				log.atDebug().setMessage(
 						"Coeff A3 {}, LOGIT = a2 + a1*DQ07**a3,  DQ = DQ07 + a0 * (1 - exp(LOGIT) / (1 + exp(LOGIT)) )"
-				);
+				).addArgument(a3).log();
 
 				logit = a2 + a1 * pow(quadMeanDiameter07, a3);
 
@@ -520,13 +520,15 @@ public class EstimationMethods {
 			}
 
 			log.atDebug().setMessage("Util DQ for class {} is {}").addArgument(uc.className)
-					.addArgument(quadMeanDiameterUtil.getCoe(uc.index));
+					.addArgument(quadMeanDiameterUtil.getCoe(uc.index)).log();
 		}
 
-		log.atTrace().setMessage("Estimated Diameters {}").addArgument(
-				() -> UtilizationClass.UTIL_CLASSES.stream()
-						.map(uc -> String.format("%s: %d", uc.className, quadMeanDiameterUtil.getCoe(uc.index)))
-		);
+		log.atTrace().setMessage("Estimated Diameters {}")
+				.addArgument(
+						() -> UtilizationClass.UTIL_CLASSES.stream()
+								.map(uc -> String.format("%s: %s", uc.className, quadMeanDiameterUtil.getCoe(uc.index)))
+								.toList()
+				).log();
 	}
 
 	/**
@@ -1651,8 +1653,7 @@ public class EstimationMethods {
 			}
 			break;
 		case LENIENT:
-			log.atWarn().setMessage("Estimated basal area {} is too low.").addArgument(baseArea)
-					.addArgument(MINIMUM_BASAL_AREA).log();
+			log.atWarn().setMessage("Estimated basal area {} is too low.").addArgument(baseArea).log();
 			break;
 		case STRICT:
 			Utils.throwIfPresent(

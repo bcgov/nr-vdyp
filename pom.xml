@@ -37,6 +37,16 @@
 		<module>vdyp-test-oracle</module>
 	</modules>
 
+	<!--
+		Banned API: java.text.MessageFormat. Prefer String.format, and do not add new uses.
+
+		Use SLF4J {} placeholders for logging and String.format for all other human-readable messages. Mixing the three
+		placeholder styles has produced messages with missing or wrong values.
+
+		This rule is documented here only; the build does not enforce it. Existing uses remain until they are converted.
+		The one permanent exemption is ValidationMessage with ValidationMessageKind in vdyp-extended-core, because the API
+		returns those templates to clients. See "Message formatting" in docs/conventions/java.md.
+	-->
 	<dependencyManagement>
 		<dependencies>
 			<dependency>

@@ -6,6 +6,7 @@ import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.aMapWithSize;
 import static org.hamcrest.Matchers.allOf;
 import static org.hamcrest.Matchers.closeTo;
+import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasProperty;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.iterableWithSize;
@@ -64,6 +65,23 @@ public class PolygonTest {
 			);
 		}
 		assertThat(polygon.getMessages().size(), is(3));
+	}
+
+	@Test
+	void testCfsProportionSumWarningIsAdded() {
+		var polygon = new Polygon.Builder().featureId(1).build();
+
+		polygon.addMessage(
+				builder -> builder.details(
+						ReturnCode.SUCCESS, MessageSeverityCode.WARNING,
+						PolygonMessageKind.CFS_BIO_PROP_DO_NOT_SUM_TO_ONE, 0.75
+				)
+		);
+
+		assertThat(polygon.getMessages().size(), is(1));
+		assertThat(
+				polygon.getMessages().get(0).getFormattedMessage(), is("CFS Biomass Proportions sum to 0.75 not 1.0.")
+		);
 	}
 
 	@Test
@@ -426,6 +444,7 @@ public class PolygonTest {
 			// Error
 
 			assertThat(message, present(hasProperty("kind", is(PolygonMessageKind.LAYER_PERCENTAGES_TOO_INACCURATE))));
+			assertThat(message.get().getFormattedMessage(), containsString("can't project (percent = 102"));
 
 			// No change
 
@@ -473,6 +492,7 @@ public class PolygonTest {
 			// Error
 
 			assertThat(message, present(hasProperty("kind", is(PolygonMessageKind.LAYER_PERCENTAGES_TOO_INACCURATE))));
+			assertThat(message.get().getFormattedMessage(), containsString("can't project (percent = 98"));
 
 			// No change
 

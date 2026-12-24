@@ -69,6 +69,16 @@ The library is a port of VDYP7 and has stricter rules than the rest of the code 
 - Do not log tokens, secrets, or full file contents. User identifiers may be logged at debug level.
 - Projection progress, error and debug logs requested by users are separate outputs produced by `vdyp-extended-core`, not application logs.
 
+### 7.1 Message formatting
+
+- Use SLF4J `{}` placeholders for logging, and `String.format` for all other human-readable messages, including exception messages.
+- `java.text.MessageFormat` is banned for new code. The root `pom.xml` records this rule, but the build does not enforce it. Existing uses remain until they are converted.
+- `ValidationMessage` and `ValidationMessageKind` are the only permanent exemption. The API returns their templates (`messageTemplate`) and arguments, and clients may parse the `{0}` syntax.
+- `String.format` throws an exception when an argument does not match its conversion. Write a literal percent sign as `%%`, use `%d` only for whole numbers, and unwrap `Optional` values first.
+- Give `Locale.ROOT` when a conversion shows decimals or grouping, so that the text does not depend on the machine.
+- Do not add grouping commas to identifiers or years.
+- Machine-readable output, such as `.dat` files and yield tables, keeps its own formatting. Do not change it to match these rules.
+
 ## 8. Configuration
 
 - Backend: `application.properties` with Quarkus profiles (`%dev.`, `%test.`, `%prod.`). Use typed configuration mappings in `backend/.../config`.

@@ -1,6 +1,5 @@
 package ca.bc.gov.nrs.vdyp.ecore.projection.model;
 
-import java.text.MessageFormat;
 import java.util.Objects;
 
 import ca.bc.gov.nrs.vdyp.ecore.model.v1.MessageSeverityCode;
@@ -111,7 +110,7 @@ public class PolygonMessage {
 		StringBuilder sb = new StringBuilder();
 		sb.append(severity.getText()).append(": ");
 
-		sb.append(MessageFormat.format(kind.getTemplate(), args));
+		sb.append(kind.format(args));
 
 		return sb.toString();
 
@@ -138,7 +137,7 @@ public class PolygonMessage {
 	}
 
 	public String getFormattedMessage() {
-		return MessageFormat.format(kind.getTemplate(), args);
+		return kind.format(args);
 	}
 
 	public String getErrorLogSeverityIndicator() {

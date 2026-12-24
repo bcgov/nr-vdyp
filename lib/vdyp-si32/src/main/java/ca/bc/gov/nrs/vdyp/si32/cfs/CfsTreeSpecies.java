@@ -1,9 +1,7 @@
 package ca.bc.gov.nrs.vdyp.si32.cfs;
 
-import java.text.MessageFormat;
-
-import ca.bc.gov.nrs.vdyp.sindex.EnumIterator;
 import ca.bc.gov.nrs.vdyp.si32.enumerations.SI32Enum;
+import ca.bc.gov.nrs.vdyp.sindex.EnumIterator;
 
 /**
  * Enumeration of the Tree Species as defined by the Canadian Forest Service.
@@ -253,9 +251,7 @@ public enum CfsTreeSpecies implements SI32Enum<CfsTreeSpecies> {
 	public int getOffset() {
 		if (this.equals(UNKNOWN)) {
 			throw new UnsupportedOperationException(
-					MessageFormat.format(
-							"Cannot call getIndex on {0} as it's not a standard member of the enumeration", this
-					)
+					String.format("Cannot call getIndex on %s as it's not a standard member of the enumeration", this)
 			);
 		}
 

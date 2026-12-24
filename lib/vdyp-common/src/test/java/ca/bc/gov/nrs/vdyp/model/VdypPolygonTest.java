@@ -1,8 +1,19 @@
 package ca.bc.gov.nrs.vdyp.model;
 
-import static ca.bc.gov.nrs.vdyp.test.VdypMatchers.*;
+import static ca.bc.gov.nrs.vdyp.test.VdypMatchers.hasMessage;
+import static ca.bc.gov.nrs.vdyp.test.VdypMatchers.isPolyId;
+import static ca.bc.gov.nrs.vdyp.test.VdypMatchers.notPresent;
+import static ca.bc.gov.nrs.vdyp.test.VdypMatchers.present;
 import static org.hamcrest.MatcherAssert.assertThat;
-import static org.hamcrest.Matchers.*;
+import static org.hamcrest.Matchers.allOf;
+import static org.hamcrest.Matchers.anEmptyMap;
+import static org.hamcrest.Matchers.anything;
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.Matchers.hasEntry;
+import static org.hamcrest.Matchers.hasProperty;
+import static org.hamcrest.Matchers.is;
+import static org.hamcrest.Matchers.sameInstance;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.io.IOException;
@@ -46,7 +57,10 @@ class VdypPolygonTest {
 
 		assertThat(poly1.toString(), is("Test                 2024"));
 
-		assertThrows(IllegalArgumentException.class, () -> poly1.setTargetYear(2025));
+		var ex = assertThrows(IllegalStateException.class, () -> poly1.setTargetYear(2025));
+		assertThat(
+				ex.getMessage(), is("Polygon Test                 2024 has already had a target year (2024) assigned")
+		);
 	}
 
 	@Test

@@ -4,9 +4,11 @@ import static ca.bc.gov.nrs.vdyp.test.TestUtils.LAYER_CSV_HEADER_LINE;
 import static ca.bc.gov.nrs.vdyp.test.TestUtils.POLYGON_CSV_HEADER_LINE;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.closeTo;
+import static org.hamcrest.Matchers.greaterThan;
 import static org.hamcrest.Matchers.is;
 
 import java.io.IOException;
+import java.util.List;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
@@ -101,6 +103,32 @@ class CfsBiomassCalculatorTest {
 		assertThat(cfsBiomass.bioBranches(), closeTo(branches, variance));
 		assertThat(cfsBiomass.bioFoliage(), closeTo(foliage, variance));
 
+	}
+
+	@Test
+	void testValidProportionsAddNoMessage() throws AbstractProjectionRequestException {
+		var context = new ProjectionContext(
+				ProjectionRequestKind.HCSV, TEST_PROJECTION_ID, new Parameters().yearStart(2025).yearEnd(2030), false
+		);
+		var polygon = new HcsvPolygonStream(
+				context,
+				TestUtils.makeInputStream(
+						POLYGON_CSV_HEADER_LINE,
+						"6535156131,000A000,56540605,,UNK,UNK,F,UNK,,,,,,,,IDF,,55,1,,V,T,U,TM,OP,,2025,,,,,,,,,,,,,,,,"
+				),
+				TestUtils.makeInputStream(
+						LAYER_CSV_HEADER_LINE,
+						"6535156131,6484558358,000A000,56540605,1,P,,1,,PL,16.30,50,,,PL,30.0,AC,30.0,H,30.0,S,10.0,,,,,7,,,,,,,,,,,"
+				)
+		).getNextPolygon();
+		var messagesBefore = List.copyOf(polygon.getMessages());
+
+		var cfsBiomass = CfsBiomassCalculator.calculateBiomassPolygonVolumeDetails(
+				new EntityVolumeDetails(127.9, 127.9, 127.9, 127.9, 127.9), polygon
+		);
+
+		assertThat(cfsBiomass.propStemwood(), greaterThan(0.0));
+		assertThat(polygon.getMessages(), is(messagesBefore));
 	}
 
 	@Test

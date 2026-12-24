@@ -24,6 +24,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.logging.Level;
 
 import org.easymock.EasyMock;
 import org.easymock.IMocksControl;
@@ -68,6 +69,7 @@ import ca.bc.gov.nrs.vdyp.model.VdypLayer;
 import ca.bc.gov.nrs.vdyp.model.VdypPolygon;
 import ca.bc.gov.nrs.vdyp.model.VdypSpecies;
 import ca.bc.gov.nrs.vdyp.sindex.enumerations.SiteIndexEquation;
+import ca.bc.gov.nrs.vdyp.test.LogCapture;
 import ca.bc.gov.nrs.vdyp.test.MockFileResolver;
 import ca.bc.gov.nrs.vdyp.test.TestUtils;
 import ca.bc.gov.nrs.vdyp.vri.model.VriDebugSettings;
@@ -1405,6 +1407,93 @@ class VriStartTest {
 		}
 
 		@Test
+		void testProcessVeteranLowDiameterIsLogged() throws Exception {
+
+			controlMap = TestUtils.loadControlMap(controlParser);
+
+			VriStart app = new VriStart();
+
+			MockFileResolver resolver = dummyInput();
+
+			var poly = VriPolygon.build(pb -> {
+				pb.polygonIdentifier("TestPoly", 2024);
+				pb.biogeoclimaticZone("IDF");
+				pb.controlMap(controlMap);
+				pb.yieldFactor(1.0f);
+				pb.forestInventoryZone("");
+				pb.percentAvailable(85);
+				pb.addLayer(lb -> {
+					lb.layerType(LayerType.PRIMARY);
+					lb.crownClosure(40.2f);
+					lb.utilization(7.5f);
+					lb.baseArea(47.0588226f);
+					lb.treesPerHectare(764.705872f);
+					lb.inventoryTypeGroup(14);
+					lb.empiricalRelationshipParameterIndex(33);
+					lb.primaryGenus("C");
+					lb.addSpecies(sb -> {
+						sb.speciesGroup("C");
+						sb.percentGenus(100);
+						sb.addSp64Distribution("CW", 100);
+						sb.addSite(ib -> {
+							ib.siteCurveNumber(11);
+							ib.height(20f);
+							ib.siteIndex(12f);
+							ib.yearsToBreastHeight(10.9f);
+							ib.yearsAtBreastHeight(89.1f);
+							ib.ageTotal(100f);
+							ib.siteSpecies("CW");
+						});
+					});
+				});
+				pb.addLayer(lb -> {
+					lb.layerType(LayerType.VETERAN);
+					lb.crownClosure(50.8f);
+					lb.utilization(7.5f);
+					// Gives a quadratic mean diameter of about 16 cm
+					lb.baseArea(20f);
+					lb.treesPerHectare(1000f);
+					lb.inventoryTypeGroup(14);
+					lb.primaryGenus("H");
+					lb.addSpecies(sb -> {
+						sb.speciesGroup("H");
+						sb.percentGenus(100);
+						sb.addSp64Distribution("HW", 100);
+						sb.addSite(ib -> {
+							ib.siteCurveNumber(37);
+							ib.height(34f);
+							ib.siteIndex(14.6f);
+							ib.yearsToBreastHeight(9.7f);
+							ib.yearsAtBreastHeight(190.3f);
+							ib.ageTotal(200f);
+							ib.siteSpecies("HW");
+						});
+					});
+				});
+			});
+
+			app.init(resolver, controlMap);
+
+			try (var log = new LogCapture(VriStart.class)) {
+				app.processPolygon(0, poly);
+
+				assertThat(
+						log.at(Level.WARNING),
+						hasItem(
+								hasProperty(
+										"message",
+										matchesPattern(
+												"Quadratic mean diameter 1[56]\\.\\d+ cm was lower than 22\\.5\\d* cm, raising tree density to 50\\d\\.\\d+ trees/ha"
+										)
+								)
+						)
+				);
+			}
+
+			app.close();
+		}
+
+		@Test
 		void testProcessVeteranBadTphTotal() throws Exception {
 
 			controlMap = TestUtils.loadControlMap(controlParser);
@@ -2311,6 +2400,28 @@ class VriStartTest {
 			app.close();
 
 			control.verify();
+		}
+
+		@Test
+		void testEarliestYearPassesYearCheck() throws Exception {
+			TestUtils.populateControlMapBecReal(controlMap);
+
+			var poly = VriPolygon.build(pb -> {
+				pb.polygonIdentifier("TestPolygon", 1900);
+				pb.biogeoclimaticZone("IDF");
+				pb.controlMap(controlMap);
+				pb.yieldFactor(1.0f);
+				pb.mode(PolygonMode.YOUNG);
+			});
+
+			try (VriStart app = new VriStart()) {
+				app.init(dummyInput(), controlMap);
+
+				// The polygon has no layers, so the step after the year check fails
+				var ex = assertThrows(IllegalStateException.class, () -> app.processYoung(poly));
+
+				assertThat(ex, hasProperty("message", endsWith("does not have a primary layer")));
+			}
 		}
 
 		@Test

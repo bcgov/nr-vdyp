@@ -61,8 +61,8 @@ public abstract class Processor<E extends ProcessingEngine<?, ?>> {
 		logger.atInfo().addArgument(active).setMessage("VDYPPASS: {}").log();
 		for (var pass : getAllPasses()) {
 			String activeIndicator = active.contains(pass) ? "☑" : "☐";
-			logger.atDebug().addArgument(activeIndicator).addArgument(pass.toString())
-					.addArgument(pass.getDescription());
+			logger.atDebug().setMessage("{} {}: {}").addArgument(activeIndicator).addArgument(pass.toString())
+					.addArgument(pass.getDescription()).log();
 		}
 	}
 

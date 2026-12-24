@@ -3,14 +3,17 @@ package ca.bc.gov.nrs.vdyp.io.parse.coe;
 import static ca.bc.gov.nrs.vdyp.test.VdypMatchers.dcoe;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.aMapWithSize;
+import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasEntry;
 import static org.hamcrest.Matchers.is;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.util.HashMap;
 import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 
+import ca.bc.gov.nrs.vdyp.io.parse.common.ResourceParseLineException;
 import ca.bc.gov.nrs.vdyp.test.TestUtils;
 
 class BySpeciesDqCoefficientParserTest {
@@ -47,4 +50,19 @@ class BySpeciesDqCoefficientParserTest {
 
 	}
 
+	@Test
+	void testMissingCoefficientsMessage() {
+
+		var parser = new BySpeciesDqCoefficientParser();
+
+		var is = TestUtils.makeInputStream("A0 1 -0.65484 -0.48275");
+
+		Map<String, Object> controlMap = new HashMap<>();
+		TestUtils.populateControlMapGenusReal(controlMap);
+
+		assertThat(
+				assertThrows(ResourceParseLineException.class, () -> parser.parse(is, controlMap)).getMessage(),
+				containsString("Line 1: expected 16 coefficients")
+		);
+	}
 }

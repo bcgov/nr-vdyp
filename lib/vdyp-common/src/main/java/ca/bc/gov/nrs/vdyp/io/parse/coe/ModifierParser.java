@@ -157,7 +157,7 @@ public class ModifierParser implements OptionalResourceControlMapModifier {
 			} else if (sequence >= 400 && sequence <= 499) {
 				modify400(control, hlP1Map, hlP2Map, hlP3Map, hlNPMap, entry, sequence);
 			} else {
-				log.atWarn().setMessage("Unexpected modifier sequence: {}").addArgument(sequence);
+				log.atWarn().setMessage("Unexpected modifier sequence: {}").addArgument(sequence).log();
 				// Unexpected sequence in modifier file
 			}
 			return result;
