@@ -106,7 +106,7 @@ Note: ownership failures currently return 401 rather than 403. New code should f
 
 ### 3.5 Security
 
-- Every endpoint declares `@RolesAllowed`. An endpoint without it is still authenticated by the global policy, but the intended roles must be explicit.
+- Every endpoint declares `@RolesAllowed`. An endpoint without it is still authenticated by the global policy, but the intended roles must be explicit. The current exceptions are the public endpoints in `permitted.paths` (`HelpEndpoint`, `POST /api/v8/projection/scsv` and `AuthorizationProxyEndpoint` under `/auth`) and two endpoints that rely on the global authenticated policy only (`RootEndpoint` at `/api/v8` and `POST /api/v8/projection/dcsv`). Do not add to this list without review.
 - Public endpoints must be listed in `quarkus.http.auth.permission.permitted.paths` and justified in review.
 - Endpoints called by the batch service use the `SYSTEM` role only.
 - Ownership checks (`ProjectionService.checkUserCanPerformAction`) apply to every operation on a projection, in addition to role checks.

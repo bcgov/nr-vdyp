@@ -7,7 +7,7 @@
 | `lib/` | JUnit 5, Hamcrest, EasyMock | `**/Test*.java`, `**/*Test.java` | `**/IT*.java` (Failsafe) | `mvn -pl lib/<module> -am verify` |
 | `backend/` | JUnit 5, Quarkus Test (Dev Services), Mockito | `**/Test*.java`, `**/Scenario*.java`, `**/*Test.java` | `ITDataDriven`, `ITProjectionDebugLogging` | `mvn -pl backend verify` (Docker required) |
 | `batch/` | JUnit 5, Spring Boot Test, Mockito, Testcontainers | `**/*Test.java`, `**/*Tests.java` | Scenario tests in `scenarios/` | `mvn -pl batch test` |
-| `frontend/` | Cypress | `*.cy.ts` next to source | Cypress e2e in `cypress/e2e` | `npm run test:unit`, `npm run test:comp` |
+| `frontend/` | Cypress | `*.cy.ts` next to source | None; `cypress/e2e` holds only the ZAP authentication script | `npm run test:unit`, `npm run test:comp` |
 | Whole repository | | | | `mvn -Pcoverage package verify formatter:validate` (CI) |
 
 Skip switches: `-DskipTests`, `-DskipUnitTests`, `-DskipIntegrationTests`.
@@ -30,7 +30,7 @@ Coverage is collected with JaCoCo (`-Pcoverage`) and aggregated by `report-aggre
 - Reuse helpers in `lib/vdyp-common/src/test/java/ca/bc/gov/nrs/vdyp/test`: `TestUtils`, `ProcessingTestUtils`, `VdypMatchers`, `VdypEasyMock`, `MockFileResolver`, `FloatCoefficientsProvider`, `DoubleCoefficientsProvider`.
 - Use `VdypMatchers` for floating point comparisons (closeness with tolerance) rather than exact equality.
 - Control files and coefficient data for tests are in `lib/vdyp-common/src/test/resources/ca/bc/gov/nrs/vdyp/test`.
-- Data-driven integration tests (`ITDataBased` in FIP, VRI and Forward) compare output against reference data from VDYP7. A change in their output is a change in model behaviour and must be justified.
+- Data-driven integration tests (`ITDataBased` in FIP, VRI, Forward and Back) compare output against reference data from VDYP7. A change in their output is a change in model behaviour and must be justified.
 - `vdyp-test-oracle` runs comparisons against the legacy VDYP7 implementation for wider regression checks.
 
 ### 2.3 Backend

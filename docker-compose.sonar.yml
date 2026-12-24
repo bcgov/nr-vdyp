@@ -1,0 +1,32 @@
+# Local SonarQube server for static analysis during pre-review. CI uses SonarCloud instead.
+#
+# Uses host port 9100 because MinIO in docker-compose.yml already uses 9000.
+#
+# Start:   docker compose -f docker-compose.sonar.yml up -d
+# Stop:    docker compose -f docker-compose.sonar.yml down
+#
+# First start only: open http://localhost:9100, sign in as admin/admin, change the password, then create a
+# token under My Account > Security and set it in the SONAR_TOKEN environment variable. Never commit the token.
+#
+# Analyse (from the repository root, after the server reports UP):
+#   mvn "-Pcoverage,sonar" -pl <modules> -am verify sonar:sonar -DskipIntegrationTests
+name: vdyp-sonar
+
+services:
+  sonarqube:
+    image: sonarqube:community
+    restart: unless-stopped
+    environment:
+      # Docker Desktop does not raise vm.max_map_count, which the embedded Elasticsearch checks for.
+      SONAR_ES_BOOTSTRAP_CHECKS_DISABLE: "true"
+    ports:
+      - "9100:9000"
+    volumes:
+      - sonarqube_data:/opt/sonarqube/data
+      - sonarqube_extensions:/opt/sonarqube/extensions
+      - sonarqube_logs:/opt/sonarqube/logs
+
+volumes:
+  sonarqube_data:
+  sonarqube_extensions:
+  sonarqube_logs:

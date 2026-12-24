@@ -15,7 +15,8 @@ The VDYP frontend in `frontend/` is a Vue 3 single page application. These conve
 | Routing | Vue Router 4 |
 | HTTP | Axios, through a shared `axiosInstance` |
 | Authentication | `keycloak-js` |
-| Tests | Cypress (component and end-to-end) |
+| Tests | Cypress (component tests; no application end-to-end tests) |
+| Component catalogue | Storybook (`*.stories.ts` in `components/core`) |
 | Serving | Caddy in a container |
 | Node | 22 (CI) |
 
@@ -23,11 +24,12 @@ The VDYP frontend in `frontend/` is a Vue 3 single page application. These conve
 
 | Folder | Contents | Rule |
 | --- | --- | --- |
+| `layouts/`, `plugins/`, `router/` | Root layout, Vuetify plugin setup, routes and navigation guards | |
 | `views/` | Route level pages | One view per route. Views compose components and stores. |
 | `components/core/` | Generic `App*` building blocks (`AppSnackbar`, `AppTabs`, ...) | Reuse before creating new base components. |
 | `components/common/`, `components/layout/` | Shared and layout components | |
 | `components/projection/` | Feature components (`input`, `list`, `reporting`) | Group by feature. |
-| `stores/` | Pinia stores (`common/`, `projection/`) | State and state transitions only. |
+| `stores/` | Pinia stores (`common/`, `projection/`, and `reportingStore.ts`) | State and state transitions only. |
 | `services/` | API access and domain services | The only place that calls the backend. |
 | `services/vdyp-api/` | OpenAPI Generator style client (`apis/`, `models/`) | Must match the backend API. |
 | `validation/` | `*Validation.ts` rules and `*Validator.ts` classes per form section | |
